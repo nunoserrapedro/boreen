@@ -421,8 +421,8 @@ app.get('/api/journeys', optionalAuth, async (req, res) => {
   }
 });
 
-// Load a specific archive journey to play (requires sign-in just like Boreen)
-app.get('/api/journeys/:id/play', requireAuth, async (req, res) => {
+// Load a specific archive/special journey to play (Special editions & 1v1 challenges open to guests; archive requires sign-in)
+app.get('/api/journeys/:id/play', optionalAuth, async (req, res) => {
   try {
     const todayLisbonStr = getLisbonDateStr();
     await ensureSeeded();
@@ -435,10 +435,18 @@ app.get('/api/journeys/:id/play', requireAuth, async (req, res) => {
     if ((journey.dateStr || '') > todayLisbonStr) {
       return res.status(403).json({ error: 'Esta jornada só abre à meia-noite de Lisboa na data agendada.' });
     }
-    const runSnap = await db.collection('journeyRuns').doc(`${req.user.uid}_${journey.id}`).get();
+    const isChallengePlay = Boolean(req.query.challenge);
+    if (!req.user && !journey.isSpecial && !isChallengePlay) {
+      return res.status(401).json({ error: 'Inicia sessão com Google para jogar jornadas do arquivo.' });
+    }
+    let existingRun = null;
+    if (req.user) {
+      const runSnap = await db.collection('journeyRuns').doc(`${req.user.uid}_${journey.id}`).get();
+      if (runSnap.exists) existingRun = runSnap.data();
+    }
     return res.json({
       journey: stripAnswers(journey),
-      existingRun: runSnap.exists ? runSnap.data() : null,
+      existingRun,
     });
   } catch (err) {
     console.error('GET /api/journeys/:id/play error:', err);

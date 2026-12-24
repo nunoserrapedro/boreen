@@ -109,7 +109,7 @@ export default function App() {
     if (activeChallenge.journeyId === todayJourney.id) return;
     if (activeArchiveJourney?.id === activeChallenge.journeyId) return;
 
-    apiFetch(`/api/journeys/${activeChallenge.journeyId}/play`)
+    apiFetch(`/api/journeys/${activeChallenge.journeyId}/play?challenge=${encodeURIComponent(activeChallenge.code)}`)
       .then((data) => {
         setActiveArchiveJourney(data.journey);
         setActiveArchiveRun(data.existingRun || null);
