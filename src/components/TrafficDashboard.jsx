@@ -79,8 +79,8 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
     setGa4Saving(true);
     setGa4Status('');
     const trimmed = ga4Input.trim().toUpperCase();
-    if (trimmed && !/^G-[A-Z0-9]{4,20}$/.test(trimmed)) {
-      setGa4Status('Formato inválido. Usa um ID do tipo G-XXXXXXXXXX (ou deixa vazio para desligar).');
+    if (trimmed && !/^(G|GTM)-[A-Z0-9]{4,20}$/.test(trimmed)) {
+      setGa4Status('Formato inválido. Usa um ID do tipo G-XXXXXXXXXX ou GTM-XXXXXXXX (ou deixa vazio para desligar).');
       setGa4Saving(false);
       return;
     }
@@ -267,7 +267,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
               Ligação Google Analytics 4 (GA4)
             </h2>
             <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
-              Cola aqui o teu Measurement ID do GA4 (`G-XXXXXXXXXX`) para ativar relatórios completos em tempo real (países, origem WhatsApp, retenção e eventos do jogo) sem precisar de novo deploy.
+              Cola aqui o teu ID do Google Analytics 4 (G-XXXXXXXXXX) ou Google Tag Manager (GTM-XXXXXXXX) para ativar relatórios completos em tempo real sem precisar de novo deploy.
             </p>
           </div>
           <span
@@ -285,7 +285,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
           <input
             id="ga4-measurement-input"
             className="input"
-            placeholder="G-XXXXXXXXXX"
+            placeholder="G-XXXXXXXXXX ou GTM-XXXXXXXX"
             value={ga4Input}
             onChange={(e) => setGa4Input(e.target.value)}
             maxLength={32}

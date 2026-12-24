@@ -303,7 +303,7 @@ app.get('/api/config', async (_req, res) => {
     return res.json({
       adsenseClient: stored.adsenseClient || process.env.ADSENSE_CLIENT || 'ca-pub-6640802829199496',
       adsenseSlot: stored.adsenseSlot || process.env.ADSENSE_SLOT || '',
-      ga4MeasurementId: stored.ga4MeasurementId || process.env.GA4_MEASUREMENT_ID || '',
+      ga4MeasurementId: stored.ga4MeasurementId || process.env.GA4_MEASUREMENT_ID || 'GTM-W4VMLM8Q',
       fcmVapidKey: stored.fcmVapidKey || process.env.FCM_VAPID_KEY || '',
       whatsappChannelUrl: stored.whatsappChannelUrl || process.env.WHATSAPP_CHANNEL_URL || '',
       bicaUrl: stored.bicaUrl || process.env.BICA_URL || '',
@@ -318,7 +318,7 @@ app.get('/api/config', async (_req, res) => {
     return res.json({
       adsenseClient: process.env.ADSENSE_CLIENT || 'ca-pub-6640802829199496',
       adsenseSlot: process.env.ADSENSE_SLOT || '',
-      ga4MeasurementId: process.env.GA4_MEASUREMENT_ID || '',
+      ga4MeasurementId: process.env.GA4_MEASUREMENT_ID || 'GTM-W4VMLM8Q',
       fcmVapidKey: process.env.FCM_VAPID_KEY || '',
       whatsappChannelUrl: process.env.WHATSAPP_CHANNEL_URL || '',
       bicaUrl: process.env.BICA_URL || '',
@@ -1424,7 +1424,7 @@ app.post('/api/curator/config', requireAuth, requireAdmin, async (req, res) => {
       return s && (s.startsWith('https://') || s.startsWith('http://')) ? s : '';
     };
     const rawGa4 = String(req.body?.ga4MeasurementId ?? '').trim().toUpperCase().slice(0, 32);
-    const cleanGa4 = rawGa4 && /^G-[A-Z0-9]{4,20}$/.test(rawGa4) ? rawGa4 : '';
+    const cleanGa4 = rawGa4 && /^(G|GTM)-[A-Z0-9]{4,20}$/.test(rawGa4) ? rawGa4 : '';
 
     if (req.body?.ga4Only) {
       await db

@@ -22,11 +22,11 @@ export function getShareKmIcon(answer) {
   if (!answer?.matched) return '⬛';
   const km = Number(answer.km) || 0;
   if (km >= 100) return '🏆';
-  if (km >= 75) return '🚐';
-  if (km >= 55) return '🚗';
-  if (km >= 40) return '🛵';
-  if (km >= 25) return '🚲';
-  return '🚶';
+  if (km >= 75) return '🟪';
+  if (km >= 55) return '🟦';
+  if (km >= 40) return '🟩';
+  if (km >= 25) return '🟧';
+  return '🟨';
 }
 
 export function buildEmojiString(answers = []) {

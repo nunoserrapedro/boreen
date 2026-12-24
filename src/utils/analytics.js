@@ -30,7 +30,7 @@ export function detectDeviceType() {
 export function initGA4(measurementId) {
   if (typeof window === 'undefined') return;
   const cleanId = String(measurementId || '').trim().toUpperCase();
-  if (!cleanId || !/^G-[A-Z0-9]{4,20}$/.test(cleanId)) return;
+  if (!cleanId || !/^(G|GTM)-[A-Z0-9]{4,20}$/.test(cleanId)) return;
   if (ga4LoadedId === cleanId) return;
   ga4LoadedId = cleanId;
 
@@ -41,15 +41,22 @@ export function initGA4(measurementId) {
     };
   }
   window.gtag('js', new Date());
-  window.gtag('config', cleanId, {
-    send_page_view: true,
-    anonymize_ip: true,
-  });
+  if (cleanId.startsWith('G-')) {
+    window.gtag('config', cleanId, {
+      send_page_view: true,
+      anonymize_ip: true,
+    });
+  }
 
-  if (!document.querySelector(`script[data-ga4-id="${cleanId}"]`)) {
+  const isGtm = cleanId.startsWith('GTM-');
+  const scriptSrc = isGtm
+    ? `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(cleanId)}`
+    : `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(cleanId)}`;
+
+  if (!document.querySelector(`script[src*="${cleanId}"]`)) {
     const script = document.createElement('script');
     script.async = true;
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(cleanId)}`;
+    script.src = scriptSrc;
     script.setAttribute('data-ga4-id', cleanId);
     document.head.appendChild(script);
   }
