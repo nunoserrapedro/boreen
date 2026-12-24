@@ -33,6 +33,8 @@ const PLAYER_COLORS = [
   '#be185d',
   '#0f766e',
   '#4338ca',
+  '#d97706',
+  '#0369a1',
 ];
 
 const TIMER_OPTIONS = [
@@ -62,7 +64,6 @@ export default function FamilyPartyView({
   const [qIndex, setQIndex] = useState(0);
   const [turnOrder, setTurnOrder] = useState([]); // indices into players for current question
   const [turnPos, setTurnPos] = useState(0); // 0 .. players.length - 1
-  const [usedInRound, setUsedInRound] = useState({}); // { canonicalLower: playerName }
   const [roundResults, setRoundResults] = useState([]); // [{ playerIdx, matched, canonicalName, km, animal }]
 
   // Per-turn state
@@ -74,7 +75,7 @@ export default function FamilyPartyView({
 
   const inputRef = useRef(null);
 
-  // Build ordered pack list: Especial Natal first, then Especial Praias, then today & archive
+  // Build ordered pack list: Especial Natal first, then Especial Vinhos, Especial Praias, then today & archive
   const packOptions = useMemo(() => {
     const map = new Map();
     map.set('natal-01', {
@@ -133,7 +134,7 @@ export default function FamilyPartyView({
   }, [phase, turnPos, qIndex]);
 
   function addPlayerSlot() {
-    if (playerNames.length >= 8) return;
+    if (playerNames.length >= 10) return;
     setPlayerNames((prev) => [...prev, `Jogador ${prev.length + 1}`]);
   }
 
@@ -158,7 +159,7 @@ export default function FamilyPartyView({
     e?.preventDefault?.();
     const cleaned = playerNames
       .map((n, i) => n.trim() || `Jogador ${i + 1}`)
-      .slice(0, 8);
+      .slice(0, 10);
     if (cleaned.length < 2) {
       setSetupError('Adiciona pelo menos 2 jogadores.');
       return;
@@ -183,7 +184,6 @@ export default function FamilyPartyView({
       setQIndex(0);
       setTurnOrder(buildTurnOrder(initialPlayers.length, 0));
       setTurnPos(0);
-      setUsedInRound({});
       setRoundResults([]);
       setFeedback(null);
       setInput('');
@@ -212,38 +212,14 @@ export default function FamilyPartyView({
 
   function finishCurrentTurn(result) {
     const pIdx = activePlayerIdx;
+    // Play a neutral sound so nobody around the table can guess the km tier!
     if (result.matched) {
-      playChime(result.km, soundEnabled);
+      playChime(25, soundEnabled);
     } else {
       playSoftReject(soundEnabled);
     }
 
-    setPlayers((prev) =>
-      prev.map((p, idx) =>
-        idx === pIdx
-          ? {
-              ...p,
-              totalKm: p.totalKm + (result.km || 0),
-              answers: [
-                ...p.answers,
-                {
-                  questionIndex: qIndex,
-                  matched: result.matched,
-                  canonicalName: result.canonicalName,
-                  km: result.km || 0,
-                  animalId: result.animal?.id || 'nenhum',
-                },
-              ],
-            }
-          : p
-      )
-    );
-
-    if (result.matched && result.canonicalName) {
-      const key = result.canonicalName.toLowerCase();
-      setUsedInRound((prev) => ({ ...prev, [key]: players[pIdx]?.name || 'outro jogador' }));
-    }
-
+    // Store secretly in roundResults; scores are only committed & revealed together at round_recap
     setRoundResults((prev) => [...prev, { playerIdx: pIdx, ...result }]);
     setLastTurnResult(result);
     setInput('');
@@ -263,17 +239,6 @@ export default function FamilyPartyView({
       });
 
       if (res.status === 'matched') {
-        const key = String(res.canonicalName || '').toLowerCase();
-        if (usedInRound[key]) {
-          playSoftReject(soundEnabled);
-          setFeedback({
-            type: 'duplicate',
-            message: `🚫 "${res.canonicalName}" já foi dita por ${usedInRound[key]}! Pensa noutra resposta!`,
-          });
-          setInput('');
-          inputRef.current?.focus();
-          return;
-        }
         finishCurrentTurn({
           matched: true,
           canonicalName: res.canonicalName,
@@ -308,6 +273,31 @@ export default function FamilyPartyView({
       setTurnPos(nextPos);
       setPhase('handoff');
     } else {
+      // Group reveal! Commit all secret round results into players' totals right now
+      const resultByPlayer = new Map(roundResults.map((r) => [r.playerIdx, r]));
+      const bestKm = roundResults.reduce((max, r) => Math.max(max, r.km || 0), 0);
+      if (bestKm > 0) playChime(bestKm, soundEnabled);
+
+      setPlayers((prev) =>
+        prev.map((p, idx) => {
+          const r = resultByPlayer.get(idx);
+          if (!r) return p;
+          return {
+            ...p,
+            totalKm: p.totalKm + (r.km || 0),
+            answers: [
+              ...p.answers,
+              {
+                questionIndex: qIndex,
+                matched: r.matched,
+                canonicalName: r.canonicalName,
+                km: r.km || 0,
+                animalId: r.animal?.id || 'nenhum',
+              },
+            ],
+          };
+        })
+      );
       setPhase('round_recap');
     }
   }
@@ -320,7 +310,6 @@ export default function FamilyPartyView({
       setQIndex(nextQ);
       setTurnOrder(buildTurnOrder(players.length, nextQ));
       setTurnPos(0);
-      setUsedInRound({});
       setRoundResults([]);
       setPhase('handoff');
     }
@@ -354,18 +343,18 @@ export default function FamilyPartyView({
             )}
           </div>
           <h1 style={{ fontSize: '1.75rem', lineHeight: 1.15 }}>
-            Voltinha à Mesa — 2 a 8 Jogadores
+            Voltinha à Mesa — 2 a 10 Jogadores
           </h1>
           <p style={{ color: 'var(--ink-muted)', marginTop: '0.3rem', fontSize: '0.94rem' }}>
-            Todos respondem às mesmas 7 perguntas no mesmo telemóvel — <strong>mas ninguém pode repetir uma resposta já dita na ronda!</strong> Quanto mais rara, mais quilómetros ganhas. Sem limite de jogos!
+            Todos respondem <strong>em segredo</strong> às mesmas 7 perguntas no mesmo telemóvel — pode-se repetir respostas e <strong>tudo é revelado em grupo no fim de cada ronda!</strong>
           </p>
         </div>
 
         <form className="card stack-md" onSubmit={startGame}>
           <div className="stack-sm">
             <div className="row-between">
-              <h2 style={{ fontSize: '1.15rem' }}>1. Quem está à mesa? ({playerNames.length}/8)</h2>
-              {playerNames.length < 8 && (
+              <h2 style={{ fontSize: '1.15rem' }}>1. Quem está à mesa? ({playerNames.length}/10)</h2>
+              {playerNames.length < 10 && (
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm"
@@ -474,7 +463,6 @@ export default function FamilyPartyView({
   // HANDOFF SCREEN (Pass the phone!)
   // ========================
   if (phase === 'handoff' && activePlayer) {
-    const usedCount = Object.keys(usedInRound).length;
     return (
       <div className="stack-lg">
         <div className="card party-handoff-card stack-md" style={{ textAlign: 'center' }}>
@@ -499,13 +487,8 @@ export default function FamilyPartyView({
               Passa o telemóvel a
             </div>
             <h1 style={{ fontSize: '2rem', marginTop: '0.15rem' }}>{activePlayer.name}</h1>
-            <div style={{ fontSize: '0.92rem', color: 'var(--ink-muted)', marginTop: '0.25rem' }}>
-              Total atual: <strong>{activePlayer.totalKm} km</strong>
-              {usedCount > 0 && (
-                <span>
-                  {' '}· 🔒 {usedCount} {usedCount === 1 ? 'resposta já bloqueada' : 'respostas já bloqueadas'} nesta pergunta
-                </span>
-              )}
+            <div style={{ fontSize: '0.88rem', color: 'var(--ink-muted)', marginTop: '0.25rem' }}>
+              🤫 Responde em segredo — os km só são revelados quando todos terminarem!
             </div>
           </div>
 
@@ -523,7 +506,7 @@ export default function FamilyPartyView({
         </div>
 
         <div className="card stack-sm">
-          <strong style={{ fontSize: '0.88rem', color: 'var(--ink-muted)' }}>Placar atual</strong>
+          <strong style={{ fontSize: '0.88rem', color: 'var(--ink-muted)' }}>Placar antes desta pergunta</strong>
           <div className="party-mini-scores">
             {standings.map((p, idx) => (
               <div key={p.id} className="party-mini-chip">
@@ -547,7 +530,6 @@ export default function FamilyPartyView({
   if (phase === 'turn' && activePlayer && currentQuestion) {
     const pctTime = timerSec > 0 ? (timeLeft / timerSec) * 100 : 100;
     const timerClass = timerSec > 0 ? (timeLeft <= 5 ? 'urgent' : timeLeft <= 10 ? 'warn' : '') : '';
-    const usedCount = Object.keys(usedInRound).length;
 
     return (
       <div className="card stack-md play-question-card">
@@ -563,12 +545,6 @@ export default function FamilyPartyView({
 
         <h2 className="question-prompt">{currentQuestion.prompt}</h2>
         <p className="question-rule">{currentQuestion.ruleNote}</p>
-
-        {usedCount > 0 && (
-          <div style={{ fontSize: '0.8rem', color: 'var(--terracotta)', fontWeight: 700 }}>
-            🔒 Atenção: {usedCount} {usedCount === 1 ? 'resposta já foi usada' : 'respostas já foram usadas'} nesta ronda — não podes repetir!
-          </div>
-        )}
 
         <div className={`answer-dock ${timerClass}`}>
           {timerSec > 0 && (
@@ -597,7 +573,7 @@ export default function FamilyPartyView({
               type="text"
               autoComplete="off"
               autoCorrect="off"
-              placeholder={`${activePlayer.name}, escreve uma resposta rara…`}
+              placeholder={`${activePlayer.name}, resposta secreta…`}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               disabled={submitting}
@@ -614,7 +590,7 @@ export default function FamilyPartyView({
 
         <div className="row-between">
           <span style={{ fontSize: '0.8rem', color: 'var(--ink-soft)' }}>
-            Respostas erradas não penalizam — continua a tentar!
+            🤫 Modo secreto · Respostas erradas não penalizam!
           </span>
           <button
             type="button"
@@ -633,7 +609,7 @@ export default function FamilyPartyView({
         </div>
 
         {feedback && (
-          <div className={`feedback-box feedback-shake ${feedback.type === 'no_match' || feedback.type === 'duplicate' ? 'error' : 'info'}`}>
+          <div className={`feedback-box feedback-shake ${feedback.type === 'no_match' ? 'error' : 'info'}`}>
             {feedback.type === 'did_you_mean' ? (
               <div>
                 <strong>Quis dizer…?</strong>
@@ -660,74 +636,74 @@ export default function FamilyPartyView({
   }
 
   // ========================
-  // TURN RESULT (quick reveal before passing phone)
+  // TURN RESULT (Secret lock — no spoilers before group reveal!)
   // ========================
   if (phase === 'turn_result' && activePlayer && lastTurnResult) {
-    const revAnimal = lastTurnResult.animal || NO_MATCH_ANIMAL;
     const isLastInRound = turnPos + 1 >= turnOrder.length;
     const nextPlayer = !isLastInRound ? players[turnOrder[turnPos + 1]] : null;
 
     return (
-      <div className="card stack-md">
+      <div className="card party-handoff-card stack-md" style={{ textAlign: 'center' }}>
         <div
-          className="reveal-card"
-          style={{
-            background: visualTheme === 'pop' && revAnimal.popBg ? revAnimal.popBg : revAnimal.bg,
-            borderColor: visualTheme === 'pop' ? '#112233' : revAnimal.color,
-          }}
+          className="party-big-avatar"
+          style={{ background: lastTurnResult.matched ? 'var(--olive)' : 'var(--ink-soft)' }}
         >
-          <CelebrationBurst km={lastTurnResult.matched ? lastTurnResult.km : 0} />
-          <div className="reveal-animal-head">
-            {getAnimalImage(revAnimal, visualTheme) ? (
-              <img src={getAnimalImage(revAnimal, visualTheme)} alt={revAnimal.name} className="fauna-reveal-img" />
-            ) : (
-              <div className="reveal-emoji">{revAnimal.emoji}</div>
-            )}
-            <div style={{ flex: 1 }}>
-              <div className="row-between">
-                <h3 style={{ fontSize: '1.3rem' }}>
-                  {activePlayer.name}:{' '}
-                  {lastTurnResult.matched ? lastTurnResult.canonicalName : 'Sem resposta!'}
-                </h3>
-                <span className="km-badge" style={{ background: revAnimal.color, color: '#fff' }}>
-                  +{lastTurnResult.km || 0} km
-                </span>
-              </div>
-              <div style={{ fontWeight: 700, color: visualTheme === 'pop' ? '#112233' : revAnimal.color, fontSize: '0.9rem' }}>
-                {revAnimal.name} · {revAnimal.rarityLabel}
-              </div>
-            </div>
-          </div>
-
-          <button
-            id="party-next-turn-btn"
-            type="button"
-            className="btn btn-primary btn-lg"
-            onClick={advanceAfterTurn}
-            style={{ width: '100%' }}
-          >
-            {isLastInRound
-              ? 'Ver resumo da ronda'
-              : `Passar telemóvel a ${nextPlayer?.name}`}
-            <ArrowRight size={17} />
-          </button>
+          {lastTurnResult.matched ? '🤫' : '⏱️'}
         </div>
+
+        <div>
+          <span className="category-tag">
+            Pergunta {qIndex + 1} de {journey?.questions?.length || 7} · {turnPos + 1}/{players.length}
+          </span>
+          <h2 style={{ fontSize: '1.5rem', marginTop: '0.35rem' }}>
+            {lastTurnResult.matched
+              ? `${activePlayer.name}, resposta guardada em segredo!`
+              : `${activePlayer.name}, vez registada!`}
+          </h2>
+          <p style={{ fontSize: '0.9rem', color: 'var(--ink-muted)', marginTop: '0.25rem' }}>
+            {isLastInRound
+              ? 'Já responderam todos! Juntem-se à volta do ecrã para revelar as respostas e os km.'
+              : 'Os km e a resposta ficam secretos até todos responderem.'}
+          </p>
+        </div>
+
+        <button
+          id="party-next-turn-btn"
+          type="button"
+          className="btn btn-terracotta btn-lg"
+          onClick={advanceAfterTurn}
+          style={{ width: '100%' }}
+        >
+          {isLastInRound
+            ? '🎉 Revelar respostas e km de todos!'
+            : `Passar telemóvel a ${nextPlayer?.name}`}
+          <ArrowRight size={17} />
+        </button>
       </div>
     );
   }
 
   // ========================
-  // ROUND RECAP
+  // ROUND RECAP (Group Reveal!)
   // ========================
   if (phase === 'round_recap') {
     const sortedRound = [...roundResults].sort((a, b) => (b.km || 0) - (a.km || 0));
     const isFinalRound = qIndex + 1 >= (journey?.questions?.length || 7);
+    const bestRoundKm = sortedRound[0]?.km || 0;
+    const answerCounts = {};
+    for (const r of roundResults) {
+      if (r.matched && r.canonicalName) {
+        const k = r.canonicalName.toLowerCase();
+        answerCounts[k] = (answerCounts[k] || 0) + 1;
+      }
+    }
 
     return (
-      <div className="card stack-md">
+      <div className="card stack-md" style={{ position: 'relative', overflow: 'hidden' }}>
+        <CelebrationBurst km={bestRoundKm} />
         <div>
           <span className="category-tag">
-            Fim da Pergunta {qIndex + 1} de {journey?.questions?.length || 7}
+            🎉 Revelação em Grupo · Pergunta {qIndex + 1} de {journey?.questions?.length || 7}
           </span>
           <h2 style={{ fontSize: '1.35rem', marginTop: '0.25rem' }}>{currentQuestion?.prompt}</h2>
         </div>
@@ -736,6 +712,8 @@ export default function FamilyPartyView({
           {sortedRound.map((r, idx) => {
             const p = players[r.playerIdx];
             const animal = r.animal || NO_MATCH_ANIMAL;
+            const isSharedAnswer =
+              r.matched && r.canonicalName && (answerCounts[r.canonicalName.toLowerCase()] || 0) > 1;
             return (
               <div
                 key={idx}
@@ -743,7 +721,23 @@ export default function FamilyPartyView({
                 style={{ borderLeft: `5px solid ${p?.color || 'var(--azulejo)'}` }}
               >
                 <div>
-                  <strong>{p?.name}</strong>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                    <strong>{p?.name}</strong>
+                    {isSharedAnswer && (
+                      <span
+                        style={{
+                          fontSize: '0.68rem',
+                          fontWeight: 700,
+                          padding: '0.08rem 0.42rem',
+                          borderRadius: '999px',
+                          background: 'var(--ochre-soft)',
+                          color: 'var(--ink)',
+                        }}
+                      >
+                        🤝 Igual!
+                      </span>
+                    )}
+                  </div>
                   <div style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
                     {r.matched ? `${animal.emoji} ${r.canonicalName} (${animal.name})` : '⬛ Sem resposta'}
                   </div>

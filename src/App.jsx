@@ -392,7 +392,7 @@ export default function App() {
               <div id="family-nav-tooltip" className="family-tooltip-card below" role="tooltip">
                 <strong>🎄 Modo Família · Passa o Telemóvel</strong>
                 <p>
-                  Joguem <strong>2 a 8 pessoas no mesmo telemóvel</strong> à volta da mesa! Todos respondem às mesmas 7 perguntas, mas <strong>ninguém pode repetir respostas</strong> já ditas. Grátis e com rondas ilimitadas!
+                  Joguem <strong>2 a 10 pessoas no mesmo telemóvel</strong> à volta da mesa! Todos respondem em segredo às mesmas 7 perguntas e as respostas + km são revelados em grupo no fim de cada ronda.
                 </p>
               </div>
             </div>

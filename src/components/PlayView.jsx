@@ -511,7 +511,7 @@ export default function PlayView({
                 className="intro-quick-link-pill"
                 onClick={onOpenFamilyParty}
               >
-                🎄 Jogar em Família (2–8)
+                🎄 Jogar em Família (2–10)
               </button>
             )}
             {onPlayNatal && (
@@ -875,9 +875,9 @@ export default function PlayView({
                   🎄 Família
                 </button>
                 <div id="family-summary-tooltip" className="family-tooltip-card below align-right" role="tooltip">
-                  <strong>Passa o Telemóvel (2–8 jogadores)</strong>
+                  <strong>Passa o Telemóvel (2–10 jogadores)</strong>
                   <p>
-                    Joguem juntos no mesmo telemóvel sem poder repetir respostas! Rondas ilimitadas com tema de Natal, Praias ou Arquivo.
+                    Joguem juntos em segredo no mesmo telemóvel e revelem as respostas e km em grupo no fim de cada ronda!
                   </p>
                 </div>
               </div>
