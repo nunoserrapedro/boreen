@@ -2230,7 +2230,7 @@ app.post('/api/curator/reminders/send', requireAuth, requireAdmin, async (req, r
       `🧭 Voltinha #${numStr} disponível!`;
     const body =
       String(req.body?.body || '').trim().slice(0, 180) ||
-      `${todayJourney?.theme || 'Nova estrada por Portugal'} — 7 perguntas, 25s cada. Mantém a tua série viva!`;
+      `${todayJourney?.theme || 'Nova estrada por Portugal'} — 7 perguntas, 60s cada. Mantém a tua série viva!`;
 
     const subSnap = await db.collection('pushSubscribers').where('active', '==', true).get();
     if (subSnap.empty) {

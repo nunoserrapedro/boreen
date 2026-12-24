@@ -38,8 +38,7 @@ const PLAYER_COLORS = [
 ];
 
 const TIMER_OPTIONS = [
-  { value: 25, label: '25s (Clássico)' },
-  { value: 40, label: '40s (Família)' },
+  { value: 60, label: '60s (Padrão)' },
   { value: 0, label: 'Sem tempo' },
 ];
 
@@ -52,7 +51,7 @@ export default function FamilyPartyView({
   const [phase, setPhase] = useState('setup'); // 'setup' | 'handoff' | 'turn' | 'turn_result' | 'round_recap' | 'podium'
   const [playerNames, setPlayerNames] = useState(['Jogador 1', 'Jogador 2', 'Jogador 3']);
   const [selectedJourneyId, setSelectedJourneyId] = useState('natal-01');
-  const [timerSec, setTimerSec] = useState(40);
+  const [timerSec, setTimerSec] = useState(60);
   const [playedPackIds, setPlayedPackIds] = useState([]);
 
   const [journey, setJourney] = useState(null);
@@ -67,7 +66,7 @@ export default function FamilyPartyView({
   const [roundResults, setRoundResults] = useState([]); // [{ playerIdx, matched, canonicalName, km, animal }]
 
   // Per-turn state
-  const [timeLeft, setTimeLeft] = useState(40);
+  const [timeLeft, setTimeLeft] = useState(60);
   const [input, setInput] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState(null);
@@ -529,7 +528,7 @@ export default function FamilyPartyView({
   // ========================
   if (phase === 'turn' && activePlayer && currentQuestion) {
     const pctTime = timerSec > 0 ? (timeLeft / timerSec) * 100 : 100;
-    const timerClass = timerSec > 0 ? (timeLeft <= 5 ? 'urgent' : timeLeft <= 10 ? 'warn' : '') : '';
+    const timerClass = timerSec > 0 ? (timeLeft <= 10 ? 'urgent' : timeLeft <= 20 ? 'warn' : '') : '';
 
     return (
       <div className="card stack-md play-question-card">

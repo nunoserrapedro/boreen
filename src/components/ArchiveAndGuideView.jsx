@@ -375,7 +375,7 @@ export function MoreView({
               <em> Vida Portuguesa, Geografia, Música & Entretenimento, História, Desporto, Cultura & Língua e Cultura Geral</em>.
             </p>
             <p style={{ color: 'var(--ink-muted)' }}>
-              Tens <strong>25 segundos</strong> por pergunta e respostas erradas não tiram pontos. A primeira resposta certa na lista fica registada — e quanto mais rara for, mais quilómetros fazes! Acentos, maiúsculas, artigos iniciais (<em>o/a</em>) e abreviaturas (<em>S./D.</em>) são perdoados automaticamente.
+              Tens <strong>60 segundos</strong> por pergunta e respostas erradas não tiram pontos. A primeira resposta certa na lista fica registada — e quanto mais rara for, mais quilómetros fazes! Acentos, maiúsculas, artigos iniciais (<em>o/a</em>) e abreviaturas (<em>S./D.</em>) são perdoados automaticamente.
             </p>
             <p style={{ color: 'var(--ink-muted)' }}>
               <strong>Dias de descanso:</strong> Com conta Google, 7 dias seguidos guardam 1 dia de descanso (até ao máximo de 2). Se falhares um dia, um dia de descanso protege automaticamente a tua série!
@@ -426,7 +426,7 @@ export function MoreView({
           <div>
             <h2 style={{ fontSize: '1.3rem' }}>Sugerir uma pergunta para a Voltinha</h2>
             <p style={{ fontSize: '0.88rem', color: 'var(--ink-muted)' }}>
-              As melhores perguntas têm dezenas de respostas certas possíveis e dão para pensar em 25 segundos. Se a tua entrar no jogo, aparece o teu nome e distrito!
+              As melhores perguntas têm dezenas de respostas certas possíveis e dão para pensar em 60 segundos. Se a tua entrar no jogo, aparece o teu nome e distrito!
             </p>
           </div>
 
@@ -547,7 +547,7 @@ export function MoreView({
 
             <div className="row-between" style={{ paddingTop: '0.75rem', borderTop: '1px solid var(--border)' }}>
               <div>
-                <strong>Temporizador de 25 segundos</strong>
+                <strong>Temporizador de 60 segundos</strong>
                 <div style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
                   Sem temporizador manténs a série, mas não contas para a Liga dos Jogadores.
                 </div>
@@ -556,7 +556,7 @@ export function MoreView({
                 className={`btn btn-sm ${(profile?.timerEnabled ?? true) ? 'btn-primary' : 'btn-secondary'}`}
                 onClick={() => onSaveSettings({ timerEnabled: !(profile?.timerEnabled ?? true) })}
               >
-                {(profile?.timerEnabled ?? true) ? 'Ligado (25s)' : 'Desligado (relaxado)'}
+                {(profile?.timerEnabled ?? true) ? 'Ligado (60s)' : 'Desligado (relaxado)'}
               </button>
             </div>
 
