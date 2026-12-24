@@ -12,6 +12,7 @@ import { getMessaging as getAdminMessaging } from 'firebase-admin/messaging';
 import { SEED_JOURNEYS } from './src/data/journeys.js';
 import { getAnimalForKm } from './src/data/animals.js';
 import { getRouteById } from './src/data/routes.js';
+import { DISTRICT_BY_ID, MACRO_REGIONS, isValidDistrictId } from './src/data/districts.js';
 import { matchAnswer, normalizePt } from './src/engine/matcher.js';
 import {
   DEFAULT_COOLDOWN_DAYS,
@@ -1130,6 +1131,17 @@ app.post('/api/journeys/:id/complete', requireAuth, async (req, res) => {
         db.collection('leaderboardEntries').doc(`guest_${prevGuestId}`).delete().catch(() => {});
       }
 
+      // Auto-credit Batalha dos Distritos if user already chose their district
+      const userDistrict = String(req.body?.districtId || updatedProfile.district || '').trim();
+      if (isValidDistrictId(userDistrict)) {
+        recordDistrictVote({
+          dateStr: todayStr,
+          voterId: `u_${uid}`,
+          districtId: userDistrict,
+          km: totalKm,
+        }).catch(() => {});
+      }
+
       // Private leagues
       const leaguesSnap = await db.collection('leagues').where('memberIds', 'array-contains', uid).get();
       for (const lDoc of leaguesSnap.docs) {
@@ -1404,6 +1416,209 @@ app.get('/api/leagues/global', async (_req, res) => {
   } catch (err) {
     console.error('GET /api/leagues/global error:', err);
     return res.status(500).json({ error: 'Erro ao carregar tabelas globais.' });
+  }
+});
+
+// =========================================================================
+// BATALHA DOS DISTRITOS (Norte vs Centro vs Lisboa & Sul vs Ilhas vs Diáspora)
+// =========================================================================
+
+function buildDistrictStandings(docData = {}) {
+  const rawCounts = docData?.counts && typeof docData.counts === 'object' ? docData.counts : {};
+  const districts = [];
+  const regionMap = new Map(
+    MACRO_REGIONS.map((r) => [r.id, { ...r, km: 0, players: 0, avgKm: 0 }])
+  );
+  let totalKm = 0;
+  let totalPlayers = 0;
+
+  for (const [id, stats] of Object.entries(rawCounts)) {
+    const meta = DISTRICT_BY_ID[id];
+    if (!meta) continue;
+    const km = Math.max(0, Number(stats?.km) || 0);
+    const players = Math.max(0, Number(stats?.players) || 0);
+    if (players <= 0 && km <= 0) continue;
+    const avgKm = players > 0 ? Math.round(km / players) : 0;
+    districts.push({
+      id,
+      name: meta.name,
+      region: meta.region,
+      km,
+      players,
+      avgKm,
+    });
+    totalKm += km;
+    totalPlayers += players;
+    const reg = regionMap.get(meta.region);
+    if (reg) {
+      reg.km += km;
+      reg.players += players;
+    }
+  }
+
+  districts.sort((a, b) => b.km - a.km || b.avgKm - a.avgKm || a.name.localeCompare(b.name, 'pt'));
+  const regions = Array.from(regionMap.values())
+    .map((r) => ({ ...r, avgKm: r.players > 0 ? Math.round(r.km / r.players) : 0 }))
+    .sort((a, b) => b.km - a.km || b.avgKm - a.avgKm);
+
+  return { totalKm, totalPlayers, districts, regions };
+}
+
+async function recordDistrictVote({ dateStr, voterId, districtId, km }) {
+  const voteRef = db.collection('districtVotes').doc(`${dateStr}_${voterId}`);
+  const dayRef = db.collection('districtBattle').doc(dateStr);
+  const allRef = db.collection('districtBattle').doc('all_time');
+  const nowIso = new Date().toISOString();
+
+  await db.runTransaction(async (tx) => {
+    const [voteSnap, daySnap, allSnap] = await Promise.all([
+      tx.get(voteRef),
+      tx.get(dayRef),
+      tx.get(allRef),
+    ]);
+
+    const dayCounts = { ...(daySnap.exists ? daySnap.data()?.counts || {} : {}) };
+    const allCounts = { ...(allSnap.exists ? allSnap.data()?.counts || {} : {}) };
+
+    const applyDelta = (map, dId, dKm, dPlayers) => {
+      const cur = map[dId] || { km: 0, players: 0 };
+      const nextKm = Math.max(0, (Number(cur.km) || 0) + dKm);
+      const nextPlayers = Math.max(0, (Number(cur.players) || 0) + dPlayers);
+      if (nextPlayers === 0 && nextKm === 0) {
+        delete map[dId];
+      } else {
+        map[dId] = { km: nextKm, players: nextPlayers };
+      }
+    };
+
+    if (voteSnap.exists) {
+      const prev = voteSnap.data();
+      if (prev.districtId === districtId) {
+        return; // Already counted for this district today
+      }
+      const prevKm = Number(prev.km) || 0;
+      applyDelta(dayCounts, prev.districtId, -prevKm, -1);
+      applyDelta(allCounts, prev.districtId, -prevKm, -1);
+      applyDelta(dayCounts, districtId, prevKm, 1);
+      applyDelta(allCounts, districtId, prevKm, 1);
+      tx.set(voteRef, { ...prev, districtId, updatedAt: nowIso });
+    } else {
+      const safeKm = Math.max(0, Number(km) || 0);
+      applyDelta(dayCounts, districtId, safeKm, 1);
+      applyDelta(allCounts, districtId, safeKm, 1);
+      tx.set(voteRef, {
+        dateStr,
+        voterId,
+        districtId,
+        km: safeKm,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      });
+    }
+
+    tx.set(dayRef, { dateStr, counts: dayCounts, updatedAt: nowIso }, { merge: true });
+    tx.set(allRef, { dateStr: 'all_time', counts: allCounts, updatedAt: nowIso }, { merge: true });
+  });
+}
+
+app.get('/api/districts/battle', async (_req, res) => {
+  try {
+    const todayStr = getLisbonDateStr();
+    const [daySnap, allSnap] = await Promise.all([
+      db.collection('districtBattle').doc(todayStr).get(),
+      db.collection('districtBattle').doc('all_time').get(),
+    ]);
+    return res.json({
+      todayDate: todayStr,
+      today: buildDistrictStandings(daySnap.exists ? daySnap.data() : {}),
+      allTime: buildDistrictStandings(allSnap.exists ? allSnap.data() : {}),
+    });
+  } catch (err) {
+    console.error('GET /api/districts/battle error:', err);
+    return res.status(500).json({ error: 'Erro ao carregar a Batalha dos Distritos.' });
+  }
+});
+
+app.post('/api/districts/vote', optionalAuth, async (req, res) => {
+  try {
+    const districtId = String(req.body?.districtId || '').trim();
+    if (!isValidDistrictId(districtId)) {
+      return res.status(400).json({ error: 'Escolhe um distrito ou região válida.' });
+    }
+
+    const { todayLisbonStr, todayJourney } = await getLisbonPartition();
+    if (!todayJourney) {
+      return res.status(404).json({ error: 'Voltinha de hoje não encontrada.' });
+    }
+
+    let voterId = '';
+    let verifiedKm = 0;
+
+    if (req.user?.uid) {
+      voterId = `u_${req.user.uid}`;
+      const runSnap = await db.collection('journeyRuns').doc(`${req.user.uid}_${todayJourney.id}`).get();
+      if (runSnap.exists) {
+        verifiedKm = Number(runSnap.data()?.totalKm) || 0;
+      } else {
+        const rawAnswers = Array.isArray(req.body?.answers) ? req.body.answers.slice(0, 7) : [];
+        const answerCounts = todayJourney.answerCounts || {};
+        for (let i = 0; i < (todayJourney.questions || []).length; i++) {
+          const q = todayJourney.questions[i];
+          const text = typeof rawAnswers[i]?.answerText === 'string' ? rawAnswers[i].answerText : '';
+          const matched = text ? matchAnswer(q, text) : { status: 'no_match' };
+          if (matched.status === 'matched') {
+            const qMap = answerCounts[String(i)] || {};
+            verifiedKm += computeDynamicKm(matched.answer.km, qMap[matched.answer.name] || 0, qMap).km;
+          }
+        }
+      }
+      // Remember user's chosen district on their profile
+      db.collection('userProfiles')
+        .doc(req.user.uid)
+        .set({ district: districtId, updatedAt: new Date().toISOString() }, { merge: true })
+        .catch(() => {});
+    } else {
+      const rawGuestId = String(req.body?.guestId || '').trim();
+      if (!/^vg_[a-zA-Z0-9_-]{8,48}$/.test(rawGuestId)) {
+        return res.status(400).json({ error: 'Identificador de sessão inválido.' });
+      }
+      voterId = `g_${rawGuestId}`;
+      const rawAnswers = Array.isArray(req.body?.answers) ? req.body.answers.slice(0, 7) : [];
+      const answerCounts = todayJourney.answerCounts || {};
+      for (let i = 0; i < (todayJourney.questions || []).length; i++) {
+        const q = todayJourney.questions[i];
+        const text = typeof rawAnswers[i]?.answerText === 'string' ? rawAnswers[i].answerText : '';
+        const matched = text ? matchAnswer(q, text) : { status: 'no_match' };
+        if (matched.status === 'matched') {
+          const qMap = answerCounts[String(i)] || {};
+          verifiedKm += computeDynamicKm(matched.answer.km, qMap[matched.answer.name] || 0, qMap).km;
+        }
+      }
+    }
+
+    await recordDistrictVote({
+      dateStr: todayLisbonStr,
+      voterId,
+      districtId,
+      km: verifiedKm,
+    });
+
+    const [daySnap, allSnap] = await Promise.all([
+      db.collection('districtBattle').doc(todayLisbonStr).get(),
+      db.collection('districtBattle').doc('all_time').get(),
+    ]);
+
+    return res.json({
+      ok: true,
+      districtId,
+      km: verifiedKm,
+      todayDate: todayLisbonStr,
+      today: buildDistrictStandings(daySnap.exists ? daySnap.data() : {}),
+      allTime: buildDistrictStandings(allSnap.exists ? allSnap.data() : {}),
+    });
+  } catch (err) {
+    console.error('POST /api/districts/vote error:', err);
+    return res.status(500).json({ error: 'Erro ao registar o teu distrito.' });
   }
 });
 

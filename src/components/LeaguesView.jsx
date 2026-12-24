@@ -5,6 +5,7 @@ import {
   Crown,
   Flame,
   Globe,
+  MapPin,
   MessageCircle,
   Plus,
   Trophy,
@@ -15,6 +16,7 @@ import {
 import { apiFetch } from '../firebase.js';
 import { getWhatsAppHref } from './ViralShareAndDuel.jsx';
 import { getPersistentGuestId } from '../utils/guestStorage.js';
+import DistrictBattleCard from './DistrictBattleCard.jsx';
 
 const SUBTAB_KEY = 'voltinha_leagues_subtab_v1';
 
@@ -45,7 +47,7 @@ export default function LeaguesView({
     if (initialInviteCode) return 'mine';
     try {
       const saved = window.sessionStorage.getItem(SUBTAB_KEY);
-      if (saved === 'mine' || saved === 'players' || saved === 'league_of_leagues') return saved;
+      if (saved === 'mine' || saved === 'players' || saved === 'districts' || saved === 'league_of_leagues') return saved;
     } catch {
       // ignore
     }
@@ -245,6 +247,10 @@ export default function LeaguesView({
           <Globe size={15} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
           Ranking Geral
         </button>
+        <button className={`subtab ${subtab === 'districts' ? 'active' : ''}`} onClick={() => selectSubtab('districts')}>
+          <MapPin size={15} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
+          🗺️ Distritos
+        </button>
         <button className={`subtab ${subtab === 'mine' ? 'active' : ''}`} onClick={() => selectSubtab('mine')}>
           <Users size={15} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
           Ligas Privadas {myLeagues.length > 0 ? `(${myLeagues.length})` : ''}
@@ -256,6 +262,8 @@ export default function LeaguesView({
       </div>
 
       {error && <div className="feedback-box error">{error}</div>}
+
+      {subtab === 'districts' && <DistrictBattleCard user={user} profile={profile} />}
 
       {subtab === 'mine' && (
         <div className="stack-lg">

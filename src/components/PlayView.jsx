@@ -16,6 +16,7 @@ import { playChime, playSoftReject } from '../utils/sound.js';
 import {
   getPersistentGuestId,
   loadGuestNickname,
+  loadSavedDistrict,
   saveGuestNickname,
   saveGuestRun,
 } from '../utils/guestStorage.js';
@@ -32,6 +33,7 @@ import {
   ViralSharePanel,
 } from './ViralShareAndDuel.jsx';
 import DailyReminderCard from './DailyReminderCard.jsx';
+import DistrictBattleCard from './DistrictBattleCard.jsx';
 
 const QUESTION_SECONDS = 25;
 
@@ -302,6 +304,7 @@ export default function PlayView({
           answers: finalAnswers,
           timerOff: !timerEnabled,
           guestId: getPersistentGuestId(),
+          districtId: loadSavedDistrict() || undefined,
         }),
       });
       setSavedToAccount(true);
@@ -920,6 +923,27 @@ export default function PlayView({
           profile={profile}
           activeChallenge={matchingChallenge}
         />
+
+        {!isArchivePlay && (
+          <DistrictBattleCard
+            compact
+            journey={journey}
+            answers={answers}
+            totalKm={totalKm}
+            user={user}
+            profile={profile}
+            onOpenFullBattle={
+              onOpenRanking
+                ? () => {
+                    try {
+                      sessionStorage.setItem('voltinha_leagues_subtab_v1', 'districts');
+                    } catch {}
+                    onOpenRanking();
+                  }
+                : null
+            }
+          />
+        )}
 
         <div className="summary-route-grid">
           <div className="stack-md">

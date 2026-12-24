@@ -129,3 +129,22 @@ export function saveGuestNickname(nick) {
     // ignore storage errors
   }
 }
+
+const DISTRICT_KEY = 'voltinha_district_v1';
+
+export function loadSavedDistrict() {
+  try {
+    return localStorage.getItem(DISTRICT_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function saveSavedDistrict(districtId) {
+  try {
+    const clean = String(districtId || '').trim();
+    if (clean) localStorage.setItem(DISTRICT_KEY, clean);
+  } catch {
+    // ignore storage errors
+  }
+}
