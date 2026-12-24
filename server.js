@@ -328,6 +328,30 @@ function computeDynamicKm(curatedKm, answerCount, qCounts = {}) {
   return { km, isDynamic: true, totalQResponses };
 }
 
+const KM_SEAL_KEY = process.env.KM_SEAL_SECRET || 'voltinha-pt-km-seal-2026-v1';
+
+function signKmSeal(journeyId, qIdx, canonicalName, km) {
+  return crypto
+    .createHmac('sha256', KM_SEAL_KEY)
+    .update(`${journeyId}|${qIdx}|${canonicalName}|${km}`)
+    .digest('hex')
+    .slice(0, 16);
+}
+
+function resolveVerifiedKm({ journeyId, qIdx, matchedAnswer, submitted, qCounts = {}, excludeSelf = false }) {
+  const claimedKm = Number(submitted?.km);
+  if (
+    submitted?.kmSeal &&
+    [10, 25, 40, 55, 75, 100].includes(claimedKm) &&
+    submitted.kmSeal === signKmSeal(journeyId, qIdx, matchedAnswer.name, claimedKm)
+  ) {
+    return claimedKm;
+  }
+  const rawCount = Number(qCounts[matchedAnswer.name] || 0);
+  const effectiveCount = excludeSelf ? Math.max(0, rawCount - 1) : rawCount;
+  return computeDynamicKm(matchedAnswer.km, effectiveCount, qCounts).km;
+}
+
 function mergeSeedQuestions(existingQuestions = [], seedQuestions = []) {
   return seedQuestions.map((sq, idx) => {
     const eq = existingQuestions[idx];
@@ -757,6 +781,7 @@ app.post('/api/journeys/:id/check', async (req, res) => {
         status: 'matched',
         canonicalName: result.answer.name,
         km: dyn.km,
+        kmSeal: signKmSeal(req.params.id, qIdx, result.answer.name, dyn.km),
         isDynamicKm: dyn.isDynamic,
         animal,
         otherCount,
@@ -988,7 +1013,13 @@ app.post('/api/journeys/:id/complete', requireAuth, async (req, res) => {
       if (matched.status === 'matched') {
         const qMap = { ...(updatedAnswerCounts[String(i)] || {}) };
         const existingCount = qMap[matched.answer.name] || 0;
-        const km = computeDynamicKm(matched.answer.km, existingCount, qMap).km;
+        const km = resolveVerifiedKm({
+          journeyId: journey.id,
+          qIdx: i,
+          matchedAnswer: matched.answer,
+          submitted,
+          qCounts: qMap,
+        });
         const animal = getAnimalForKm(km);
         totalKm += km;
         verifiedAnswers.push({
@@ -1326,8 +1357,14 @@ app.post('/api/leaderboard/guest-submit', async (req, res) => {
       const matched = text ? matchAnswer(q, text) : { status: 'no_match' };
       if (matched.status === 'matched') {
         const qMap = answerCounts[String(i)] || {};
-        const existingCount = qMap[matched.answer.name] || 0;
-        totalKm += computeDynamicKm(matched.answer.km, existingCount, qMap).km;
+        totalKm += resolveVerifiedKm({
+          journeyId: journey.id,
+          qIdx: i,
+          matchedAnswer: matched.answer,
+          submitted,
+          qCounts: qMap,
+          excludeSelf: true,
+        });
       }
     }
 
@@ -1587,7 +1624,14 @@ app.post('/api/districts/vote', optionalAuth, async (req, res) => {
           const matched = text ? matchAnswer(q, text) : { status: 'no_match' };
           if (matched.status === 'matched') {
             const qMap = answerCounts[String(i)] || {};
-            verifiedKm += computeDynamicKm(matched.answer.km, qMap[matched.answer.name] || 0, qMap).km;
+            verifiedKm += resolveVerifiedKm({
+              journeyId: todayJourney.id,
+              qIdx: i,
+              matchedAnswer: matched.answer,
+              submitted: rawAnswers[i],
+              qCounts: qMap,
+              excludeSelf: true,
+            });
           }
         }
       }
@@ -1610,7 +1654,14 @@ app.post('/api/districts/vote', optionalAuth, async (req, res) => {
         const matched = text ? matchAnswer(q, text) : { status: 'no_match' };
         if (matched.status === 'matched') {
           const qMap = answerCounts[String(i)] || {};
-          verifiedKm += computeDynamicKm(matched.answer.km, qMap[matched.answer.name] || 0, qMap).km;
+          verifiedKm += resolveVerifiedKm({
+            journeyId: todayJourney.id,
+            qIdx: i,
+            matchedAnswer: matched.answer,
+            submitted: rawAnswers[i],
+            qCounts: qMap,
+            excludeSelf: true,
+          });
         }
       }
     }

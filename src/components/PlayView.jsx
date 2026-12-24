@@ -248,6 +248,7 @@ export default function PlayView({
           answerText: guess,
           canonicalName: res.canonicalName,
           km: res.km,
+          kmSeal: res.kmSeal || null,
           animalId: res.animal.id,
           matched: true,
         };
