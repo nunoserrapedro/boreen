@@ -6,10 +6,12 @@ import {
   Flag,
   Search,
   Sparkles,
+  Waves,
 } from 'lucide-react';
 import { ANIMALS, ANIMAL_BY_ID, NO_MATCH_ANIMAL } from '../data/animals.js';
 import { apiFetch } from '../firebase.js';
 import { playChime, playSoftReject } from '../utils/sound.js';
+import { saveGuestRun } from '../utils/guestStorage.js';
 import RoadTrack from './RoadTrack.jsx';
 import PortugalRouteMap from './PortugalRouteMap.jsx';
 import AzulejoDivider from './AzulejoDivider.jsx';
@@ -38,8 +40,10 @@ export default function PlayView({
   user,
   profile,
   appConfig = {},
+  visualTheme = 'praia',
   activeChallenge = null,
   onDismissChallenge,
+  onPlayPraias,
   onRequireSignIn,
   onRunSaved,
   onBackToToday,
@@ -286,6 +290,8 @@ export default function PlayView({
       setPhase('summary');
       if (user && !savedToAccount) {
         await persistCompletedRun(answers, user);
+      } else if (!user) {
+        saveGuestRun(journey, answers, !timerEnabled);
       }
     } else {
       setQIndex(nextIdx);
@@ -331,6 +337,15 @@ export default function PlayView({
   // ========================
   if (phase === 'intro') {
     const numStr = String(journey.number).padStart(3, '0');
+    const heroImg =
+      visualTheme === 'praia' || journey.routeId === 'praias'
+        ? '/images/voltinha-praia-hero.jpg'
+        : '/images/voltinha-hero.jpg';
+    const heroAlt =
+      visualTheme === 'praia' || journey.routeId === 'praias'
+        ? 'Praia atlântica portuguesa com falésias douradas, passadiço de madeira e guarda-sóis às riscas'
+        : 'Estrada rural portuguesa rumo ao mar';
+
     return (
       <div className="stack-lg">
         {matchingChallenge && (
@@ -343,10 +358,10 @@ export default function PlayView({
 
         <div className="card hero-card">
           <div className="hero-art">
-            <img src="/images/voltinha-hero.jpg" alt="Estrada rural portuguesa rumo ao mar" />
+            <img src={heroImg} alt={heroAlt} />
             <div className="hero-art-overlay">
               <span className="hero-kicker">
-                Jornada #{numStr} · {journey.route?.dayLabel || 'Hoje'}
+                {journey.badgeLabel ? journey.badgeLabel : `Jornada #${numStr}`} · {journey.route?.dayLabel || 'Hoje'}
               </span>
               <h1>{journey.theme || journey.route?.name}</h1>
             </div>
@@ -369,7 +384,11 @@ export default function PlayView({
                     onClick={startJourney}
                   >
                     <Compass size={20} />
-                    {matchingChallenge ? 'Aceitar desafio e começar' : 'Começar a jornada de hoje'}
+                    {matchingChallenge
+                      ? 'Aceitar desafio e começar'
+                      : journey.isSpecial
+                        ? 'Começar o Especial Praias'
+                        : 'Começar a jornada de hoje'}
                     <ArrowRight size={18} />
                   </button>
                 </div>
@@ -382,6 +401,31 @@ export default function PlayView({
             </div>
           </div>
         </div>
+
+        {!journey.isSpecial && onPlayPraias && (
+          <div className="praias-spotlight">
+            <div style={{ maxWidth: '580px' }}>
+              <span className="praias-kicker">
+                <Waves size={14} />
+                EDIÇÃO ESPECIAL · CULTURA BALNEAR PORTUGUESA
+              </span>
+              <h3>Rota das Praias de Portugal</h3>
+              <p>
+                Algarve, picos de surf da Nazaré e Ericeira, Costa Vicentina, praias fluviais, ilhas e bolas de Berlim — testa o teu verão português em 7 perguntas!
+              </p>
+            </div>
+            <button
+              id="play-praias-special-btn"
+              type="button"
+              className="btn praias-cta-btn"
+              onClick={onPlayPraias}
+            >
+              <Waves size={17} />
+              Jogar Especial Praias
+              <ArrowRight size={16} />
+            </button>
+          </div>
+        )}
 
         <AzulejoDivider label="Fauna ibérica · 10 km a 100 km" />
 
@@ -427,7 +471,10 @@ export default function PlayView({
         {isArchivePlay && (
           <div className="banner banner-blue">
             <span>
-              <strong>Arquivo:</strong> Voltinha #{String(journey.number).padStart(3, '0')} (não conta para a série nem ligas)
+              <strong>{journey.badgeLabel || 'Arquivo'}:</strong>{' '}
+              {journey.badgeLabel
+                ? journey.theme || journey.route?.name
+                : `Voltinha #${String(journey.number).padStart(3, '0')} (não conta para a série nem ligas)`}
             </span>
             <button className="btn btn-secondary btn-sm" onClick={onBackToToday}>
               Voltar a hoje
@@ -492,6 +539,11 @@ export default function PlayView({
 
           <h2 className="question-prompt">{currentQuestion.prompt}</h2>
           <p className="question-rule">{currentQuestion.ruleNote}</p>
+          {currentQuestion.suggestedBy && (
+            <span className="author-credit-chip">
+              💡 Pergunta sugerida por {currentQuestion.suggestedBy}
+            </span>
+          )}
 
           {phase === 'playing' ? (
             <div className="stack-sm">

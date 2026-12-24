@@ -224,6 +224,8 @@ function stripAnswers(journey) {
   return {
     id: journey.id,
     number: journey.number,
+    badgeLabel: journey.badgeLabel || '',
+    isSpecial: Boolean(journey.isSpecial),
     dateStr: journey.dateStr,
     routeId: journey.routeId,
     route,
@@ -235,6 +237,7 @@ function stripAnswers(journey) {
       category: q.category,
       prompt: q.prompt,
       ruleNote: q.ruleNote,
+      suggestedBy: q.suggestedBy || '',
       answerCount: (q.answers || []).length,
     })),
   };
@@ -398,6 +401,8 @@ app.get('/api/journeys', optionalAuth, async (req, res) => {
       return {
         id: data.id,
         number: data.number,
+        badgeLabel: data.badgeLabel || '',
+        isSpecial: Boolean(data.isSpecial),
         dateStr: data.dateStr,
         routeId: data.routeId,
         routeName: route.name,
@@ -1519,6 +1524,7 @@ app.post('/api/curator/journeys', requireAuth, requireAdmin, async (req, res) =>
       promptHash: computePromptHash(q.prompt),
       topicTag: inferTopicTag(q),
       ruleNote: String(q.ruleNote || '').trim().slice(0, 220),
+      suggestedBy: String(q.suggestedBy || '').trim().slice(0, 80),
       isPerson: Boolean(q.isPerson),
       nearMisses: Array.isArray(q.nearMisses) ? q.nearMisses : [],
       answers: (q.answers || []).map((a) => ({
@@ -1544,6 +1550,26 @@ app.post('/api/curator/journeys', requireAuth, requireAdmin, async (req, res) =>
     };
 
     await db.collection('journeys').doc(id).set(newJourney);
+
+    // Mark any promoted community UGC suggestions as 'scheduled'
+    const promotedIds = Array.from(
+      new Set(
+        questions
+          .map((q) => String(q.sourceSuggestionId || '').trim())
+          .filter(Boolean)
+      )
+    );
+    if (promotedIds.length > 0) {
+      await Promise.all(
+        promotedIds.map((sgId) =>
+          db
+            .collection('questionSuggestions')
+            .doc(sgId)
+            .update({ status: 'scheduled', scheduledJourneyId: id, scheduledDateStr: dateStr })
+            .catch(() => {})
+        )
+      );
+    }
     return res.json({
       ok: true,
       journey: {
@@ -2038,6 +2064,295 @@ app.get('/api/challenges/:code', optionalAuth, async (req, res) => {
   } catch (err) {
     console.error('GET /api/challenges/:code error:', err);
     return res.status(500).json({ error: 'Erro ao carregar desafio.' });
+  }
+});
+
+// =========================================================================
+// GUEST -> GOOGLE SYNC (preserves local guest runs & streak upon sign-in)
+// =========================================================================
+app.post('/api/sync-guest-runs', requireAuth, async (req, res) => {
+  try {
+    const uid = req.user.uid;
+    const rawRuns = Array.isArray(req.body?.runs) ? req.body.runs.slice(0, 20) : [];
+    if (rawRuns.length === 0) {
+      return res.json({ syncedCount: 0, syncedIds: [] });
+    }
+
+    const { todayLisbonStr, all } = await getLisbonPartition();
+    const byId = new Map(all.map((j) => [j.id, j]));
+
+    // Sort chronologically so streak calculation progresses cleanly
+    const candidates = rawRuns
+      .filter((r) => r && r.journeyId && Array.isArray(r.answers) && r.answers.length === 7)
+      .sort((a, b) => String(a.dateStr || '').localeCompare(String(b.dateStr || '')));
+
+    const profileRef = db.collection('userProfiles').doc(uid);
+    const pSnap = await profileRef.get();
+    let profile = pSnap.exists
+      ? pSnap.data()
+      : {
+          ownerId: uid,
+          nickname: req.user.name || req.user.email?.split('@')[0] || 'Viajante',
+          email: req.user.email || '',
+          streak: 0,
+          bestStreak: 0,
+          consecutiveForRest: 0,
+          restDaysBanked: 0,
+          lastPlayedDate: '',
+          totalKm: 0,
+          journeysCompleted: 0,
+          textSize: 'standard',
+          timerEnabled: true,
+          soundEnabled: true,
+          leaderboardOptIn: false,
+        };
+
+    const syncedIds = [];
+    const nowIso = new Date().toISOString();
+
+    for (const r of candidates) {
+      const journey = byId.get(String(r.journeyId));
+      if (!journey || journey.dateStr > todayLisbonStr) continue;
+
+      const runRef = db.collection('journeyRuns').doc(`${uid}_${journey.id}`);
+      const existing = await runRef.get();
+      if (existing.exists) {
+        syncedIds.push(journey.id);
+        continue;
+      }
+
+      // Server-validate each guest answer against canonical answers (anti-tamper)
+      const validatedAnswers = journey.questions.map((q, idx) => {
+        const a = r.answers[idx] || {};
+        const candidate = String(a.canonicalName || a.answerText || '').trim();
+        let matched = false;
+        let canonicalName = null;
+        let km = 0;
+
+        if (a.matched && candidate) {
+          const hit = (q.answers || []).find(
+            (opt) => normalizePt(opt.name) === normalizePt(candidate)
+          );
+          if (hit) {
+            matched = true;
+            canonicalName = hit.name;
+            km = Number(hit.km) || 0;
+          } else {
+            const m = matchAnswer(q, candidate);
+            if (m.status === 'matched') {
+              matched = true;
+              canonicalName = m.answer.name;
+              km = Number(m.answer.km) || 0;
+            }
+          }
+        }
+        if (!VALID_KM_TIERS.has(km)) km = 0;
+        const animal = matched ? getAnimalForKm(km) : { id: 'nenhum' };
+        return {
+          questionIndex: idx,
+          category: q.category,
+          prompt: q.prompt,
+          answerText: candidate,
+          canonicalName,
+          km,
+          animalId: animal.id,
+          matched,
+        };
+      });
+
+      const totalKm = validatedAnswers.reduce((sum, a) => sum + (a.km || 0), 0);
+      const runDateStr = /^\d{4}-\d{2}-\d{2}$/.test(String(r.playedDateStr || ''))
+        ? String(r.playedDateStr)
+        : journey.dateStr;
+      const isDaily = !journey.isSpecial && runDateStr === journey.dateStr;
+
+      await runRef.set({
+        ownerId: uid,
+        journeyId: journey.id,
+        journeyNumber: journey.number,
+        dateStr: runDateStr,
+        routeId: journey.routeId,
+        answers: validatedAnswers,
+        totalKm,
+        timerOff: Boolean(r.timerOff),
+        isArchive: !isDaily,
+        syncedFromGuest: true,
+        completedAt: r.completedAt || nowIso,
+      });
+
+      // Update profile stats & streak for synced daily runs
+      let streak = profile.streak || 0;
+      let bestStreak = profile.bestStreak || 0;
+      let consecutiveForRest = profile.consecutiveForRest || 0;
+      let restDaysBanked = profile.restDaysBanked || 0;
+      let lastPlayedDate = profile.lastPlayedDate || '';
+
+      if (isDaily && runDateStr > lastPlayedDate) {
+        const gap = daysBetween(lastPlayedDate, runDateStr);
+        if (!lastPlayedDate || gap === 1) {
+          streak += 1;
+          consecutiveForRest += 1;
+          if (consecutiveForRest >= 7) {
+            restDaysBanked = Math.min(2, restDaysBanked + 1);
+            consecutiveForRest = 0;
+          }
+        } else if (gap === 2 && restDaysBanked >= 1) {
+          restDaysBanked -= 1;
+          streak += 1;
+          consecutiveForRest = 1;
+        } else if (gap === 3 && restDaysBanked >= 2) {
+          restDaysBanked -= 2;
+          streak += 1;
+          consecutiveForRest = 1;
+        } else {
+          streak = 1;
+          consecutiveForRest = 1;
+        }
+        bestStreak = Math.max(bestStreak, streak);
+        lastPlayedDate = runDateStr;
+      }
+
+      profile = {
+        ...profile,
+        ownerId: uid,
+        email: req.user.email || profile.email || '',
+        streak,
+        bestStreak,
+        consecutiveForRest,
+        restDaysBanked,
+        lastPlayedDate,
+        totalKm: (profile.totalKm || 0) + (isDaily ? totalKm : 0),
+        journeysCompleted: (profile.journeysCompleted || 0) + 1,
+        updatedAt: nowIso,
+      };
+      syncedIds.push(journey.id);
+    }
+
+    if (syncedIds.length > 0) {
+      await profileRef.set(profile, { merge: true });
+    }
+
+    return res.json({ syncedCount: syncedIds.length, syncedIds, profile });
+  } catch (err) {
+    console.error('POST /api/sync-guest-runs error:', err);
+    return res.status(500).json({ error: 'Erro ao sincronizar jornadas de convidado.' });
+  }
+});
+
+// =========================================================================
+// MISSED-ANSWER INTELLIGENCE RADAR (Curadoria)
+// =========================================================================
+app.get('/api/curator/missed', requireAuth, requireAdmin, async (_req, res) => {
+  try {
+    const { allVisibleJourneys } = await getLisbonPartition();
+    const recent = allVisibleJourneys.slice(0, 15);
+    const items = [];
+
+    for (const j of recent) {
+      const invalidCounts = j.invalidCounts || {};
+      for (const [qIdxStr, map] of Object.entries(invalidCounts)) {
+        const qIdx = Number(qIdxStr);
+        const q = j.questions?.[qIdx];
+        if (!q || !map || typeof map !== 'object') continue;
+        const existingAnswers = (q.answers || []).map((a) => a.name);
+
+        for (const [text, count] of Object.entries(map)) {
+          const num = Number(count) || 0;
+          if (num <= 0 || !text) continue;
+          items.push({
+            journeyId: j.id,
+            journeyNumber: j.number,
+            badgeLabel: j.badgeLabel || '',
+            dateStr: j.dateStr,
+            questionIndex: qIdx,
+            prompt: q.prompt,
+            category: q.category,
+            text,
+            count: num,
+            existingAnswers,
+          });
+        }
+      }
+    }
+
+    items.sort((a, b) => b.count - a.count || b.dateStr.localeCompare(a.dateStr));
+    return res.json({ missed: items.slice(0, 50) });
+  } catch (err) {
+    console.error('GET /api/curator/missed error:', err);
+    return res.status(500).json({ error: 'Erro ao carregar radar de respostas falhadas.' });
+  }
+});
+
+app.post('/api/curator/missed/resolve', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const { journeyId, questionIndex, rawText, action, km, canonicalName, targetAnswerName } = req.body || {};
+    const qIdx = Number(questionIndex);
+    if (!journeyId || !Number.isInteger(qIdx) || !rawText) {
+      return res.status(400).json({ error: 'Parâmetros inválidos.' });
+    }
+
+    const ref = db.collection('journeys').doc(String(journeyId));
+    const snap = await ref.get();
+    if (!snap.exists) {
+      return res.status(404).json({ error: 'Jornada não encontrada.' });
+    }
+
+    const journey = snap.data();
+    const questions = [...(journey.questions || [])];
+    const q = questions[qIdx];
+    if (!q) {
+      return res.status(404).json({ error: 'Pergunta não encontrada.' });
+    }
+
+    const invalidCounts = { ...(journey.invalidCounts || {}) };
+    const qInvalids = { ...(invalidCounts[String(qIdx)] || {}) };
+    delete qInvalids[rawText];
+    invalidCounts[String(qIdx)] = qInvalids;
+
+    if (action === 'add_alias') {
+      const targetNorm = normalizePt(targetAnswerName || '');
+      const idx = (q.answers || []).findIndex((a) => normalizePt(a.name) === targetNorm);
+      if (idx < 0) {
+        return res.status(404).json({ error: 'Resposta principal não encontrada para associar alcunha.' });
+      }
+      const target = { ...q.answers[idx] };
+      const aliases = Array.isArray(target.aliases) ? [...target.aliases] : [];
+      if (!aliases.some((al) => normalizePt(al) === normalizePt(rawText))) {
+        aliases.push(String(rawText).trim());
+      }
+      target.aliases = aliases;
+      const nextAnswers = [...q.answers];
+      nextAnswers[idx] = target;
+      questions[qIdx] = { ...q, answers: nextAnswers };
+      await ref.update({ questions, invalidCounts });
+      return res.json({ ok: true, message: `"${rawText}" adicionada como alcunha de "${target.name}"!` });
+    }
+
+    if (action === 'add_answer') {
+      const validKm = [10, 25, 40, 55, 75, 100].includes(Number(km)) ? Number(km) : 75;
+      const finalName = String(canonicalName || rawText).trim().slice(0, 120);
+      const exists = (q.answers || []).some((a) => normalizePt(a.name) === normalizePt(finalName));
+      if (!exists) {
+        const nextAnswers = [
+          ...(q.answers || []),
+          {
+            name: finalName,
+            aliases: normalizePt(finalName) !== normalizePt(rawText) ? [String(rawText).trim()] : [],
+            km: validKm,
+          },
+        ];
+        questions[qIdx] = { ...q, answers: nextAnswers };
+      }
+      await ref.update({ questions, invalidCounts });
+      return res.json({ ok: true, message: `"${finalName}" (${validKm} km) adicionada à lista!` });
+    }
+
+    // Default: dismiss
+    await ref.update({ invalidCounts });
+    return res.json({ ok: true, message: `"${rawText}" ignorada no radar.` });
+  } catch (err) {
+    console.error('POST /api/curator/missed/resolve error:', err);
+    return res.status(500).json({ error: 'Erro ao atualizar radar de respostas.' });
   }
 });
 

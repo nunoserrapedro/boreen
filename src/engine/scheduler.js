@@ -115,6 +115,13 @@ export const TOPIC_TAGS = [
   { id: 'geral:universidades', category: 'Cultura Geral', label: 'Universidades & Politécnicos' },
   { id: 'geral:autoestradas', category: 'Cultura Geral', label: 'Autoestradas & Estradas' },
   { id: 'geral:capitais-ue', category: 'Cultura Geral', label: 'Capitais da UE' },
+  { id: 'praias:algarve', category: 'Geografia & Território', label: 'Praias do Algarve' },
+  { id: 'praias:surf', category: 'Desporto', label: 'Praias de Surf de PT' },
+  { id: 'praias:costa', category: 'Geografia & Território', label: 'Praias da Costa & Vicentina' },
+  { id: 'praias:fluviais', category: 'Geografia & Território', label: 'Praias Fluviais' },
+  { id: 'praias:ilhas', category: 'Geografia & Território', label: 'Praias das Ilhas & Rias' },
+  { id: 'praias:sabores', category: 'Gastronomia', label: 'Sabores de Dia de Praia' },
+  { id: 'praias:cultura', category: 'Vida Portuguesa', label: 'Cultura Balnear Portuguesa' },
 ];
 
 export const TOPIC_TAG_MAP = Object.fromEntries(TOPIC_TAGS.map((t) => [t.id, t]));

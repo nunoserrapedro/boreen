@@ -27,11 +27,20 @@ import LeaguesView from './components/LeaguesView.jsx';
 import LiveRoomView from './components/LiveRoomView.jsx';
 import { ArchiveView, MoreView } from './components/ArchiveAndGuideView.jsx';
 import LegalPages from './components/LegalPages.jsx';
+import {
+  VISUAL_THEMES,
+  clearSyncedGuestRuns,
+  loadGuestRuns,
+  loadVisualTheme,
+  saveVisualTheme,
+} from './utils/guestStorage.js';
 
 export default function App() {
   const [tab, setTab] = useState('today'); // 'today' | 'archive' | 'leagues' | 'live' | 'more' | 'privacy' | 'terms' | 'contact'
   const [user, setUser] = useState(null);
   const [authReady, setAuthReady] = useState(false);
+  const [visualTheme, setVisualTheme] = useState(loadVisualTheme);
+  const [guestSyncNotice, setGuestSyncNotice] = useState('');
   const [profile, setProfile] = useState({
     textSize: 'standard',
     timerEnabled: true,
@@ -57,6 +66,11 @@ export default function App() {
   const [initialLeagueCode, setInitialLeagueCode] = useState('');
   const [activeChallenge, setActiveChallenge] = useState(null);
   const [challengeNotice, setChallengeNotice] = useState('');
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', visualTheme || 'praia');
+    saveVisualTheme(visualTheme || 'praia');
+  }, [visualTheme]);
 
   useEffect(() => {
     const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
@@ -143,6 +157,28 @@ export default function App() {
       setAuthReady(true);
 
       if (u) {
+        // Automatic Guest -> Google Sync for any journeys completed before sign-in
+        const guestMap = loadGuestRuns();
+        const guestList = Object.values(guestMap);
+        if (guestList.length > 0) {
+          apiFetch('/api/sync-guest-runs', {
+            method: 'POST',
+            body: JSON.stringify({ runs: guestList }),
+          })
+            .then((res) => {
+              if (res?.syncedIds?.length) {
+                clearSyncedGuestRuns(res.syncedIds);
+                if (res.syncedCount > 0) {
+                  setGuestSyncNotice(
+                    `Sincronizámos ${res.syncedCount} ${res.syncedCount === 1 ? 'jornada que jogaste' : 'jornadas que jogaste'} como convidado para a tua conta Google!`
+                  );
+                }
+                fetchGameData();
+              }
+            })
+            .catch(() => {});
+        }
+
         const profileRef = doc(db, 'userProfiles', u.uid);
         unsubProfile = onSnapshot(
           profileRef,
@@ -395,6 +431,15 @@ export default function App() {
           </div>
         )}
 
+        {guestSyncNotice && (
+          <div className="banner banner-gold" style={{ marginBottom: '1rem' }}>
+            <span>🎉 {guestSyncNotice}</span>
+            <button className="btn btn-secondary btn-sm" onClick={() => setGuestSyncNotice('')}>
+              Ótimo!
+            </button>
+          </div>
+        )}
+
         {challengeNotice && (
           <div className="banner banner-blue" style={{ marginBottom: '1rem' }}>
             <span>{challengeNotice}</span>
@@ -413,8 +458,10 @@ export default function App() {
             user={user}
             profile={profile}
             appConfig={appConfig}
+            visualTheme={visualTheme}
             activeChallenge={activeChallenge}
             onDismissChallenge={dismissChallenge}
+            onPlayPraias={() => handleOpenArchivePlay('praias-01')}
             onRequireSignIn={handleSignIn}
             onRunSaved={(run, updatedProfile, wasArchive) => {
               if (updatedProfile) setProfile((p) => ({ ...p, ...updatedProfile }));
@@ -463,6 +510,8 @@ export default function App() {
             profile={{ ...profile, journeysCompleted: profile?.journeysCompleted || myRunsCount }}
             isAdmin={isAdmin}
             appConfig={appConfig}
+            visualTheme={visualTheme}
+            onChangeVisualTheme={setVisualTheme}
             onConfigSaved={(nextCfg) => setAppConfig((prev) => ({ ...prev, ...nextCfg }))}
             onJourneyScheduled={fetchGameData}
             onRequireSignIn={handleSignIn}
@@ -478,7 +527,21 @@ export default function App() {
           />
         )}
 
-        <footer className="site-footer" aria-label="Informações legais">
+        <footer className="site-footer" aria-label="Informações legais e aparência">
+          <div className="theme-pill-bar" role="group" aria-label="Mudar paleta de cores">
+            {VISUAL_THEMES.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className={`theme-pill-btn ${visualTheme === t.id ? 'active' : ''}`}
+                onClick={() => setVisualTheme(t.id)}
+                title={t.desc}
+              >
+                <span className="theme-dot" style={{ background: t.swatches[0] }} />
+                {t.name}
+              </button>
+            ))}
+          </div>
           <div className="site-footer-links">
             <a
               href="/privacidade"

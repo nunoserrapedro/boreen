@@ -21,6 +21,8 @@ function createEmptyQuestions() {
       topicTag: firstTag,
       prompt: '',
       ruleNote: '',
+      suggestedBy: '',
+      sourceSuggestionId: '',
       isPerson: false,
       answersRaw: '',
     };
@@ -88,7 +90,7 @@ export default function JourneyScheduler({ importedSuggestion, onClearImport, on
     loadSchedule('', cooldownDays);
   }, []);
 
-  // Import a community UGC suggestion directly into the matching category slot
+  // Import a community UGC suggestion directly into the matching category slot with author credit
   useEffect(() => {
     if (!importedSuggestion) return;
     const catIdx = CATEGORIES.indexOf(importedSuggestion.category);
@@ -100,6 +102,11 @@ export default function JourneyScheduler({ importedSuggestion, onClearImport, on
       .map((name, i) => `${name} | ${[10, 25, 40, 55, 75, 100][Math.min(5, i)]}`)
       .join('\n');
 
+    const creditParts = [importedSuggestion.authorName, importedSuggestion.district]
+      .map((v) => String(v || '').trim())
+      .filter(Boolean);
+    const creditLabel = creditParts.join(' · ');
+
     setQuestions((prev) =>
       prev.map((q, idx) =>
         idx === targetIdx
@@ -107,12 +114,16 @@ export default function JourneyScheduler({ importedSuggestion, onClearImport, on
               ...q,
               prompt: importedSuggestion.prompt || q.prompt,
               ruleNote: importedSuggestion.ruleNote || q.ruleNote,
+              suggestedBy: creditLabel || q.suggestedBy,
+              sourceSuggestionId: importedSuggestion.id || '',
               answersRaw: rawLines || q.answersRaw,
             }
           : q
       )
     );
-    setStatusMsg(`Sugestão importada para a Pergunta ${targetIdx + 1} (${CATEGORIES[targetIdx]})!`);
+    setStatusMsg(
+      `Sugestão promovida para a Pergunta ${targetIdx + 1} (${CATEGORIES[targetIdx]})${creditLabel ? ` com crédito "${creditLabel}"` : ''}!`
+    );
     onClearImport?.();
   }, [importedSuggestion]);
 
@@ -149,6 +160,8 @@ export default function JourneyScheduler({ importedSuggestion, onClearImport, on
         topicTag: q.topicTag,
         prompt: q.prompt.trim(),
         ruleNote: q.ruleNote.trim(),
+        suggestedBy: (q.suggestedBy || '').trim(),
+        sourceSuggestionId: q.sourceSuggestionId || '',
         isPerson: q.isPerson,
         answers: parseAnswersRaw(q.answersRaw),
       })),
@@ -422,23 +435,30 @@ export default function JourneyScheduler({ importedSuggestion, onClearImport, on
                   </select>
                 </div>
 
-                <div className="row-between">
+                <div className="grid-2">
                   <input
                     className="input"
-                    style={{ flex: 1 }}
                     placeholder="Regra curta (ex: Qualquer concelho do distrito de Braga)"
                     value={q.ruleNote}
                     onChange={(e) => updateQuestion(idx, { ruleNote: e.target.value })}
                   />
-                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.84rem', whiteSpace: 'nowrap' }}>
-                    <input
-                      type="checkbox"
-                      checked={q.isPerson}
-                      onChange={(e) => updateQuestion(idx, { isPerson: e.target.checked })}
-                    />
-                    Nomes de pessoas (apelido único conta)
-                  </label>
+                  <input
+                    className="input"
+                    placeholder="Crédito do jogador (ex: João · Coimbra — opcional)"
+                    value={q.suggestedBy || ''}
+                    onChange={(e) => updateQuestion(idx, { suggestedBy: e.target.value })}
+                    maxLength={80}
+                  />
                 </div>
+
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.84rem', whiteSpace: 'nowrap' }}>
+                  <input
+                    type="checkbox"
+                    checked={q.isPerson}
+                    onChange={(e) => updateQuestion(idx, { isPerson: e.target.checked })}
+                  />
+                  Nomes de pessoas (apelido único conta)
+                </label>
 
                 <textarea
                   className="textarea"

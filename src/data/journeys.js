@@ -1,4 +1,5 @@
 import { LAUNCH_WEEK_JOURNEYS } from './launchWeekJourneys.js';
+import { PRAIAS_SPECIAL_JOURNEY } from './praiasJourney.js';
 
 export const CATEGORIES = [
   'Vida Portuguesa',
@@ -2081,4 +2082,5 @@ export const SEED_JOURNEYS = [
       },
     ],
   },
+  PRAIAS_SPECIAL_JOURNEY,
 ];

@@ -1,4 +1,79 @@
-:root {
+:root,
+[data-theme='praia'] {
+  --bg: #f2f8f9;
+  --bg-subtle: #e5f1f3;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --ink: #0f2537;
+  --ink-muted: #4b6477;
+  --ink-soft: #748e9f;
+  --border: #d7e6eb;
+  --border-strong: #b6d0d9;
+
+  --azulejo: #0b727a;
+  --azulejo-dark: #07555b;
+  --azulejo-soft: #e0f4f5;
+
+  --terracotta: #e65a37;
+  --terracotta-dark: #c64423;
+  --terracotta-soft: #fff0eb;
+
+  --olive: #1f8a68;
+  --olive-soft: #e3f5ee;
+
+  --ochre: #eba01c;
+  --ochre-soft: #fef5df;
+
+  --danger: #d1382f;
+  --danger-soft: #fdeceb;
+
+  --topbar-bg: rgba(255, 255, 255, 0.92);
+  --bg-glow-1: rgba(11, 114, 122, 0.09);
+  --bg-glow-2: rgba(235, 160, 28, 0.11);
+
+  --radius-sm: 11px;
+  --radius-md: 17px;
+  --radius-lg: 24px;
+  --shadow-sm: 0 2px 10px rgba(15, 37, 55, 0.05);
+  --shadow-md: 0 12px 32px rgba(15, 37, 55, 0.09);
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --text-scale: 1;
+}
+
+/* Alternate Theme 2: Lisboa Elétrico & Sol */
+[data-theme='eletrico'] {
+  --bg: #fcfaf4;
+  --bg-subtle: #f4efe2;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --ink: #12243a;
+  --ink-muted: #526275;
+  --ink-soft: #7f8d9c;
+  --border: #e6dfd0;
+  --border-strong: #d0c5ae;
+
+  --azulejo: #14325c;
+  --azulejo-dark: #0c2240;
+  --azulejo-soft: #e7eef8;
+
+  --terracotta: #dc3e5a;
+  --terracotta-dark: #b82b44;
+  --terracotta-soft: #fdebf0;
+
+  --olive: #237a57;
+  --olive-soft: #e4f3ec;
+
+  --ochre: #e5a800;
+  --ochre-soft: #fff6d1;
+
+  --topbar-bg: rgba(252, 250, 244, 0.93);
+  --bg-glow-1: rgba(240, 180, 0, 0.12);
+  --bg-glow-2: rgba(220, 62, 90, 0.07);
+}
+
+/* Alternate Theme 3: Azulejo Clássico */
+[data-theme='azulejo'] {
   --bg: #faf6ee;
   --bg-subtle: #f3ecdf;
   --surface: #fffdf9;
@@ -23,17 +98,9 @@
   --ochre: #b8821b;
   --ochre-soft: #fbf2dd;
 
-  --danger: #b5382a;
-  --danger-soft: #fceceb;
-
-  --radius-sm: 10px;
-  --radius-md: 16px;
-  --radius-lg: 22px;
-  --shadow-sm: 0 2px 8px rgba(31, 27, 22, 0.05);
-  --shadow-md: 0 10px 28px rgba(31, 27, 22, 0.08);
-  --font-display: 'Fraunces', Georgia, serif;
-  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  --text-scale: 1;
+  --topbar-bg: rgba(250, 246, 238, 0.92);
+  --bg-glow-1: rgba(212, 155, 53, 0.08);
+  --bg-glow-2: rgba(30, 77, 123, 0.07);
 }
 
 [data-text-size='large'] {
@@ -61,11 +128,12 @@ body {
   margin: 0;
   font-family: var(--font-sans);
   background:
-    radial-gradient(circle at 12% 0%, rgba(212, 155, 53, 0.08), transparent 42%),
-    radial-gradient(circle at 88% 8%, rgba(30, 77, 123, 0.07), transparent 40%),
+    radial-gradient(circle at 10% 0%, var(--bg-glow-1), transparent 45%),
+    radial-gradient(circle at 90% 6%, var(--bg-glow-2), transparent 42%),
     var(--bg);
   min-height: 100vh;
   line-height: 1.55;
+  transition: background-color 0.25s ease, color 0.2s ease;
 }
 
 h1, h2, h3, h4 {
@@ -98,19 +166,19 @@ a:hover {
   text-decoration: underline;
 }
 
-/* Header & Azulejo Top Accent */
+/* Header & Costa Nova Striped Coastal Accent */
 .azulejo-strip {
-  height: 5px;
+  height: 6px;
   background: repeating-linear-gradient(
     90deg,
     var(--azulejo) 0px,
-    var(--azulejo) 18px,
-    var(--ochre) 18px,
-    var(--ochre) 24px,
-    var(--terracotta) 24px,
-    var(--terracotta) 42px,
-    var(--bg-subtle) 42px,
-    var(--bg-subtle) 48px
+    var(--azulejo) 22px,
+    #ffffff 22px,
+    #ffffff 28px,
+    var(--terracotta) 28px,
+    var(--terracotta) 50px,
+    var(--ochre) 50px,
+    var(--ochre) 58px
   );
 }
 
@@ -118,8 +186,8 @@ a:hover {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: rgba(250, 246, 238, 0.92);
-  backdrop-filter: blur(12px);
+  background: var(--topbar-bg);
+  backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--border);
 }
 
@@ -1471,4 +1539,150 @@ tr:last-child td {
     grid-template-columns: 1fr;
   }
 }
+
+/* ========================
+   Portuguese Beach Spotlight, Theme Switcher, Author Credit & Missed Radar
+   ======================== */
+.praias-spotlight {
+  background: linear-gradient(135deg, #0b727a 0%, #0d8d94 55%, #16a4a3 100%);
+  color: #ffffff;
+  border-radius: var(--radius-lg);
+  padding: 1.2rem 1.35rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  box-shadow: var(--shadow-md);
+  position: relative;
+  overflow: hidden;
+}
+
+.praias-spotlight::after {
+  content: '';
+  position: absolute;
+  right: -30px;
+  top: -30px;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(235, 160, 28, 0.34), transparent 70%);
+  pointer-events: none;
+}
+
+.praias-spotlight h3 {
+  color: #ffffff;
+  font-size: 1.24rem;
+}
+
+.praias-spotlight p {
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.9rem;
+  margin-top: 0.2rem;
+}
+
+.praias-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fde3a7;
+  margin-bottom: 0.2rem;
+}
+
+.praias-cta-btn {
+  background: #ffffff;
+  color: #07555b;
+  border: none;
+  font-weight: 800;
+  z-index: 1;
+}
+
+.praias-cta-btn:hover {
+  background: #fef5df;
+  color: #07555b;
+}
+
+.theme-pill-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.22rem;
+}
+
+.theme-pill-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  border-radius: 999px;
+  padding: 0.26rem 0.65rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.theme-pill-btn.active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.theme-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.theme-swatch-card {
+  text-align: left;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 0.95rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.theme-swatch-card.active {
+  border-color: var(--azulejo);
+  background: var(--azulejo-soft);
+}
+
+.theme-swatch-dots {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.theme-swatch-dots span {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.author-credit-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  background: var(--ochre-soft);
+  color: #6b490a;
+  font-size: 0.78rem;
+  font-weight: 700;
+  align-self: flex-start;
+}
+
 

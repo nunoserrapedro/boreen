@@ -48,8 +48,8 @@ export default function PortugalRouteMap({ routeId, km = 0 }) {
       <svg viewBox="0 0 220 320" className="pt-map-svg" role="img">
         <defs>
           <linearGradient id="oceanGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#EBF3F9" />
-            <stop offset="100%" stopColor="#DCEAF5" />
+            <stop offset="0%" stopColor="#DDF3F6" />
+            <stop offset="100%" stopColor="#BFE7EE" />
           </linearGradient>
         </defs>
 
@@ -57,7 +57,7 @@ export default function PortugalRouteMap({ routeId, km = 0 }) {
         <rect x="0" y="0" width="220" height="320" rx="14" fill="url(#oceanGrad)" />
 
         {/* Subtle cartographic latitude/longitude lines */}
-        <g stroke="#1E4D7B" strokeOpacity="0.08" strokeWidth="0.7" strokeDasharray="3 4">
+        <g stroke="#0B727A" strokeOpacity="0.1" strokeWidth="0.7" strokeDasharray="3 4">
           <line x1="0" y1="80" x2="220" y2="80" />
           <line x1="0" y1="160" x2="220" y2="160" />
           <line x1="0" y1="240" x2="220" y2="240" />
@@ -69,13 +69,13 @@ export default function PortugalRouteMap({ routeId, km = 0 }) {
         {!route.isAbroad && route.id !== 'ilhas' ? (
           <path
             d="M 88 22 L 106 18 L 128 24 L 154 20 L 172 34 L 166 56 L 156 76 L 158 106 L 148 134 L 152 158 L 140 174 L 148 198 L 146 226 L 136 254 L 142 276 L 130 292 L 106 296 L 84 300 L 70 296 L 74 272 L 82 246 L 78 220 L 64 198 L 58 186 L 68 176 L 64 152 L 74 128 L 80 100 L 82 72 L 78 44 Z"
-            fill="#FAF5E9"
-            stroke="#C7B99E"
-            strokeWidth="1.5"
+            fill="#FFFBF2"
+            stroke="#D6C4A1"
+            strokeWidth="1.6"
           />
         ) : (
           /* Atlantic islands / Lusofonia stylized landmass badges */
-          <g fill="#FAF5E9" stroke="#C7B99E" strokeWidth="1.3">
+          <g fill="#FFFBF2" stroke="#D6C4A1" strokeWidth="1.4">
             <ellipse cx="64" cy="252" rx="22" ry="11" />
             <ellipse cx="106" cy="208" rx="14" ry="8" />
             <ellipse cx="144" cy="156" rx="24" ry="12" />
@@ -86,16 +86,16 @@ export default function PortugalRouteMap({ routeId, km = 0 }) {
         {/* Inset badges for Açores & Madeira on mainland routes */}
         {!route.isAbroad && route.id !== 'ilhas' && (
           <g>
-            <rect x="10" y="204" width="44" height="34" rx="6" fill="#FAF6EE" fillOpacity="0.88" stroke="#1E4D7B" strokeOpacity="0.22" strokeWidth="0.9" />
-            <circle cx="22" cy="218" r="2.2" fill="#C7B99E" />
-            <circle cx="31" cy="221" r="2.6" fill="#C7B99E" />
-            <circle cx="42" cy="224" r="3" fill="#C7B99E" />
-            <text x="32" y="235" textAnchor="middle" fontSize="6.5" fill="#1E4D7B" fontWeight="600">Açores</text>
+            <rect x="10" y="204" width="44" height="34" rx="6" fill="#FFFFFF" fillOpacity="0.9" stroke="#0B727A" strokeOpacity="0.24" strokeWidth="0.9" />
+            <circle cx="22" cy="218" r="2.2" fill="#D6C4A1" />
+            <circle cx="31" cy="221" r="2.6" fill="#D6C4A1" />
+            <circle cx="42" cy="224" r="3" fill="#D6C4A1" />
+            <text x="32" y="235" textAnchor="middle" fontSize="6.5" fill="#0B727A" fontWeight="600">Açores</text>
 
-            <rect x="10" y="246" width="44" height="30" rx="6" fill="#FAF6EE" fillOpacity="0.88" stroke="#1E4D7B" strokeOpacity="0.22" strokeWidth="0.9" />
-            <ellipse cx="30" cy="259" rx="7" ry="3.2" fill="#C7B99E" />
-            <circle cx="41" cy="254" r="1.8" fill="#C7B99E" />
-            <text x="32" y="272" textAnchor="middle" fontSize="6.5" fill="#1E4D7B" fontWeight="600">Madeira</text>
+            <rect x="10" y="246" width="44" height="30" rx="6" fill="#FFFFFF" fillOpacity="0.9" stroke="#0B727A" strokeOpacity="0.24" strokeWidth="0.9" />
+            <ellipse cx="30" cy="259" rx="7" ry="3.2" fill="#D6C4A1" />
+            <circle cx="41" cy="254" r="1.8" fill="#D6C4A1" />
+            <text x="32" y="272" textAnchor="middle" fontSize="6.5" fill="#0B727A" fontWeight="600">Madeira</text>
           </g>
         )}
 
@@ -103,20 +103,20 @@ export default function PortugalRouteMap({ routeId, km = 0 }) {
         <path
           d={fullPath}
           fill="none"
-          stroke="#1E4D7B"
-          strokeOpacity="0.3"
+          stroke="#0B727A"
+          strokeOpacity="0.34"
           strokeWidth="2.4"
           strokeDasharray="4 4"
           strokeLinecap="round"
         />
 
-        {/* Completed route solid terracotta/azulejo line */}
+        {/* Completed route solid Algarve coral line */}
         {activePath && (
           <path
             d={activePath}
             fill="none"
-            stroke="#C85A32"
-            strokeWidth="3.2"
+            stroke="#E65A37"
+            strokeWidth="3.3"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -132,8 +132,8 @@ export default function PortugalRouteMap({ routeId, km = 0 }) {
                 cx={p.sx}
                 cy={p.sy}
                 r={reached ? 5.2 : 4}
-                fill={reached ? '#C85A32' : '#FFFDF9'}
-                stroke={reached ? '#FFFDF9' : '#1E4D7B'}
+                fill={reached ? '#E65A37' : '#FFFFFF'}
+                stroke={reached ? '#FFFFFF' : '#0B727A'}
                 strokeWidth={reached ? 2 : 1.5}
               />
               <text
@@ -142,7 +142,7 @@ export default function PortugalRouteMap({ routeId, km = 0 }) {
                 textAnchor={labelRight ? 'start' : 'end'}
                 fontSize="8.2"
                 fontWeight={reached ? '700' : '600'}
-                fill={reached ? '#1F1B16' : '#556270'}
+                fill={reached ? '#0F2537' : '#4B6477'}
               >
                 {p.name}
               </text>
@@ -151,15 +151,15 @@ export default function PortugalRouteMap({ routeId, km = 0 }) {
         })}
 
         {/* Pulsing current traveler marker */}
-        <circle cx={traveler.sx} cy={traveler.sy} r="8" fill="#B8821B" fillOpacity="0.28" />
-        <circle cx={traveler.sx} cy={traveler.sy} r="4.2" fill="#1E4D7B" stroke="#FFFDF9" strokeWidth="1.6" />
+        <circle cx={traveler.sx} cy={traveler.sy} r="8" fill="#EAA01C" fillOpacity="0.34" />
+        <circle cx={traveler.sx} cy={traveler.sy} r="4.2" fill="#0B727A" stroke="#FFFFFF" strokeWidth="1.6" />
 
         {/* Subtle compass rose */}
-        <g transform="translate(192, 294)" opacity="0.55">
-          <circle cx="0" cy="0" r="11" fill="#FFFDF9" stroke="#1E4D7B" strokeWidth="0.8" />
-          <path d="M 0 -8 L 2.2 0 L 0 8 L -2.2 0 Z" fill="#1E4D7B" />
-          <path d="M -8 0 L 0 -2.2 L 8 0 L 0 2.2 Z" fill="#C85A32" />
-          <text x="0" y="-13" textAnchor="middle" fontSize="6.5" fontWeight="700" fill="#1E4D7B">N</text>
+        <g transform="translate(192, 294)" opacity="0.65">
+          <circle cx="0" cy="0" r="11" fill="#FFFFFF" stroke="#0B727A" strokeWidth="0.8" />
+          <path d="M 0 -8 L 2.2 0 L 0 8 L -2.2 0 Z" fill="#0B727A" />
+          <path d="M -8 0 L 0 -2.2 L 8 0 L 0 2.2 Z" fill="#E65A37" />
+          <text x="0" y="-13" textAnchor="middle" fontSize="6.5" fontWeight="700" fill="#0B727A">N</text>
         </g>
       </svg>
     </div>

@@ -104,6 +104,21 @@ export const ROUTES = {
       { name: 'Montanha do Pico', km: 700, note: '2351 m — o ponto mais alto de Portugal', x: 78, y: 34 },
     ],
   },
+  praias: {
+    id: 'praias',
+    dayOfWeek: -1,
+    dayLabel: 'Especial Praias',
+    name: 'Rota das Praias de Portugal',
+    subtitle: 'Das ondas da Nazaré e Ericeira às falésias douradas da Costa Vicentina e Algarve',
+    accent: '#0B727A',
+    landmarks: [
+      { name: 'Matosinhos', km: 0, note: 'Surf no Norte & peixe grelhado à beira-mar', x: 35, y: 24 },
+      { name: 'Nazaré', km: 120, note: 'Praia do Norte & ondas gigantes do Canhão', x: 31, y: 44 },
+      { name: 'Ericeira', km: 280, note: 'Reserva Mundial de Surf & Ribeira d’Ilhas', x: 27, y: 55 },
+      { name: 'Comporta', km: 450, note: 'Dunas infinitas, pinhais e mar cristalino', x: 35, y: 66 },
+      { name: 'Praia da Marinha', km: 700, note: 'Falésias douradas & arcos de calcário do Algarve', x: 45, y: 92 },
+    ],
+  },
   lusofonia: {
     id: 'lusofonia',
     dayOfWeek: -1,

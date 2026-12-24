@@ -20,6 +20,7 @@ import { apiFetch } from '../firebase.js';
 import AzulejoDivider from './AzulejoDivider.jsx';
 import { AdSenseSlot, BicaSupportCard } from './MonetizationWidgets.jsx';
 import JourneyScheduler from './JourneyScheduler.jsx';
+import { VISUAL_THEMES } from '../utils/guestStorage.js';
 
 export function ArchiveView({ journeys, user, appConfig = {}, onRequireSignIn, onPlayArchive }) {
   const [inspecting, setInspecting] = useState(null);
@@ -37,10 +38,14 @@ export function ArchiveView({ journeys, user, appConfig = {}, onRequireSignIn, o
     }
   }
 
-  async function handlePlay(journeyId) {
+  async function handlePlay(j) {
+    if (j.isSpecial) {
+      onPlayArchive(j.id);
+      return;
+    }
     const activeUser = user || (await onRequireSignIn());
     if (!activeUser) return;
-    onPlayArchive(journeyId);
+    onPlayArchive(j.id);
   }
 
   if (inspecting) {
@@ -48,7 +53,9 @@ export function ArchiveView({ journeys, user, appConfig = {}, onRequireSignIn, o
       <div className="stack-md">
         <div className="row-between">
           <div>
-            <span className="category-tag">Arquivo · Voltinha #{String(inspecting.journey.number).padStart(3, '0')}</span>
+            <span className="category-tag">
+              Arquivo · {inspecting.journey.badgeLabel || `Voltinha #${String(inspecting.journey.number).padStart(3, '0')}`}
+            </span>
             <h1 style={{ fontSize: '1.7rem' }}>{inspecting.journey.theme || inspecting.journey.route?.name}</h1>
           </div>
           <button className="btn btn-secondary" onClick={() => setInspecting(null)}>
@@ -79,9 +86,9 @@ export function ArchiveView({ journeys, user, appConfig = {}, onRequireSignIn, o
   return (
     <div className="stack-lg">
       <div>
-        <h1 style={{ fontSize: '1.85rem' }}>Jornadas Anteriores</h1>
+        <h1 style={{ fontSize: '1.85rem' }}>Jornadas Anteriores & Especiais</h1>
         <p style={{ color: 'var(--ink-muted)', fontSize: '0.94rem' }}>
-          Joga qualquer dia que tenhas perdido (com conta Google) ou explora todas as respostas de cada jornada.
+          Joga o Especial Praias gratuitamente, recupera qualquer dia que tenhas perdido (com conta Google) ou explora todas as respostas.
         </p>
       </div>
 
@@ -93,11 +100,16 @@ export function ArchiveView({ journeys, user, appConfig = {}, onRequireSignIn, o
             <div>
               <div className="row">
                 <span className="category-tag">
-                  #{String(j.number).padStart(3, '0')} · {j.dateStr}
+                  {j.badgeLabel ? j.badgeLabel : `#${String(j.number).padStart(3, '0')} · ${j.dateStr}`}
                 </span>
                 {j.isToday && (
                   <span className="km-badge" style={{ background: 'var(--terracotta-soft)', color: 'var(--terracotta-dark)' }}>
                     Hoje
+                  </span>
+                )}
+                {j.isSpecial && (
+                  <span className="km-badge" style={{ background: 'var(--azulejo-soft)', color: 'var(--azulejo)' }}>
+                    🏖️ Especial
                   </span>
                 )}
                 {j.isAbroad && (
@@ -125,7 +137,7 @@ export function ArchiveView({ journeys, user, appConfig = {}, onRequireSignIn, o
                 </button>
               )}
               {!j.isToday && (
-                <button className="btn btn-primary btn-sm" onClick={() => handlePlay(j.id)}>
+                <button className="btn btn-primary btn-sm" onClick={() => handlePlay(j)}>
                   <Play size={15} />
                   {j.completed ? 'Ver resultado' : 'Jogar'}
                 </button>
@@ -145,6 +157,8 @@ export function MoreView({
   profile,
   isAdmin,
   appConfig = {},
+  visualTheme = 'praia',
+  onChangeVisualTheme,
   onConfigSaved,
   onJourneyScheduled,
   onRequireSignIn,
@@ -152,7 +166,7 @@ export function MoreView({
   onSaveSettings,
 }) {
   const [section, setSection] = useState('guide');
-  const [curatorSubtab, setCuratorSubtab] = useState('scheduler'); // 'scheduler' | 'reviews' | 'monetization'
+  const [curatorSubtab, setCuratorSubtab] = useState('scheduler'); // 'scheduler' | 'reviews' | 'missed' | 'monetization'
   const [importedSuggestion, setImportedSuggestion] = useState(null);
 
   // Suggest form
@@ -172,6 +186,10 @@ export function MoreView({
 
   // Curator state
   const [curatorData, setCuratorData] = useState({ appeals: [], suggestions: [] });
+  const [missedList, setMissedList] = useState([]);
+  const [missedKmChoice, setMissedKmChoice] = useState({});
+  const [missedAliasTarget, setMissedAliasTarget] = useState({});
+  const [missedStatusMsg, setMissedStatusMsg] = useState('');
   const [curatorLoading, setCuratorLoading] = useState(false);
   const [appealKmChoice, setAppealKmChoice] = useState({});
 
@@ -209,12 +227,43 @@ export function MoreView({
     if (!isAdmin) return;
     setCuratorLoading(true);
     try {
-      const data = await apiFetch('/api/curator/overview');
-      setCuratorData(data);
+      const [overview, missedRes] = await Promise.all([
+        apiFetch('/api/curator/overview'),
+        apiFetch('/api/curator/missed').catch(() => ({ missed: [] })),
+      ]);
+      setCuratorData(overview);
+      setMissedList(missedRes.missed || []);
     } catch (err) {
       console.error(err);
     } finally {
       setCuratorLoading(false);
+    }
+  }
+
+  async function handleResolveMissed(item, action) {
+    const key = `${item.journeyId}_${item.questionIndex}_${item.text}`;
+    setMissedStatusMsg('');
+    try {
+      const body = {
+        journeyId: item.journeyId,
+        questionIndex: item.questionIndex,
+        rawText: item.text,
+        action,
+      };
+      if (action === 'add_answer') {
+        body.km = missedKmChoice[key] || 75;
+        body.canonicalName = item.text;
+      } else if (action === 'add_alias') {
+        body.targetAnswerName = missedAliasTarget[key] || item.existingAnswers?.[0] || '';
+      }
+      const res = await apiFetch('/api/curator/missed/resolve', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      });
+      setMissedStatusMsg(res.message || 'Atualizado!');
+      await loadCurator();
+    } catch (err) {
+      setMissedStatusMsg(err.message);
     }
   }
 
@@ -441,6 +490,31 @@ export function MoreView({
       {section === 'settings' && (
         <div className="stack-md">
           <div className="card stack-md">
+            <h2 style={{ fontSize: '1.3rem' }}>Aparência & Cores</h2>
+            <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
+              Escolhe a paleta visual da tua Voltinha — aplica-se instantaneamente no jogo e no Postal PNG.
+            </p>
+            <div className="grid-3">
+              {VISUAL_THEMES.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  className={`theme-swatch-card ${visualTheme === t.id ? 'active' : ''}`}
+                  onClick={() => onChangeVisualTheme?.(t.id)}
+                >
+                  <div className="theme-swatch-dots">
+                    {t.swatches.map((hex) => (
+                      <span key={hex} style={{ background: hex }} />
+                    ))}
+                  </div>
+                  <strong style={{ fontSize: '0.94rem' }}>{t.name}</strong>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>{t.desc}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="card stack-md">
             <h2 style={{ fontSize: '1.3rem' }}>Preferências & Acessibilidade</h2>
 
             <div className="row-between">
@@ -575,6 +649,12 @@ export function MoreView({
               Pedidos & Sugestões ({curatorData.appeals.filter((a) => a.status === 'pending').length + curatorData.suggestions.filter((s) => s.status === 'pending').length})
             </button>
             <button
+              className={`subtab ${curatorSubtab === 'missed' ? 'active' : ''}`}
+              onClick={() => setCuratorSubtab('missed')}
+            >
+              Radar de Falhas ({missedList.length})
+            </button>
+            <button
               className={`subtab ${curatorSubtab === 'monetization' ? 'active' : ''}`}
               onClick={() => setCuratorSubtab('monetization')}
             >
@@ -588,6 +668,98 @@ export function MoreView({
               onClearImport={() => setImportedSuggestion(null)}
               onJourneyScheduled={onJourneyScheduled}
             />
+          )}
+
+          {curatorSubtab === 'missed' && (
+            <div className="card stack-md">
+              <div>
+                <h2 style={{ fontSize: '1.3rem' }}>Radar de Respostas Quase Certas ({missedList.length})</h2>
+                <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
+                  Respostas rejeitadas mais digitadas pelos jogadores (mesmo sem clicarem em "Isso devia contar"). Adiciona como alcunha ou nova resposta em 1 clique!
+                </p>
+              </div>
+              {missedStatusMsg && (
+                <div className="banner banner-blue" style={{ padding: '0.6rem 0.9rem', fontSize: '0.86rem' }}>
+                  <span>{missedStatusMsg}</span>
+                </div>
+              )}
+              {curatorLoading ? (
+                <p>A analisar respostas falhadas…</p>
+              ) : missedList.length === 0 ? (
+                <p style={{ color: 'var(--ink-muted)' }}>
+                  Nenhuma resposta rejeitada frequente nas jornadas recentes. Tudo limpo!
+                </p>
+              ) : (
+                missedList.map((item) => {
+                  const key = `${item.journeyId}_${item.questionIndex}_${item.text}`;
+                  return (
+                    <div key={key} className="card-subtle stack-sm">
+                      <div className="row-between">
+                        <div>
+                          <strong style={{ fontSize: '1rem' }}>"{item.text}"</strong>{' '}
+                          <span className="km-badge" style={{ background: 'var(--terracotta-soft)', color: 'var(--terracotta-dark)' }}>
+                            {item.count}× tentada
+                          </span>
+                          <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', marginTop: '0.15rem' }}>
+                            {item.badgeLabel || `Jornada #${String(item.journeyNumber).padStart(3, '0')}`} · P{item.questionIndex + 1}: {item.prompt}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="row" style={{ flexWrap: 'wrap', gap: '0.45rem' }}>
+                        <select
+                          className="select"
+                          style={{ width: 'auto', padding: '0.32rem 0.55rem', fontSize: '0.84rem' }}
+                          value={missedAliasTarget[key] || item.existingAnswers?.[0] || ''}
+                          onChange={(e) => setMissedAliasTarget({ ...missedAliasTarget, [key]: e.target.value })}
+                        >
+                          {(item.existingAnswers || []).map((ansName) => (
+                            <option key={ansName} value={ansName}>
+                              Alcunha de: {ansName}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          onClick={() => handleResolveMissed(item, 'add_alias')}
+                        >
+                          <Check size={14} /> Adicionar alcunha
+                        </button>
+
+                        <select
+                          className="select"
+                          style={{ width: 'auto', padding: '0.32rem 0.55rem', fontSize: '0.84rem' }}
+                          value={missedKmChoice[key] || 75}
+                          onChange={(e) => setMissedKmChoice({ ...missedKmChoice, [key]: Number(e.target.value) })}
+                        >
+                          {ANIMALS.map((a) => (
+                            <option key={a.km} value={a.km}>
+                              {a.emoji} {a.km} km
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          className="btn btn-terracotta btn-sm"
+                          onClick={() => handleResolveMissed(item, 'add_answer')}
+                        >
+                          + Nova resposta
+                        </button>
+
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => handleResolveMissed(item, 'dismiss')}
+                        >
+                          <X size={14} /> Ignorar
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
           )}
 
           {curatorSubtab === 'monetization' && (
@@ -737,7 +909,7 @@ export function MoreView({
                             setCuratorSubtab('scheduler');
                           }}
                         >
-                          <Calendar size={14} /> Importar para Agendador
+                          <Calendar size={14} /> Promover para Agenda (+ crédito)
                         </button>
                         {sg.status === 'pending' && (
                           <>

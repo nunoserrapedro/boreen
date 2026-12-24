@@ -47,22 +47,67 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function drawAzulejoTile(ctx, cx, cy, size) {
+const POSTAL_THEMES = {
+  praia: {
+    paper: '#F4FAFB',
+    tileBase: '#E9F5F6',
+    primary: '#0B727A',
+    primaryDark: '#074F56',
+    primarySoft: '#DFF3F4',
+    petal: '#19949E',
+    accent: '#E65A37',
+    gold: '#EAA01C',
+    ink: '#0F2537',
+    muted: '#4B6477',
+  },
+  eletrico: {
+    paper: '#FCFAF4',
+    tileBase: '#F6F1E2',
+    primary: '#14325C',
+    primaryDark: '#0C2140',
+    primarySoft: '#E7EEF8',
+    petal: '#27518A',
+    accent: '#DC3E5A',
+    gold: '#E5A800',
+    ink: '#12243A',
+    muted: '#526275',
+  },
+  azulejo: {
+    paper: '#FAF6EE',
+    tileBase: '#F7F1E3',
+    primary: '#1E4D7B',
+    primaryDark: '#143658',
+    primarySoft: '#E8F0F8',
+    petal: '#2B6299',
+    accent: '#B85432',
+    gold: '#C88A2E',
+    ink: '#1C2430',
+    muted: '#566475',
+  },
+};
+
+function getActivePostalPalette() {
+  const active =
+    (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme')) || 'praia';
+  return POSTAL_THEMES[active] || POSTAL_THEMES.praia;
+}
+
+function drawAzulejoTile(ctx, cx, cy, size, pal) {
   const half = size / 2;
   ctx.save();
   ctx.translate(cx, cy);
 
   // Tile base
-  ctx.fillStyle = '#F7F1E3';
+  ctx.fillStyle = pal.tileBase;
   ctx.fillRect(-half, -half, size, size);
 
-  // Cobalt border
-  ctx.strokeStyle = 'rgba(30, 77, 123, 0.28)';
+  // Subtle tile border
+  ctx.strokeStyle = 'rgba(11, 114, 122, 0.22)';
   ctx.lineWidth = 1.5;
   ctx.strokeRect(-half + 1, -half + 1, size - 2, size - 2);
 
-  // Outer cobalt diamond
-  ctx.fillStyle = '#1E4D7B';
+  // Outer diamond
+  ctx.fillStyle = pal.primary;
   ctx.beginPath();
   ctx.moveTo(0, -half * 0.72);
   ctx.lineTo(half * 0.72, 0);
@@ -71,8 +116,8 @@ function drawAzulejoTile(ctx, cx, cy, size) {
   ctx.closePath();
   ctx.fill();
 
-  // Inner cream diamond
-  ctx.fillStyle = '#FAF6EE';
+  // Inner light diamond
+  ctx.fillStyle = pal.paper;
   ctx.beginPath();
   ctx.moveTo(0, -half * 0.4);
   ctx.lineTo(half * 0.4, 0);
@@ -81,14 +126,14 @@ function drawAzulejoTile(ctx, cx, cy, size) {
   ctx.closePath();
   ctx.fill();
 
-  // Ochre center dot
-  ctx.fillStyle = '#C88A2E';
+  // Sun center dot
+  ctx.fillStyle = pal.gold;
   ctx.beginPath();
   ctx.arc(0, 0, size * 0.095, 0, Math.PI * 2);
   ctx.fill();
 
-  // Corner cobalt petals
-  ctx.fillStyle = '#2B6299';
+  // Corner petals
+  ctx.fillStyle = pal.petal;
   const corners = [
     [-half, -half],
     [half, -half],
@@ -104,27 +149,27 @@ function drawAzulejoTile(ctx, cx, cy, size) {
   ctx.restore();
 }
 
-function drawAzulejoBorder(ctx) {
+function drawAzulejoBorder(ctx, pal) {
   const tile = 54;
   const cols = Math.round(CARD_W / tile); // 20
   const rows = Math.round(CARD_H / tile); // 25
 
   for (let c = 0; c < cols; c++) {
-    drawAzulejoTile(ctx, c * tile + tile / 2, tile / 2, tile);
-    drawAzulejoTile(ctx, c * tile + tile / 2, CARD_H - tile / 2, tile);
+    drawAzulejoTile(ctx, c * tile + tile / 2, tile / 2, tile, pal);
+    drawAzulejoTile(ctx, c * tile + tile / 2, CARD_H - tile / 2, tile, pal);
   }
   for (let r = 1; r < rows - 1; r++) {
-    drawAzulejoTile(ctx, tile / 2, r * tile + tile / 2, tile);
-    drawAzulejoTile(ctx, CARD_W - tile / 2, r * tile + tile / 2, tile);
+    drawAzulejoTile(ctx, tile / 2, r * tile + tile / 2, tile, pal);
+    drawAzulejoTile(ctx, CARD_W - tile / 2, r * tile + tile / 2, tile, pal);
   }
 
-  // Crisp inner cobalt frame line
-  ctx.strokeStyle = '#1E4D7B';
+  // Crisp inner frame line
+  ctx.strokeStyle = pal.primary;
   ctx.lineWidth = 3;
   ctx.strokeRect(tile, tile, CARD_W - tile * 2, CARD_H - tile * 2);
 
   // Subtle gold inner hairline
-  ctx.strokeStyle = 'rgba(200, 138, 46, 0.55)';
+  ctx.strokeStyle = 'rgba(234, 160, 28, 0.55)';
   ctx.lineWidth = 1.5;
   ctx.strokeRect(tile + 8, tile + 8, CARD_W - (tile + 8) * 2, CARD_H - (tile + 8) * 2);
 }
@@ -151,6 +196,7 @@ export async function generatePostalCard({
   playerName = '',
   duelLabel = '',
 }) {
+  const pal = getActivePostalPalette();
   const canvas = document.createElement('canvas');
   canvas.width = CARD_W;
   canvas.height = CARD_H;
@@ -170,12 +216,12 @@ export async function generatePostalCard({
     })
   );
 
-  // 1. Warm Portuguese limestone paper backdrop
-  ctx.fillStyle = '#FAF6EE';
+  // 1. Clean sunlit backdrop
+  ctx.fillStyle = pal.paper;
   ctx.fillRect(0, 0, CARD_W, CARD_H);
 
-  // 2. Azulejo tile frame
-  drawAzulejoBorder(ctx);
+  // 2. Coastal tile frame
+  drawAzulejoBorder(ctx, pal);
 
   const innerX = 96;
   const innerW = CARD_W - innerX * 2; // 888
@@ -183,25 +229,25 @@ export async function generatePostalCard({
   // 3. Top brand header
   const headerY = 98;
   drawRoundedRect(ctx, innerX, headerY, 64, 64, 16);
-  ctx.fillStyle = '#1E4D7B';
+  ctx.fillStyle = pal.primary;
   ctx.fill();
   drawRoundedRect(ctx, innerX + 5, headerY + 5, 54, 54, 12);
-  ctx.strokeStyle = 'rgba(200, 138, 46, 0.75)';
+  ctx.strokeStyle = pal.gold;
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  ctx.fillStyle = '#FAF6EE';
+  ctx.fillStyle = '#FFFFFF';
   ctx.font = '700 38px Georgia, "Fraunces", serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('V', innerX + 32, headerY + 34);
 
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#1C2430';
+  ctx.fillStyle = pal.ink;
   ctx.font = '700 38px Georgia, "Fraunces", serif';
   ctx.fillText('Voltinha', innerX + 82, headerY + 24);
 
-  ctx.fillStyle = '#566475';
+  ctx.fillStyle = pal.muted;
   ctx.font = '600 17px system-ui, -apple-system, sans-serif';
   ctx.fillText('A JORNADA DIÁRIA DE TRIVIA POR PORTUGAL', innerX + 82, headerY + 54);
 
@@ -211,13 +257,13 @@ export async function generatePostalCard({
   const pillX = innerX + innerW - pillW;
   const pillY = headerY + 11;
   drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 21);
-  ctx.fillStyle = '#E8F0F8';
+  ctx.fillStyle = pal.primarySoft;
   ctx.fill();
-  ctx.strokeStyle = 'rgba(30, 77, 123, 0.25)';
+  ctx.strokeStyle = 'rgba(11, 114, 122, 0.25)';
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  ctx.fillStyle = '#1E4D7B';
+  ctx.fillStyle = pal.primary;
   ctx.font = '700 20px system-ui, -apple-system, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('voltinha.pt', pillX + pillW / 2, pillY + pillH / 2 + 1);
@@ -229,21 +275,21 @@ export async function generatePostalCard({
   const metaY = 194;
 
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#B85432';
+  ctx.fillStyle = pal.accent;
   ctx.font = '700 20px system-ui, -apple-system, sans-serif';
-  const metaLine = `JORNADA #${numStr}${datePt ? `  ·  ${datePt.toUpperCase()}` : ''}${playerName ? `  ·  ${playerName.toUpperCase()}` : ''}`;
+  const metaLine = `${journey?.badgeLabel ? journey.badgeLabel.toUpperCase() : `JORNADA #${numStr}`}${datePt ? `  ·  ${datePt.toUpperCase()}` : ''}${playerName ? `  ·  ${playerName.toUpperCase()}` : ''}`;
   ctx.fillText(truncateText(ctx, metaLine, innerW), innerX, metaY);
 
-  ctx.fillStyle = '#1C2430';
+  ctx.fillStyle = pal.ink;
   ctx.font = '700 32px Georgia, "Fraunces", serif';
   ctx.fillText(truncateText(ctx, journey?.theme || route.name, innerW), innerX, metaY + 38);
 
-  // 5. Cobalt Hero Score Box
+  // 5. Hero Score Box
   const heroY = 266;
   const heroH = 192;
   const grad = ctx.createLinearGradient(innerX, heroY, innerX + innerW, heroY + heroH);
-  grad.addColorStop(0, '#1E4D7B');
-  grad.addColorStop(1, '#143658');
+  grad.addColorStop(0, pal.primary);
+  grad.addColorStop(1, pal.primaryDark);
   drawRoundedRect(ctx, innerX, heroY, innerW, heroH, 24);
   ctx.fillStyle = grad;
   ctx.fill();
@@ -301,13 +347,15 @@ export async function generatePostalCard({
   ctx.fillStyle = barGrad;
   ctx.fill();
 
+  const startName = route.landmarks?.[0]?.name || 'Partida';
+  const endName = route.landmarks?.[route.landmarks.length - 1]?.name || 'Meta';
   ctx.textBaseline = 'alphabetic';
   ctx.font = '600 18px system-ui, -apple-system, sans-serif';
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
   ctx.textAlign = 'left';
-  ctx.fillText(`Partida: ${route.start}`, barX, heroY + 174);
+  ctx.fillText(`Partida: ${startName}`, barX, heroY + 174);
   ctx.textAlign = 'right';
-  ctx.fillText(`Chegada: ${route.end}`, barX + barW, heroY + 174);
+  ctx.fillText(`Chegada: ${endName}`, barX + barW, heroY + 174);
 
   // 6. Seven Spoiler-Free Fauna Rows
   const listStartY = 486;
@@ -344,7 +392,7 @@ export async function generatePostalCard({
 
       ctx.beginPath();
       ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-      ctx.strokeStyle = animal.color || '#1E4D7B';
+      ctx.strokeStyle = animal.color || pal.primary;
       ctx.lineWidth = 3;
       ctx.stroke();
     } else {
@@ -367,7 +415,7 @@ export async function generatePostalCard({
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
 
-    ctx.fillStyle = '#5B6778';
+    ctx.fillStyle = pal.muted;
     ctx.font = '700 18px system-ui, -apple-system, sans-serif';
     ctx.fillText(
       truncateText(ctx, `${i + 1}. ${(a.category || `Pergunta ${i + 1}`).toUpperCase()}`, maxTextW),
@@ -375,7 +423,7 @@ export async function generatePostalCard({
       ry + 38
     );
 
-    ctx.fillStyle = '#1C2430';
+    ctx.fillStyle = pal.ink;
     ctx.font = '700 26px Georgia, "Fraunces", serif';
     const faunaLine = a.matched
       ? `${animal.name} · ${animal.rarityLabel}`
@@ -389,7 +437,7 @@ export async function generatePostalCard({
     const kmBadgeY = ry + (rowH - kmBadgeH) / 2;
 
     drawRoundedRect(ctx, kmBadgeX, kmBadgeY, kmBadgeW, kmBadgeH, 22);
-    ctx.fillStyle = a.matched ? animal.color || '#1E4D7B' : '#94A3B8';
+    ctx.fillStyle = a.matched ? animal.color || pal.primary : '#94A3B8';
     ctx.fill();
 
     ctx.fillStyle = '#FFFFFF';
@@ -401,7 +449,7 @@ export async function generatePostalCard({
 
   // 7. Footer call-to-action
   const footY = 1244;
-  ctx.strokeStyle = 'rgba(30, 77, 123, 0.2)';
+  ctx.strokeStyle = 'rgba(11, 114, 122, 0.22)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(innerX, footY - 18);
@@ -410,7 +458,7 @@ export async function generatePostalCard({
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#1E4D7B';
+  ctx.fillStyle = pal.primary;
   ctx.font = '700 23px Georgia, "Fraunces", serif';
   ctx.fillText('Consegues bater este resultado? Joga hoje em voltinha.pt', CARD_W / 2, footY + 12);
 
