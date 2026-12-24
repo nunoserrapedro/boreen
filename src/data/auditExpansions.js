@@ -1,4 +1,5 @@
 import { normalizePt } from '../engine/matcher.js';
+import { EXPANSIONS_PART_2 } from './auditExpansionsPart2.js';
 
 /**
  * Comprehensive Portuguese trivia audit expansions across Journeys #001–#015.
@@ -6,6 +7,7 @@ import { normalizePt } from '../engine/matcher.js';
  * and corrects factual edge cases (e.g. Francisco Lázaro as near-miss on Olympic medalists).
  */
 const EXPANSIONS = {
+  ...EXPANSIONS_PART_2,
   // === #001: A Primeira Jornada ===
   '001:0': {
     // Supermercados
