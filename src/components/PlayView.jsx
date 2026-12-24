@@ -13,7 +13,12 @@ import {
 import { ANIMALS, ANIMAL_BY_ID, NO_MATCH_ANIMAL, getAnimalImage } from '../data/animals.js';
 import { apiFetch } from '../firebase.js';
 import { playChime, playSoftReject } from '../utils/sound.js';
-import { saveGuestRun } from '../utils/guestStorage.js';
+import {
+  getPersistentGuestId,
+  loadGuestNickname,
+  saveGuestNickname,
+  saveGuestRun,
+} from '../utils/guestStorage.js';
 import { getAnonSessionId, trackEvent } from '../utils/analytics.js';
 import RoadTrack from './RoadTrack.jsx';
 import PortugalRouteMap from './PortugalRouteMap.jsx';
@@ -88,6 +93,10 @@ export default function PlayView({
   const [answerSearch, setAnswerSearch] = useState('');
   const [savingRun, setSavingRun] = useState(false);
   const [savedToAccount, setSavedToAccount] = useState(Boolean(existingRun));
+  const [guestNick, setGuestNick] = useState(loadGuestNickname);
+  const [guestRankSaving, setGuestRankSaving] = useState(false);
+  const [guestRankSaved, setGuestRankSaved] = useState(null); // { nickname, todayKm }
+  const [guestRankError, setGuestRankError] = useState('');
 
   const inputRef = useRef(null);
 
@@ -292,6 +301,7 @@ export default function PlayView({
         body: JSON.stringify({
           answers: finalAnswers,
           timerOff: !timerEnabled,
+          guestId: getPersistentGuestId(),
         }),
       });
       setSavedToAccount(true);
@@ -300,6 +310,35 @@ export default function PlayView({
       console.error('Failed to persist run:', err);
     } finally {
       setSavingRun(false);
+    }
+  }
+
+  async function handleGuestRankSubmit(e) {
+    e.preventDefault();
+    const clean = guestNick.trim();
+    if (clean.length < 2) {
+      setGuestRankError('Escreve uma alcunha com pelo menos 2 letras.');
+      return;
+    }
+    setGuestRankSaving(true);
+    setGuestRankError('');
+    try {
+      const res = await apiFetch('/api/leaderboard/guest-submit', {
+        method: 'POST',
+        body: JSON.stringify({
+          guestId: getPersistentGuestId(),
+          nickname: clean,
+          journeyId: journey.id,
+          answers,
+          timerOff: !timerEnabled,
+        }),
+      });
+      saveGuestNickname(clean);
+      setGuestRankSaved(res.entry || { nickname: clean, todayKm: totalKm });
+    } catch (err) {
+      setGuestRankError(err.message || 'Erro ao entrar no Ranking.');
+    } finally {
+      setGuestRankSaving(false);
     }
   }
 
@@ -886,17 +925,80 @@ export default function PlayView({
           <div className="stack-md">
             <RoadTrack routeId={journey.routeId} km={totalKm} visualTheme={visualTheme} />
 
-            {!user && (
+            {!user && !isArchivePlay && timerEnabled && (
+              <div className="banner banner-gold stack-sm" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+                {guestRankSaved ? (
+                  <div className="row-between" style={{ gap: '0.5rem' }}>
+                    <span>
+                      🏆 Estás no <strong>Ranking Geral</strong> como <strong>{guestRankSaved.nickname}</strong> ({guestRankSaved.todayKm} km)!
+                    </span>
+                    {onOpenRanking && (
+                      <button type="button" className="btn btn-primary btn-sm" onClick={onOpenRanking}>
+                        Ver Ranking
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <form onSubmit={handleGuestRankSubmit} className="stack-sm">
+                    <div>
+                      <strong>🏆 Entra no Ranking Geral de Hoje (sem login!)</strong>
+                      <div style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
+                        Escreve a tua alcunha para apareceres na classificação de Portugal com os teus {totalKm} km.
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+                      <input
+                        id="guest-ranking-nick-input"
+                        type="text"
+                        className="input"
+                        maxLength={24}
+                        placeholder="A tua alcunha (ex: Maria)"
+                        value={guestNick}
+                        onChange={(e) => setGuestNick(e.target.value)}
+                        style={{ flex: '1 1 160px', padding: '0.5rem 0.75rem' }}
+                      />
+                      <button
+                        id="guest-ranking-submit-btn"
+                        type="submit"
+                        className="btn btn-primary btn-sm"
+                        disabled={guestRankSaving}
+                      >
+                        {guestRankSaving ? 'A entrar…' : 'Entrar no Ranking'}
+                      </button>
+                    </div>
+                    {guestRankError && (
+                      <div style={{ fontSize: '0.8rem', color: 'var(--terracotta)', fontWeight: 600 }}>
+                        {guestRankError}
+                      </div>
+                    )}
+                  </form>
+                )}
+                <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap', paddingTop: '0.25rem', borderTop: '1px solid rgba(0,0,0,0.08)' }}>
+                  <span>Queres guardar a tua série entre telemóveis e entrar em ligas privadas?</span>
+                  <button
+                    id="save-run-signin-btn"
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={handleSaveWithSignIn}
+                    disabled={savingRun}
+                  >
+                    {savingRun ? 'A guardar…' : 'Entrar com Google'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {!user && (isArchivePlay || !timerEnabled) && (
               <div className="banner banner-gold">
                 <div>
-                  <strong>Guarda o teu resultado, série diária e entra em ligas!</strong>
-                  <div style={{ fontSize: '0.86rem' }}>
-                    Inicia sessão com Google para sincronizar os teus {totalKm} km e acumular dias de descanso.
+                  <strong>Guarda o teu progresso e série diária!</strong>
+                  <div style={{ fontSize: '0.84rem' }}>
+                    Inicia sessão com Google para sincronizar os teus {totalKm} km entre dispositivos.
                   </div>
                 </div>
                 <button
                   id="save-run-signin-btn"
-                  className="btn btn-primary"
+                  className="btn btn-primary btn-sm"
                   onClick={handleSaveWithSignIn}
                   disabled={savingRun}
                 >

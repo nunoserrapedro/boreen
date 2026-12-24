@@ -958,6 +958,10 @@ app.post('/api/journeys/:id/complete', requireAuth, async (req, res) => {
           updatedAt: nowIso,
         });
       }
+      const prevGuestId = String(req.body?.guestId || '').trim();
+      if (/^vg_[a-zA-Z0-9_-]{8,48}$/.test(prevGuestId)) {
+        db.collection('leaderboardEntries').doc(`guest_${prevGuestId}`).delete().catch(() => {});
+      }
 
       // Private leagues
       const leaguesSnap = await db.collection('leagues').where('memberIds', 'array-contains', uid).get();
@@ -1086,6 +1090,112 @@ app.post('/api/leaderboard/opt-in', requireAuth, async (req, res) => {
   }
 });
 
+// Allow guest players (without Google login) to enter Ranking Geral with a nickname (server-verified km, 1 score/day)
+app.post('/api/leaderboard/guest-submit', async (req, res) => {
+  try {
+    const rawGuestId = String(req.body?.guestId || '').trim();
+    if (!/^vg_[a-zA-Z0-9_-]{8,48}$/.test(rawGuestId)) {
+      return res.status(400).json({ error: 'Identificador de convidado inválido.' });
+    }
+    const nickname = String(req.body?.nickname || '').trim().slice(0, 24);
+    if (nickname.length < 2) {
+      return res.status(400).json({ error: 'Escreve uma alcunha com pelo menos 2 letras.' });
+    }
+    const timerOff = Boolean(req.body?.timerOff);
+    if (timerOff) {
+      return res.status(400).json({ error: 'O Ranking Geral é apenas para voltinhas com temporizador.' });
+    }
+
+    const { todayJourney } = await getLisbonPartition();
+    const journeyId = String(req.body?.journeyId || todayJourney?.id || '').trim();
+    if (!todayJourney || journeyId !== todayJourney.id) {
+      return res.status(400).json({ error: 'Só a Voltinha de hoje conta para o Ranking Geral.' });
+    }
+
+    const journeySnap = await db.collection('journeys').doc(journeyId).get();
+    if (!journeySnap.exists) {
+      return res.status(404).json({ error: 'Voltinha não encontrada.' });
+    }
+    const journey = { id: journeySnap.id, ...journeySnap.data() };
+
+    const rawAnswers = Array.isArray(req.body?.answers) ? req.body.answers.slice(0, 7) : [];
+    const answerCounts = journey.answerCounts || {};
+    let totalKm = 0;
+    for (let i = 0; i < (journey.questions || []).length; i++) {
+      const q = journey.questions[i];
+      const submitted = rawAnswers[i];
+      const text = typeof submitted?.answerText === 'string' ? submitted.answerText : '';
+      const matched = text ? matchAnswer(q, text) : { status: 'no_match' };
+      if (matched.status === 'matched') {
+        const qMap = answerCounts[String(i)] || {};
+        const existingCount = qMap[matched.answer.name] || 0;
+        totalKm += computeDynamicKm(matched.answer.km, existingCount, qMap).km;
+      }
+    }
+
+    const todayStr = getLisbonDateStr();
+    const yesterdayStr = addDaysToDateStr(todayStr, -1);
+    const weekKey = getWeekKey(todayStr);
+    const monthKey = getMonthKey(todayStr);
+    const nowIso = new Date().toISOString();
+
+    const docId = `guest_${rawGuestId}`;
+    const lbRef = db.collection('leaderboardEntries').doc(docId);
+    const lbSnap = await lbRef.get();
+    const lb = lbSnap.exists ? lbSnap.data() : {};
+
+    if (lb.todayDate === todayStr) {
+      // Already submitted today: allow nickname update only, preserve original score
+      await lbRef.set({ nickname, updatedAt: nowIso }, { merge: true });
+      return res.json({
+        ok: true,
+        alreadySubmittedToday: true,
+        entry: {
+          id: docId,
+          nickname,
+          todayKm: lb.todayKm || 0,
+          isGuest: true,
+        },
+      });
+    }
+
+    const nextStreak = lb.todayDate === yesterdayStr ? (lb.streak || 0) + 1 : 1;
+    const nextBestStreak = Math.max(lb.bestStreak || 0, nextStreak);
+    const entryData = {
+      ownerId: docId,
+      nickname,
+      optedIn: true,
+      isGuest: true,
+      streak: nextStreak,
+      bestStreak: nextBestStreak,
+      todayKm: totalKm,
+      todayDate: todayStr,
+      weekKm: (lb.weekKey === weekKey ? lb.weekKm || 0 : 0) + totalKm,
+      weekKey,
+      monthKm: (lb.monthKey === monthKey ? lb.monthKm || 0 : 0) + totalKm,
+      monthKey,
+      allTimeKm: (lb.allTimeKm || 0) + totalKm,
+      daysPlayed: (lb.daysPlayed || 0) + 1,
+      updatedAt: nowIso,
+    };
+    await lbRef.set(entryData);
+
+    return res.json({
+      ok: true,
+      alreadySubmittedToday: false,
+      entry: {
+        id: docId,
+        nickname,
+        todayKm: totalKm,
+        isGuest: true,
+      },
+    });
+  } catch (err) {
+    console.error('POST /api/leaderboard/guest-submit error:', err);
+    return res.status(500).json({ error: 'Erro ao registar no Ranking Geral.' });
+  }
+});
+
 // Global Liga dos Jogadores + Liga das Ligas
 app.get('/api/leagues/global', async (_req, res) => {
   try {
@@ -1093,12 +1203,13 @@ app.get('/api/leagues/global', async (_req, res) => {
     const weekKey = getWeekKey(todayStr);
     const monthKey = getMonthKey(todayStr);
 
-    const lbSnap = await db.collection('leaderboardEntries').where('optedIn', '==', true).limit(100).get();
+    const lbSnap = await db.collection('leaderboardEntries').where('optedIn', '==', true).limit(200).get();
     const players = lbSnap.docs.map((d) => {
       const p = d.data();
       return {
         id: d.id,
         nickname: p.nickname,
+        isGuest: Boolean(p.isGuest),
         streak: p.streak || 0,
         bestStreak: p.bestStreak || 0,
         todayKm: p.todayDate === todayStr ? p.todayKm || 0 : 0,

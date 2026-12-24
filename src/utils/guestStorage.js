@@ -95,3 +95,37 @@ export function clearSyncedGuestRuns(syncedIds = []) {
     // ignore storage errors
   }
 }
+
+const GUEST_ID_KEY = 'voltinha_guest_id_v1';
+const GUEST_NICK_KEY = 'voltinha_guest_nick_v1';
+
+export function getPersistentGuestId() {
+  if (typeof window === 'undefined') return 'vg_ssr_guest_01';
+  try {
+    let gid = localStorage.getItem(GUEST_ID_KEY);
+    if (!gid || !/^vg_[a-zA-Z0-9_-]{8,48}$/.test(gid)) {
+      gid = `vg_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+      localStorage.setItem(GUEST_ID_KEY, gid);
+    }
+    return gid;
+  } catch {
+    return `vg_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+  }
+}
+
+export function loadGuestNickname() {
+  try {
+    return localStorage.getItem(GUEST_NICK_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function saveGuestNickname(nick) {
+  try {
+    const clean = String(nick || '').trim().slice(0, 24);
+    if (clean) localStorage.setItem(GUEST_NICK_KEY, clean);
+  } catch {
+    // ignore storage errors
+  }
+}

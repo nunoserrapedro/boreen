@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '../firebase.js';
 import { getWhatsAppHref } from './ViralShareAndDuel.jsx';
+import { getPersistentGuestId } from '../utils/guestStorage.js';
 
 const SUBTAB_KEY = 'voltinha_leagues_subtab_v1';
 
@@ -212,8 +213,10 @@ export default function LeaguesView({
     return list.sort((a, b) => b.allTimeKm - a.allTimeKm);
   }
 
+  const myGuestDocId = `guest_${getPersistentGuestId()}`;
+  const myRankingId = user?.uid || myGuestDocId;
   const sortedGlobal = sortGlobalPlayers(globalData.players || []);
-  const myGlobalIndex = user ? sortedGlobal.findIndex((p) => p.id === user.uid) : -1;
+  const myGlobalIndex = sortedGlobal.findIndex((p) => p.id === myRankingId);
   const myGlobalEntry = myGlobalIndex >= 0 ? sortedGlobal[myGlobalIndex] : null;
 
   return (
@@ -493,7 +496,7 @@ export default function LeaguesView({
             <div>
               <h2 style={{ fontSize: '1.35rem' }}>Ranking Geral de Portugal</h2>
               <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
-                Classificação aberta fora de ligas privadas. Todos os jogadores com sessão iniciada entram automaticamente (apenas jornadas com temporizador).
+                Classificação aberta a todos os jogadores em Portugal — com conta Google ou como convidado (apenas Voltinhas com temporizador).
               </p>
             </div>
             <div className="row" style={{ flexWrap: 'wrap' }}>
@@ -592,13 +595,28 @@ export default function LeaguesView({
                 <tbody>
                   {sortedGlobal.map((p, idx) => {
                     const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}`;
-                    const isMe = p.id === user?.uid;
+                    const isMe = p.id === myRankingId;
                     return (
                       <tr key={p.id} className={isMe ? 'ranking-row-me' : ''}>
                         <td style={{ fontWeight: 800, color: 'var(--ink-muted)' }}>{medal}</td>
                         <td style={{ fontWeight: isMe ? 800 : 600 }}>
                           {p.nickname}
                           {isMe ? ' (tu)' : ''}
+                          {p.isGuest && (
+                            <span
+                              style={{
+                                marginLeft: '0.38rem',
+                                fontSize: '0.7rem',
+                                fontWeight: 600,
+                                color: 'var(--ink-soft)',
+                                background: 'var(--bg-subtle)',
+                                padding: '0.1rem 0.4rem',
+                                borderRadius: '999px',
+                              }}
+                            >
+                              Convidado
+                            </span>
+                          )}
                         </td>
                         <td style={{ fontWeight: 800, color: 'var(--azulejo)' }}>
                           {period === 'streak'
