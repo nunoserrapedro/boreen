@@ -785,8 +785,8 @@ export default function FamilyPartyView({
   const shareLines = standings
     .map((p, idx) => {
       const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
-      const emojis = buildEmojiString(p.answers);
-      return `${medal} ${p.name}: ${p.totalKm} km ${emojis}`;
+      const hits = p.answers.filter((a) => a?.matched).length;
+      return `${medal} ${p.name}: ${p.totalKm} km (${hits}/${p.answers.length || 7})`;
     })
     .join('\n');
   const shareUrl =
@@ -810,7 +810,7 @@ export default function FamilyPartyView({
         <div className="stack-sm" style={{ textAlign: 'left' }}>
           {standings.map((p, idx) => {
             const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
-            const emojis = buildEmojiString(p.answers);
+            const hits = p.answers.filter((a) => a?.matched).length;
             return (
               <div
                 key={p.id}
@@ -821,7 +821,9 @@ export default function FamilyPartyView({
                   <span style={{ fontSize: '1.35rem', fontWeight: 800, minWidth: '30px' }}>{medal}</span>
                   <div>
                     <strong style={{ fontSize: '1.05rem' }}>{p.name}</strong>
-                    <div style={{ fontSize: '1rem', letterSpacing: '2px', marginTop: '0.1rem' }}>{emojis}</div>
+                    <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', marginTop: '0.1rem' }}>
+                      {hits}/{p.answers.length || 7} respostas certas
+                    </div>
                   </div>
                 </div>
                 <span className="km-badge" style={{ background: p.color, color: '#fff', fontSize: '1rem' }}>

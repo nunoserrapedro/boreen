@@ -2336,18 +2336,7 @@ app.post('/api/challenges', optionalAuth, async (req, res) => {
 
     await db.collection('challenges').doc(code).set(docData);
 
-    const getShareBlock = (a) => {
-      if (!a?.matched) return '⬛';
-      const km = Number(a.km) || 0;
-      if (km >= 100) return '🏆';
-      if (km >= 75) return '🟪';
-      if (km >= 55) return '🟦';
-      if (km >= 40) return '🟩';
-      if (km >= 25) return '🟧';
-      return '🟨';
-    };
-
-    const animalEmojis = validatedAnswers.map(getShareBlock).join('');
+    const animalEmojis = '';
 
     return res.json({
       code,
@@ -2400,18 +2389,7 @@ app.get('/api/challenges/:code', optionalAuth, async (req, res) => {
       }
     }
 
-    const animalEmojis = (ch.answers || [])
-      .map((a) => {
-        if (!a?.matched) return '⬛';
-        const km = Number(a.km) || 0;
-        if (km >= 100) return '🏆';
-        if (km >= 75) return '🟪';
-        if (km >= 55) return '🟦';
-        if (km >= 40) return '🟩';
-        if (km >= 25) return '🟧';
-        return '🟨';
-      })
-      .join('');
+    const animalEmojis = '';
 
     return res.json({
       challenge: {

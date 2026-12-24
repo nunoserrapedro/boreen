@@ -18,24 +18,12 @@ import { trackEvent } from '../utils/analytics.js';
 export const VOLTINHA_SHARE_SLOGAN =
   'Quanto mais rara a resposta, mais longe viajas por Portugal! 🧭';
 
-export function getShareKmIcon(answer) {
-  if (!answer?.matched) return '⬛';
-  const km = Number(answer.km) || 0;
-  if (km >= 100) return '🏆';
-  if (km >= 75) return '🟪';
-  if (km >= 55) return '🟦';
-  if (km >= 40) return '🟩';
-  if (km >= 25) return '🟧';
-  return '🟨';
-}
-
-export function buildEmojiString(answers = []) {
-  return answers.map((a) => getShareKmIcon(a)).join('');
+export function buildEmojiString() {
+  return '';
 }
 
 export function getWhatsAppHref(text) {
-  // api.whatsapp.com/send preserves 4-byte UTF-8 emojis (flags, animals) properly,
-  // avoiding the wa.me redirector bug that turns emojis into replacement diamonds () on desktop WhatsApp.
+  // api.whatsapp.com/send preserves 4-byte UTF-8 emojis cleanly across mobile and desktop WhatsApp.
   return `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
 }
 
@@ -309,7 +297,8 @@ export function ViralSharePanel({
   }, [journey?.id, totalKm]);
 
   const numStr = String(journey?.number || 1).padStart(3, '0');
-  const emojis = buildEmojiString(answers);
+  const hits = answers.filter((a) => a?.matched).length;
+  const totalQ = journey?.questions?.length || answers.length || 7;
   const shareUrl =
     typeof window !== 'undefined' && window.location.hostname.includes('voltinha.pt')
       ? 'https://voltinha.pt'
@@ -317,10 +306,10 @@ export function ViralSharePanel({
         ? window.location.origin
         : 'https://voltinha.pt';
   const titleLine = journey?.isSpecial
-    ? `🇵🇹 Voltinha · ${journey.badgeLabel || 'Especial'} · ${totalKm} km`
-    : `🇵🇹 Voltinha #${numStr} · ${totalKm} km`;
+    ? `🇵🇹 Voltinha · ${journey.badgeLabel || 'Especial'} · ${totalKm} km (${hits}/${totalQ} certas)`
+    : `🇵🇹 Voltinha #${numStr} · ${totalKm} km (${hits}/${totalQ} certas)`;
   const trimmedNote = customNote.trim();
-  const baseShareText = `${titleLine}\n${VOLTINHA_SHARE_SLOGAN}\n${emojis}\n${shareUrl}`;
+  const baseShareText = `${titleLine}\n${VOLTINHA_SHARE_SLOGAN}\n${shareUrl}`;
   const shareText = trimmedNote ? `${trimmedNote}\n\n${baseShareText}` : baseShareText;
 
   let duelLabel = '';
@@ -428,7 +417,7 @@ export function ViralSharePanel({
   }
 
   const challengeWhatsAppText = createdChallenge
-    ? `⚔️ Fiz ${totalKm} km na Voltinha #${numStr} (${journey?.theme || journey?.route?.name || ''})!\n${emojis}\nConsegues bater o meu resultado?\n${createdChallenge.url}`
+    ? `⚔️ Fiz ${totalKm} km (${hits}/${totalQ} certas) na Voltinha #${numStr}!\n${VOLTINHA_SHARE_SLOGAN}\nConsegues bater o meu resultado?\n${createdChallenge.url}`
     : '';
 
   const quickNoteChips = [
@@ -463,9 +452,6 @@ export function ViralSharePanel({
               {chip}
             </button>
           ))}
-        </div>
-        <div style={{ fontSize: '0.78rem', color: 'var(--ink-soft)', marginTop: '0.1rem' }}>
-          Pré-visualização: <strong>{emojis}</strong> · {totalKm} km
         </div>
       </div>
 
