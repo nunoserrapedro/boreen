@@ -130,7 +130,7 @@ function randomCode(len = 5) {
 
 // Seed journeys into Firestore Enterprise (idempotent)
 let seededPromise = null;
-const SEED_VERSION = 4;
+const SEED_VERSION = 5;
 
 function mergeSeedQuestions(existingQuestions = [], seedQuestions = []) {
   return seedQuestions.map((sq, idx) => {
@@ -1680,7 +1680,7 @@ app.post('/api/curator/reminders/send', requireAuth, requireAdmin, async (req, r
   }
 });
 
-// Lightweight anonymous presence & game-event telemetry (no PII / no cookies)
+// Lightweight anonymous presence & game-event telemetry (no PII / no cookies / no raw IP stored)
 const ALLOWED_TELEMETRY_EVENTS = new Set([
   'journey_started',
   'journey_completed',
@@ -1693,11 +1693,154 @@ const ALLOWED_TELEMETRY_MODES = new Set([
   'family',
   'natal',
   'praias',
+  'vinhos',
   'archive',
   'live',
   'leagues',
   'more',
 ]);
+
+const IP_GEO_CACHE = new Map(); // ip -> { geo, expiresAt }
+const SESSION_GEO_CACHE = new Map(); // sessionId -> geo
+const IP_GEO_TTL_MS = 24 * 60 * 60 * 1000;
+
+const TZ_FALLBACK_GEO = {
+  'Europe/Lisbon': { city: 'Lisboa', region: 'Lisboa', country: 'Portugal', countryCode: 'PT', lat: 38.7223, lng: -9.1393 },
+  'Atlantic/Azores': { city: 'Ponta Delgada', region: 'Açores', country: 'Portugal', countryCode: 'PT', lat: 37.7412, lng: -25.6756 },
+  'Atlantic/Madeira': { city: 'Funchal', region: 'Madeira', country: 'Portugal', countryCode: 'PT', lat: 32.6669, lng: -16.9241 },
+  'Europe/London': { city: 'Londres', region: 'England', country: 'Reino Unido', countryCode: 'GB', lat: 51.5074, lng: -0.1278 },
+  'Europe/Paris': { city: 'Paris', region: 'Île-de-France', country: 'França', countryCode: 'FR', lat: 48.8566, lng: 2.3522 },
+  'Europe/Madrid': { city: 'Madrid', region: 'Madrid', country: 'Espanha', countryCode: 'ES', lat: 40.4168, lng: -3.7038 },
+  'Europe/Zurich': { city: 'Zurique', region: 'Zurich', country: 'Suíça', countryCode: 'CH', lat: 47.3769, lng: 8.5417 },
+  'Europe/Luxembourg': { city: 'Luxemburgo', region: 'Luxembourg', country: 'Luxemburgo', countryCode: 'LU', lat: 49.6117, lng: 6.1319 },
+  'Europe/Brussels': { city: 'Bruxelas', region: 'Brussels', country: 'Bélgica', countryCode: 'BE', lat: 50.8503, lng: 4.3517 },
+  'Europe/Berlin': { city: 'Berlim', region: 'Berlin', country: 'Alemanha', countryCode: 'DE', lat: 52.52, lng: 13.405 },
+  'Europe/Amsterdam': { city: 'Amesterdão', region: 'North Holland', country: 'Países Baixos', countryCode: 'NL', lat: 52.3676, lng: 4.9041 },
+  'Europe/Dublin': { city: 'Dublin', region: 'Leinster', country: 'Irlanda', countryCode: 'IE', lat: 53.3498, lng: -6.2603 },
+  'Europe/Rome': { city: 'Roma', region: 'Lazio', country: 'Itália', countryCode: 'IT', lat: 41.9028, lng: 12.4964 },
+  'America/Sao_Paulo': { city: 'São Paulo', region: 'SP', country: 'Brasil', countryCode: 'BR', lat: -23.5505, lng: -46.6333 },
+  'America/New_York': { city: 'Nova Iorque', region: 'NY', country: 'Estados Unidos', countryCode: 'US', lat: 40.7128, lng: -74.006 },
+  'America/Los_Angeles': { city: 'Los Angeles', region: 'CA', country: 'Estados Unidos', countryCode: 'US', lat: 34.0522, lng: -118.2437 },
+  'America/Toronto': { city: 'Toronto', region: 'ON', country: 'Canadá', countryCode: 'CA', lat: 43.6532, lng: -79.3832 },
+  'Africa/Luanda': { city: 'Luanda', region: 'Luanda', country: 'Angola', countryCode: 'AO', lat: -8.839, lng: 13.2894 },
+  'Africa/Maputo': { city: 'Maputo', region: 'Maputo', country: 'Moçambique', countryCode: 'MZ', lat: -25.9692, lng: 32.5732 },
+  'Atlantic/Cape_Verde': { city: 'Praia', region: 'Santiago', country: 'Cabo Verde', countryCode: 'CV', lat: 14.933, lng: -23.5133 },
+  'Australia/Sydney': { city: 'Sydney', region: 'NSW', country: 'Austrália', countryCode: 'AU', lat: -33.8688, lng: 151.2093 },
+};
+
+function extractClientIp(req) {
+  const xff = String(req.headers['x-forwarded-for'] || '').trim();
+  const raw = xff ? xff.split(',')[0].trim() : String(req.ip || req.socket?.remoteAddress || '').trim();
+  return raw.replace(/^::ffff:/, '');
+}
+
+function isPrivateIp(ip) {
+  if (!ip) return true;
+  if (ip === '::1' || ip === '127.0.0.1' || ip.startsWith('10.') || ip.startsWith('192.168.') || ip.startsWith('169.254.')) {
+    return true;
+  }
+  if (/^172\.(1[6-9]|2\d|3[01])\./.test(ip)) return true;
+  if (ip.startsWith('fc') || ip.startsWith('fd') || ip.startsWith('fe80:')) return true;
+  return false;
+}
+
+function sanitizeGeo(raw) {
+  if (!raw) return null;
+  const lat = Number(raw.lat);
+  const lng = Number(raw.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return null;
+  if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+  return {
+    city: String(raw.city || '').trim().slice(0, 60) || 'Desconhecido',
+    region: String(raw.region || '').trim().slice(0, 60) || '',
+    country: String(raw.country || '').trim().slice(0, 60) || 'Desconhecido',
+    countryCode: String(raw.countryCode || '').trim().toUpperCase().slice(0, 2) || 'XX',
+    lat: Math.round(lat * 100) / 100, // city-level rounding (~1 km) for privacy
+    lng: Math.round(lng * 100) / 100,
+  };
+}
+
+async function resolveGeoForRequest(req, tz = '') {
+  // 1. Check proxy geo headers if present
+  const appLatLng = String(req.headers['x-appengine-citylatlong'] || '').trim();
+  if (appLatLng && appLatLng.includes(',')) {
+    const [la, lo] = appLatLng.split(',').map(Number);
+    const hdrGeo = sanitizeGeo({
+      city: req.headers['x-appengine-city'] || '',
+      region: req.headers['x-appengine-region'] || '',
+      country: req.headers['x-appengine-country'] || '',
+      countryCode: req.headers['x-appengine-country'] || '',
+      lat: la,
+      lng: lo,
+    });
+    if (hdrGeo) return hdrGeo;
+  }
+
+  // 2. IP-based lookup (cached in memory; raw IP never persisted)
+  const ip = extractClientIp(req);
+  if (ip && !isPrivateIp(ip)) {
+    const cached = IP_GEO_CACHE.get(ip);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.geo;
+    }
+    let resolved = null;
+    try {
+      const resp = await fetch(`https://get.geojs.io/v1/ip/geo/${encodeURIComponent(ip)}.json`, {
+        signal: AbortSignal.timeout(1800),
+      });
+      if (resp.ok) {
+        const d = await resp.json();
+        resolved = sanitizeGeo({
+          city: d.city,
+          region: d.region,
+          country: d.country,
+          countryCode: d.country_code,
+          lat: d.latitude,
+          lng: d.longitude,
+        });
+      }
+    } catch {
+      // Fallback below
+    }
+    if (!resolved) {
+      try {
+        const resp = await fetch(`https://ipwho.is/${encodeURIComponent(ip)}`, {
+          signal: AbortSignal.timeout(1800),
+        });
+        if (resp.ok) {
+          const d = await resp.json();
+          if (d?.success !== false) {
+            resolved = sanitizeGeo({
+              city: d.city,
+              region: d.region,
+              country: d.country,
+              countryCode: d.country_code,
+              lat: d.latitude,
+              lng: d.longitude,
+            });
+          }
+        }
+      } catch {
+        // Fallback below
+      }
+    }
+    if (resolved) {
+      if (IP_GEO_CACHE.size > 2000) {
+        const firstKey = IP_GEO_CACHE.keys().next().value;
+        if (firstKey) IP_GEO_CACHE.delete(firstKey);
+      }
+      IP_GEO_CACHE.set(ip, { geo: resolved, expiresAt: Date.now() + IP_GEO_TTL_MS });
+      return resolved;
+    }
+  }
+
+  // 3. Fallback to browser IANA timezone centroid
+  const tzKey = String(tz || '').trim();
+  if (tzKey && TZ_FALLBACK_GEO[tzKey]) {
+    return sanitizeGeo(TZ_FALLBACK_GEO[tzKey]);
+  }
+  return null;
+}
 
 app.post('/api/telemetry/ping', optionalAuth, async (req, res) => {
   try {
@@ -1710,19 +1853,34 @@ app.post('/api/telemetry/ping', optionalAuth, async (req, res) => {
     const device = req.body?.device === 'mobile' ? 'mobile' : 'desktop';
     const eventType = ALLOWED_TELEMETRY_EVENTS.has(req.body?.event) ? req.body.event : null;
     const isSignedIn = Boolean(req.user);
+    const tz = String(req.body?.tz || '').trim().slice(0, 64);
+
+    let geo = SESSION_GEO_CACHE.get(rawSid) || null;
+    if (!geo) {
+      geo = await resolveGeoForRequest(req, tz);
+      if (geo) {
+        if (SESSION_GEO_CACHE.size > 3000) {
+          const firstKey = SESSION_GEO_CACHE.keys().next().value;
+          if (firstKey) SESSION_GEO_CACHE.delete(firstKey);
+        }
+        SESSION_GEO_CACHE.set(rawSid, geo);
+      }
+    }
+
+    const sessionPayload = {
+      sessionId: rawSid,
+      lastSeenMs: nowMs,
+      lastMode: mode,
+      device,
+      isSignedIn,
+      updatedAt: new Date(nowMs).toISOString(),
+    };
+    if (geo) {
+      sessionPayload.geo = geo;
+    }
 
     const sessionRef = db.collection('analyticsSessions').doc(rawSid);
-    await sessionRef.set(
-      {
-        sessionId: rawSid,
-        lastSeenMs: nowMs,
-        lastMode: mode,
-        device,
-        isSignedIn,
-        updatedAt: new Date(nowMs).toISOString(),
-      },
-      { merge: true }
-    );
+    await sessionRef.set(sessionPayload, { merge: true });
 
     if (eventType) {
       await db.collection('analyticsEvents').add({
@@ -1742,7 +1900,54 @@ app.post('/api/telemetry/ping', optionalAuth, async (req, res) => {
   }
 });
 
-// Admin-only live traffic & player analytics (Online now, 1h, 5h, 24h, 7d)
+function aggregateGeoPoints(sessionList) {
+  const byCluster = new Map();
+  const byCountry = new Map();
+  const byCity = new Map();
+  for (const s of sessionList) {
+    const g = s?.geo;
+    if (!g || !Number.isFinite(Number(g.lat)) || !Number.isFinite(Number(g.lng))) continue;
+    const lat = Number(g.lat);
+    const lng = Number(g.lng);
+    const cc = String(g.countryCode || 'XX').toUpperCase();
+    const country = String(g.country || 'Desconhecido');
+    const city = String(g.city || 'Desconhecido');
+    const region = String(g.region || '');
+    const key = `${cc}:${city.toLowerCase()}:${Math.round(lat * 2) / 2},${Math.round(lng * 2) / 2}`;
+
+    const cur = byCluster.get(key) || {
+      key,
+      city,
+      region,
+      country,
+      countryCode: cc,
+      lat,
+      lng,
+      count: 0,
+      signedIn: 0,
+    };
+    cur.count += 1;
+    if (s.isSignedIn) cur.signedIn += 1;
+    byCluster.set(key, cur);
+
+    const cCur = byCountry.get(cc) || { countryCode: cc, country, count: 0, signedIn: 0 };
+    cCur.count += 1;
+    if (s.isSignedIn) cCur.signedIn += 1;
+    byCountry.set(cc, cCur);
+
+    const cityKey = `${city}|${cc}`;
+    const ciCur = byCity.get(cityKey) || { city, country, countryCode: cc, count: 0 };
+    ciCur.count += 1;
+    byCity.set(cityKey, ciCur);
+  }
+  return {
+    points: Array.from(byCluster.values()).sort((a, b) => b.count - a.count),
+    countries: Array.from(byCountry.values()).sort((a, b) => b.count - a.count).slice(0, 12),
+    cities: Array.from(byCity.values()).sort((a, b) => b.count - a.count).slice(0, 10),
+  };
+}
+
+// Admin-only live traffic & player analytics (Online now, 1h, 5h, 24h, 7d + live world map)
 app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => {
   try {
     const nowMs = Date.now();
@@ -1807,6 +2012,10 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
       hourly24h.push({ hourLabel, visitors: vCount, events: eCount });
     }
 
+    const geoOnline = aggregateGeoPoints(onlineSessions);
+    const geo24h = aggregateGeoPoints(last24Sessions);
+    const geo7d = aggregateGeoPoints(sessions);
+
     return res.json({
       generatedAt: new Date(nowMs).toISOString(),
       onlineNow: {
@@ -1823,6 +2032,11 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
       modeBreakdown24h,
       deviceBreakdown24h,
       hourly24h,
+      geoMap: {
+        online: geoOnline,
+        h24: geo24h,
+        d7: geo7d,
+      },
     });
   } catch (err) {
     console.error('GET /api/curator/traffic error:', err);

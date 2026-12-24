@@ -13,12 +13,14 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '../firebase.js';
 import { initGA4 } from '../utils/analytics.js';
+import LiveWorldMap from './LiveWorldMap.jsx';
 
 const MODE_LABELS = {
   today: '🧭 Voltinha de Hoje',
   family: '🎄 Modo Família',
   natal: '✨ Especial Natal',
   praias: '🏖️ Especial Praias',
+  vinhos: '🍷 Especial Vinhos',
   leagues: '🏆 Ranking & Ligas',
   archive: '📚 Arquivo',
   live: '📡 Ao Vivo',
@@ -257,6 +259,9 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
           </>
         )}
       </div>
+
+      {/* Global Live Players Map */}
+      {data && <LiveWorldMap geoMap={data.geoMap} />}
 
       {/* Google Analytics 4 (GA4) Configuration Card */}
       <form className="card stack-md" onSubmit={handleSaveGa4}>

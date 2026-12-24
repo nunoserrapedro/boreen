@@ -88,6 +88,12 @@ export function sendTelemetryPing({ event = null, mode = 'today' } = {}) {
   if (typeof window === 'undefined') return;
   const sessionId = getAnonSessionId();
   const device = detectDeviceType();
+  let tz = '';
+  try {
+    tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+  } catch {
+    tz = '';
+  }
   apiFetch('/api/telemetry/ping', {
     method: 'POST',
     body: JSON.stringify({
@@ -95,6 +101,7 @@ export function sendTelemetryPing({ event = null, mode = 'today' } = {}) {
       event,
       mode,
       device,
+      tz,
     }),
   }).catch(() => {});
 }
