@@ -10,6 +10,7 @@ import {
   Radio,
   Trophy,
   User,
+  Users,
 } from 'lucide-react';
 import {
   OperationType,
@@ -25,6 +26,7 @@ import {
 import PlayView from './components/PlayView.jsx';
 import LeaguesView from './components/LeaguesView.jsx';
 import LiveRoomView from './components/LiveRoomView.jsx';
+import FamilyPartyView from './components/FamilyPartyView.jsx';
 import { ArchiveView, MoreView } from './components/ArchiveAndGuideView.jsx';
 import LegalPages from './components/LegalPages.jsx';
 import {
@@ -349,18 +351,25 @@ export default function App() {
               Hoje
             </button>
             <button
-              className={`nav-btn ${tab === 'archive' ? 'active' : ''}`}
-              onClick={() => setTab('archive')}
+              className={`nav-btn ${tab === 'family' ? 'active' : ''}`}
+              onClick={() => setTab('family')}
             >
-              <Archive size={16} />
-              Arquivo
+              <Users size={16} />
+              Família 🎄
             </button>
             <button
               className={`nav-btn ${tab === 'leagues' ? 'active' : ''}`}
               onClick={() => setTab('leagues')}
             >
               <Trophy size={16} />
-              Ligas
+              Ranking
+            </button>
+            <button
+              className={`nav-btn ${tab === 'archive' ? 'active' : ''}`}
+              onClick={() => setTab('archive')}
+            >
+              <Archive size={16} />
+              Arquivo
             </button>
             <button
               className={`nav-btn ${tab === 'live' ? 'active' : ''}`}
@@ -476,6 +485,9 @@ export default function App() {
             activeChallenge={activeChallenge}
             onDismissChallenge={dismissChallenge}
             onPlayPraias={() => handleOpenArchivePlay('praias-01')}
+            onPlayNatal={() => handleOpenArchivePlay('natal-01')}
+            onOpenFamilyParty={() => navigateTab('family')}
+            onOpenRanking={() => navigateTab('leagues')}
             onRequireSignIn={handleSignIn}
             onRunSaved={(run, updatedProfile, wasArchive) => {
               if (updatedProfile) setProfile((p) => ({ ...p, ...updatedProfile }));
@@ -487,6 +499,15 @@ export default function App() {
               fetchGameData();
             }}
             onBackToToday={() => setActiveArchiveJourney(null)}
+          />
+        )}
+
+        {tab === 'family' && (
+          <FamilyPartyView
+            journeys={archiveList}
+            visualTheme={visualTheme}
+            soundEnabled={profile?.soundEnabled ?? true}
+            onBack={() => navigateTab('today')}
           />
         )}
 
@@ -615,25 +636,25 @@ export default function App() {
           Hoje
         </button>
         <button
-          className={`mobile-nav-btn ${tab === 'archive' ? 'active' : ''}`}
-          onClick={() => setTab('archive')}
+          className={`mobile-nav-btn ${tab === 'family' ? 'active' : ''}`}
+          onClick={() => setTab('family')}
         >
-          <Archive size={19} />
-          Arquivo
+          <Users size={19} />
+          Família
         </button>
         <button
           className={`mobile-nav-btn ${tab === 'leagues' ? 'active' : ''}`}
           onClick={() => setTab('leagues')}
         >
           <Trophy size={19} />
-          Ligas
+          Ranking
         </button>
         <button
-          className={`mobile-nav-btn ${tab === 'live' ? 'active' : ''}`}
-          onClick={() => setTab('live')}
+          className={`mobile-nav-btn ${tab === 'archive' ? 'active' : ''}`}
+          onClick={() => setTab('archive')}
         >
-          <Radio size={19} />
-          Ao Vivo
+          <Archive size={19} />
+          Arquivo
         </button>
         <button
           className={`mobile-nav-btn ${tab === 'more' ? 'active' : ''}`}

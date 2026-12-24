@@ -122,6 +122,13 @@ export const TOPIC_TAGS = [
   { id: 'praias:ilhas', category: 'Geografia & Território', label: 'Praias das Ilhas & Rias' },
   { id: 'praias:sabores', category: 'Gastronomia', label: 'Sabores de Dia de Praia' },
   { id: 'praias:cultura', category: 'Vida Portuguesa', label: 'Cultura Balnear Portuguesa' },
+  { id: 'natal:doces', category: 'Vida Portuguesa', label: 'Doces de Natal' },
+  { id: 'natal:ceia', category: 'Vida Portuguesa', label: 'Ceia & Almoço de Natal' },
+  { id: 'natal:filmes', category: 'Música & Entretenimento', label: 'Filmes de Natal' },
+  { id: 'natal:musicas', category: 'Música & Entretenimento', label: 'Canções de Natal' },
+  { id: 'natal:simbolos', category: 'Cultura & Língua', label: 'Presépio & Árvore de Natal' },
+  { id: 'natal:bebidas-frutos', category: 'Vida Portuguesa', label: 'Bebidas & Frutos Secos de Natal' },
+  { id: 'natal:tradicoes', category: 'Cultura & Língua', label: 'Tradições de Natal em PT' },
 ];
 
 export const TOPIC_TAG_MAP = Object.fromEntries(TOPIC_TAGS.map((t) => [t.id, t]));

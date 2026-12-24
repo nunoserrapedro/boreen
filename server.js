@@ -436,7 +436,8 @@ app.get('/api/journeys/:id/play', optionalAuth, async (req, res) => {
       return res.status(403).json({ error: 'Esta jornada só abre à meia-noite de Lisboa na data agendada.' });
     }
     const isChallengePlay = Boolean(req.query.challenge);
-    if (!req.user && !journey.isSpecial && !isChallengePlay) {
+    const isPartyPlay = req.query.party === '1';
+    if (!req.user && !journey.isSpecial && !isChallengePlay && !isPartyPlay) {
       return res.status(401).json({ error: 'Inicia sessão com Google para jogar jornadas do arquivo.' });
     }
     let existingRun = null;
@@ -800,8 +801,8 @@ app.post('/api/journeys/:id/complete', requireAuth, async (req, res) => {
       const monthKey = getMonthKey(todayStr);
       const timedKm = timerOff ? 0 : totalKm;
 
-      // Global leaderboard (if opted in)
-      if (updatedProfile.leaderboardOptIn) {
+      // Global Ranking Geral (auto-included for signed-in players unless they explicitly opted out)
+      if (updatedProfile.leaderboardOptIn !== false) {
         const lbRef = db.collection('leaderboardEntries').doc(uid);
         const lbSnap = await lbRef.get();
         const lb = lbSnap.exists ? lbSnap.data() : {};

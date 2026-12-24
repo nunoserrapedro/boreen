@@ -20,8 +20,10 @@ function buildEmojiString(answers = []) {
     .join('');
 }
 
-function getWhatsAppHref(text) {
-  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+export function getWhatsAppHref(text) {
+  // api.whatsapp.com/send preserves 4-byte UTF-8 emojis (flags, animals) properly,
+  // avoiding the wa.me redirector bug that turns emojis into replacement diamonds () on desktop WhatsApp.
+  return `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
 }
 
 /**

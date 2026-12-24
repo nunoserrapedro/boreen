@@ -6,6 +6,8 @@ import {
   Flag,
   Search,
   Sparkles,
+  Trophy,
+  Users,
   Waves,
 } from 'lucide-react';
 import { ANIMALS, ANIMAL_BY_ID, NO_MATCH_ANIMAL, getAnimalImage } from '../data/animals.js';
@@ -46,6 +48,9 @@ export default function PlayView({
   activeChallenge = null,
   onDismissChallenge,
   onPlayPraias,
+  onPlayNatal,
+  onOpenFamilyParty,
+  onOpenRanking,
   onRequireSignIn,
   onRunSaved,
   onBackToToday,
@@ -377,37 +382,76 @@ export default function PlayView({
           <div className="hero-body stack-md">
             <div className="intro-route-grid">
               <div className="stack-md">
-                <p style={{ color: 'var(--ink-muted)', fontSize: '1.02rem' }}>
-                  Sete perguntas sobre Portugal, 25 segundos cada. Todas têm muitas respostas certas —{' '}
-                  <strong>quanto mais rara for a tua resposta, mais longe viajas</strong> pela estrada de hoje.
-                </p>
-
-                <RoadTrack routeId={journey.routeId} km={0} visualTheme={visualTheme} compact />
-
-                <div className="row">
+                <div className="hero-cta-block">
                   <button
                     id="start-journey-btn"
-                    className="btn btn-terracotta btn-lg"
+                    className="btn btn-terracotta btn-lg hero-play-btn"
                     onClick={startJourney}
                   >
                     <Compass size={20} />
                     {matchingChallenge
                       ? 'Aceitar desafio e começar'
                       : journey.isSpecial
-                        ? 'Começar o Especial Praias'
+                        ? `Começar ${journey.badgeLabel || 'Edição Especial'}`
                         : 'Começar a jornada de hoje'}
                     <ArrowRight size={18} />
                   </button>
+                  <span className="hero-play-meta">
+                    {timerEnabled ? '⏱️ 25s por pergunta' : '🌿 Modo sem temporizador'} · Gratuito e sem conta obrigatória
+                  </span>
                 </div>
-                <span style={{ fontSize: '0.84rem', color: 'var(--ink-soft)' }}>
-                  {timerEnabled ? '⏱️ 25s por pergunta' : '🌿 Modo sem temporizador'} · Gratuito e sem conta obrigatória
-                </span>
+
+                <p className="hero-description">
+                  Sete perguntas sobre Portugal, 25 segundos cada. Todas têm muitas respostas certas —{' '}
+                  <strong>quanto mais rara for a tua resposta, mais longe viajas</strong> pela estrada de hoje.
+                </p>
+
+                <RoadTrack routeId={journey.routeId} km={0} visualTheme={visualTheme} compact />
               </div>
 
               <PortugalRouteMap routeId={journey.routeId} km={0} />
             </div>
           </div>
         </div>
+
+        {!journey.isSpecial && (onOpenFamilyParty || onPlayNatal) && (
+          <div className="natal-spotlight">
+            <div style={{ maxWidth: '580px' }}>
+              <span className="natal-kicker">
+                🎄 ESPECIAL DE NATAL · SEM LIMITE DE RONDAS
+              </span>
+              <h3>Ceia de Natal em Família — Passa o Telemóvel!</h3>
+              <p>
+                À mesa com a família? Joguem <strong>2 a 8 pessoas no mesmo telemóvel</strong> sem poder repetir respostas — ou experimenta o Especial Natal a solo, grátis e ilimitado!
+              </p>
+            </div>
+            <div className="natal-cta-group">
+              {onOpenFamilyParty && (
+                <button
+                  id="open-family-party-btn"
+                  type="button"
+                  className="btn natal-cta-primary"
+                  onClick={onOpenFamilyParty}
+                >
+                  <Users size={17} />
+                  Modo Família (2–8)
+                  <ArrowRight size={16} />
+                </button>
+              )}
+              {onPlayNatal && (
+                <button
+                  id="play-natal-special-btn"
+                  type="button"
+                  className="btn natal-cta-secondary"
+                  onClick={onPlayNatal}
+                >
+                  <Sparkles size={16} />
+                  Especial Natal (Solo)
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
         {!journey.isSpecial && onPlayPraias && (
           <div className="praias-spotlight">
@@ -521,37 +565,17 @@ export default function PlayView({
           })}
         </div>
 
-        <div className="card stack-md">
+        <div className="card stack-md play-question-card">
           <div className="row-between">
             <span className="category-tag">
               Pergunta {qIndex + 1} de {journey.questions.length} · {currentQuestion.category}
             </span>
-            {timerEnabled ? (
-              <span
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.35rem',
-                  fontWeight: 700,
-                  fontVariantNumeric: 'tabular-nums',
-                  color: timeLeft <= 5 ? 'var(--danger)' : 'var(--ink)',
-                }}
-              >
-                <Clock size={16} />
-                {Math.ceil(timeLeft)}s
-              </span>
-            ) : (
+            {!timerEnabled && (
               <span style={{ fontSize: '0.82rem', color: 'var(--olive)', fontWeight: 600 }}>
-                Sem temporizador
+                🌿 Sem temporizador
               </span>
             )}
           </div>
-
-          {timerEnabled && phase === 'playing' && (
-            <div className="timer-bar-outer">
-              <div className={`timer-bar-inner ${timerClass}`} style={{ width: `${pctTime}%` }} />
-            </div>
-          )}
 
           <h2 className="question-prompt">{currentQuestion.prompt}</h2>
           <p className="question-rule">{currentQuestion.ruleNote}</p>
@@ -563,34 +587,48 @@ export default function PlayView({
 
           {phase === 'playing' ? (
             <div className="stack-sm">
-              <form
-                className="answer-form"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  submitGuess(input);
-                }}
-              >
-                <input
-                  ref={inputRef}
-                  id="answer-input"
-                  className="input answer-input"
-                  type="text"
-                  autoComplete="off"
-                  autoCorrect="off"
-                  placeholder="Escreve uma resposta rara…"
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  disabled={submitting}
-                />
-                <button
-                  id="submit-answer-btn"
-                  type="submit"
-                  className="btn btn-primary btn-lg"
-                  disabled={submitting || !input.trim()}
+              <div className={`answer-dock ${timerClass}`}>
+                {timerEnabled && (
+                  <div className="inline-timer-row" aria-live="polite">
+                    <div className="timer-bar-outer" style={{ flex: 1 }}>
+                      <div className={`timer-bar-inner ${timerClass}`} style={{ width: `${pctTime}%` }} />
+                    </div>
+                    <span className={`inline-timer-pill ${timerClass}`}>
+                      <Clock size={15} />
+                      {Math.ceil(timeLeft)}s
+                    </span>
+                  </div>
+                )}
+
+                <form
+                  className="answer-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    submitGuess(input);
+                  }}
                 >
-                  Enviar
-                </button>
-              </form>
+                  <input
+                    ref={inputRef}
+                    id="answer-input"
+                    className="input answer-input"
+                    type="text"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    placeholder="Escreve uma resposta rara…"
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    disabled={submitting}
+                  />
+                  <button
+                    id="submit-answer-btn"
+                    type="submit"
+                    className="btn btn-primary btn-lg"
+                    disabled={submitting || !input.trim()}
+                  >
+                    Enviar
+                  </button>
+                </form>
+              </div>
 
               <div className="row-between">
                 <span style={{ fontSize: '0.8rem', color: 'var(--ink-soft)' }}>
@@ -777,6 +815,28 @@ export default function PlayView({
                 <Clock size={14} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
                 Próxima Voltinha em <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{formatCountdown(midnightSec)}</strong> (meia-noite de Lisboa)
               </div>
+            )}
+          </div>
+          <div className="row" style={{ flexWrap: 'wrap' }}>
+            {onOpenRanking && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={onOpenRanking}
+              >
+                <Trophy size={15} />
+                Ranking Geral
+              </button>
+            )}
+            {onOpenFamilyParty && (
+              <button
+                type="button"
+                className="btn btn-terracotta btn-sm"
+                onClick={onOpenFamilyParty}
+              >
+                <Users size={15} />
+                🎄 Jogar em Família
+              </button>
             )}
           </div>
         </div>
