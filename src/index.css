@@ -3217,5 +3217,125 @@ body {
   }
 }
 
+/* =========================================================================
+   FAMILY MODE HOVER-OVER EXPLANATION TOOLTIP
+   ========================================================================= */
+
+.family-tooltip-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.family-tooltip-card {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%) translateY(6px);
+  width: 280px;
+  max-width: calc(100vw - 2rem);
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-md);
+  background: #142230;
+  color: #ffffff;
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 14px 34px rgba(10, 20, 32, 0.34);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  text-align: left;
+  z-index: 60;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+}
+
+.family-tooltip-card strong {
+  display: block;
+  color: #fde68a;
+  font-size: 0.86rem;
+  margin-bottom: 0.25rem;
+}
+
+.family-tooltip-card p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.92);
+  font-weight: 500;
+}
+
+.family-tooltip-card.below {
+  top: calc(100% + 10px);
+}
+
+.family-tooltip-card.below::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  transform: translateX(-50%) rotate(45deg);
+  width: 11px;
+  height: 11px;
+  background: #142230;
+  border-left: 1.5px solid rgba(255, 255, 255, 0.18);
+  border-top: 1.5px solid rgba(255, 255, 255, 0.18);
+}
+
+.family-tooltip-card.above {
+  bottom: calc(100% + 10px);
+  transform: translateX(-50%) translateY(-6px);
+}
+
+.family-tooltip-card.above::before {
+  content: '';
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%) rotate(45deg);
+  width: 11px;
+  height: 11px;
+  background: #142230;
+  border-right: 1.5px solid rgba(255, 255, 255, 0.18);
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.18);
+}
+
+.family-tooltip-card.align-right {
+  left: auto;
+  right: 0;
+  transform: translateY(6px);
+}
+
+.family-tooltip-card.align-right::before {
+  left: auto;
+  right: 22px;
+  transform: rotate(45deg);
+}
+
+.family-tooltip-wrap:hover .family-tooltip-card,
+.family-tooltip-wrap:focus-within .family-tooltip-card {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+
+.family-tooltip-wrap:hover .family-tooltip-card.align-right,
+.family-tooltip-wrap:focus-within .family-tooltip-card.align-right {
+  transform: translateY(0);
+}
+
+[data-theme='pop'] .family-tooltip-card {
+  background: #112233;
+  border: 2.5px solid #ffd21e;
+  box-shadow: 5px 5px 0 #112233;
+}
+
+@media (max-width: 740px) {
+  .natal-cta-group .family-tooltip-wrap {
+    flex: 1 1 100%;
+  }
+
+  .natal-cta-group .family-tooltip-wrap > .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
 
 

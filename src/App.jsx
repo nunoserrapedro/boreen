@@ -377,13 +377,22 @@ export default function App() {
               <Compass size={16} />
               Hoje
             </button>
-            <button
-              className={`nav-btn ${tab === 'family' ? 'active' : ''}`}
-              onClick={() => navigateTab('family')}
-            >
-              <Users size={16} />
-              Família 🎄
-            </button>
+            <div className="family-tooltip-wrap">
+              <button
+                className={`nav-btn ${tab === 'family' ? 'active' : ''}`}
+                onClick={() => navigateTab('family')}
+                aria-describedby="family-nav-tooltip"
+              >
+                <Users size={16} />
+                Família 🎄
+              </button>
+              <div id="family-nav-tooltip" className="family-tooltip-card below" role="tooltip">
+                <strong>🎄 Modo Família · Passa o Telemóvel</strong>
+                <p>
+                  Joguem <strong>2 a 8 pessoas no mesmo telemóvel</strong> à volta da mesa! Todos respondem às mesmas 7 perguntas, mas <strong>ninguém pode repetir respostas</strong> já ditas. Grátis e com rondas ilimitadas!
+                </p>
+              </div>
+            </div>
             <button
               className={`nav-btn ${tab === 'leagues' ? 'active' : ''}`}
               onClick={() => navigateTab('leagues')}

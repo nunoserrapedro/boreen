@@ -447,16 +447,25 @@ export default function PlayView({
             </div>
             <div className="natal-cta-group">
               {onOpenFamilyParty && (
-                <button
-                  id="open-family-party-btn"
-                  type="button"
-                  className="btn natal-cta-primary"
-                  onClick={onOpenFamilyParty}
-                >
-                  <Users size={17} />
-                  Modo Família (2–8)
-                  <ArrowRight size={16} />
-                </button>
+                <div className="family-tooltip-wrap">
+                  <button
+                    id="open-family-party-btn"
+                    type="button"
+                    className="btn natal-cta-primary"
+                    onClick={onOpenFamilyParty}
+                    aria-describedby="family-spotlight-tooltip"
+                  >
+                    <Users size={17} />
+                    Modo Família (2–8)
+                    <ArrowRight size={16} />
+                  </button>
+                  <div id="family-spotlight-tooltip" className="family-tooltip-card above" role="tooltip">
+                    <strong>Como funciona o Modo Família?</strong>
+                    <p>
+                      1. Escrevam os nomes (2–8 jogadores) · 2. Passem o telemóvel à vez · 3. Sem repetir respostas — quem arranjar respostas mais raras vence o pódio! 🏆
+                    </p>
+                  </div>
+                </div>
               )}
               {onPlayNatal && (
                 <button
@@ -851,14 +860,23 @@ export default function PlayView({
               </button>
             )}
             {onOpenFamilyParty && (
-              <button
-                type="button"
-                className="btn btn-terracotta btn-sm"
-                onClick={onOpenFamilyParty}
-              >
-                <Users size={15} />
-                🎄 Jogar em Família
-              </button>
+              <div className="family-tooltip-wrap">
+                <button
+                  type="button"
+                  className="btn btn-terracotta btn-sm"
+                  onClick={onOpenFamilyParty}
+                  aria-describedby="family-summary-tooltip"
+                >
+                  <Users size={15} />
+                  🎄 Jogar em Família
+                </button>
+                <div id="family-summary-tooltip" className="family-tooltip-card below align-right" role="tooltip">
+                  <strong>Passa o Telemóvel (2–8 jogadores)</strong>
+                  <p>
+                    Joguem juntos no mesmo telemóvel sem poder repetir respostas! Rondas ilimitadas com tema de Natal, Praias ou Arquivo.
+                  </p>
+                </div>
+              </div>
             )}
           </div>
         </div>
