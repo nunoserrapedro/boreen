@@ -371,7 +371,7 @@ export function MoreView({
           <div className="card stack-sm">
             <h2 style={{ fontSize: '1.3rem' }}>As regras em 30 segundos</h2>
             <p style={{ color: 'var(--ink-muted)' }}>
-              Todos os dias há uma nova Voltinha pela estrada portuguesa com <strong>7 perguntas</strong>, sempre pela mesma ordem:
+              Todos os dias há uma nova Voltinha pela estrada portuguesa com <strong>7 perguntas</strong> sobre temas como
               <em> Vida Portuguesa, Geografia, Música & Entretenimento, História, Desporto, Cultura & Língua e Cultura Geral</em>.
             </p>
             <p style={{ color: 'var(--ink-muted)' }}>
