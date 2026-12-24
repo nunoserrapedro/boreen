@@ -1,6 +1,37 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Copy, Crown, Flame, Globe, Plus, Trophy, UserPlus, Users } from 'lucide-react';
+import {
+  Check,
+  Copy,
+  Crown,
+  Flame,
+  Globe,
+  MessageCircle,
+  Plus,
+  Trophy,
+  UserPlus,
+  Users,
+  X,
+} from 'lucide-react';
 import { apiFetch } from '../firebase.js';
+import { getWhatsAppHref } from './ViralShareAndDuel.jsx';
+
+const SUBTAB_KEY = 'voltinha_leagues_subtab_v1';
+
+function getLeagueInviteUrl(code) {
+  const origin =
+    typeof window !== 'undefined' && window.location.hostname.includes('voltinha.pt')
+      ? 'https://voltinha.pt'
+      : typeof window !== 'undefined'
+        ? window.location.origin
+        : 'https://voltinha.pt';
+  return `${origin}/?liga=${code}`;
+}
+
+function getLeagueWhatsAppHref(leagueName, code) {
+  const link = getLeagueInviteUrl(code);
+  const text = `🏆 Entra na minha liga "${leagueName}" na Voltinha!\nQuanto mais rara a resposta, mais longe viajas por Portugal! 🧭\nCódigo: ${code}\n${link}`;
+  return getWhatsAppHref(text);
+}
 
 export default function LeaguesView({
   user,
@@ -9,7 +40,16 @@ export default function LeaguesView({
   onRequireSignIn,
   onProfileRefresh,
 }) {
-  const [subtab, setSubtab] = useState(initialInviteCode ? 'mine' : 'players'); // 'players' | 'mine' | 'league_of_leagues'
+  const [subtab, setSubtab] = useState(() => {
+    if (initialInviteCode) return 'mine';
+    try {
+      const saved = window.sessionStorage.getItem(SUBTAB_KEY);
+      if (saved === 'mine' || saved === 'players' || saved === 'league_of_leagues') return saved;
+    } catch {
+      // ignore
+    }
+    return 'players';
+  });
   const [myLeagues, setMyLeagues] = useState([]);
   const [globalData, setGlobalData] = useState({ players: [], leagueOfLeagues: [] });
   const [period, setPeriod] = useState('today'); // 'today' | 'week' | 'month' | 'all' | 'streak'
@@ -19,11 +59,23 @@ export default function LeaguesView({
   // Create / Join forms
   const [leagueName, setLeagueName] = useState('');
   const [createNick, setCreateNick] = useState(profile?.nickname || '');
+  const [creatingLeague, setCreatingLeague] = useState(false);
+  const [justCreatedLeague, setJustCreatedLeague] = useState(null);
   const [joinCode, setJoinCode] = useState(initialInviteCode);
   const [joinNick, setJoinNick] = useState(profile?.nickname || '');
+  const [joiningLeague, setJoiningLeague] = useState(false);
   const [copiedCode, setCopiedCode] = useState('');
   const [optInNick, setOptInNick] = useState(profile?.nickname || '');
   const [optBusy, setOptBusy] = useState(false);
+
+  function selectSubtab(next) {
+    setSubtab(next);
+    try {
+      window.sessionStorage.setItem(SUBTAB_KEY, next);
+    } catch {
+      // ignore
+    }
+  }
 
   useEffect(() => {
     if (profile?.nickname) {
@@ -36,17 +88,18 @@ export default function LeaguesView({
   useEffect(() => {
     if (initialInviteCode) {
       setJoinCode(initialInviteCode);
-      setSubtab('mine');
+      selectSubtab('mine');
     }
   }, [initialInviteCode]);
 
-  async function loadLeagues() {
+  async function loadLeagues(forceSignedIn = false) {
     setLoading(true);
     setError('');
     try {
+      const isSignedIn = Boolean(user || forceSignedIn);
       const [gData, mData] = await Promise.all([
         apiFetch('/api/leagues/global'),
-        user ? apiFetch('/api/leagues/mine') : Promise.resolve({ leagues: [] }),
+        isSignedIn ? apiFetch('/api/leagues/mine') : Promise.resolve({ leagues: [] }),
       ]);
       setGlobalData(gData);
       setMyLeagues(mData.leagues || []);
@@ -58,7 +111,7 @@ export default function LeaguesView({
   }
 
   useEffect(() => {
-    loadLeagues();
+    loadLeagues(false);
   }, [user?.uid]);
 
   async function handleCreateLeague(e) {
@@ -66,8 +119,9 @@ export default function LeaguesView({
     setError('');
     const activeUser = user || (await onRequireSignIn());
     if (!activeUser) return;
+    setCreatingLeague(true);
     try {
-      await apiFetch('/api/leagues', {
+      const res = await apiFetch('/api/leagues', {
         method: 'POST',
         body: JSON.stringify({
           name: leagueName,
@@ -75,9 +129,15 @@ export default function LeaguesView({
         }),
       });
       setLeagueName('');
-      await loadLeagues();
+      if (res?.league) {
+        setJustCreatedLeague(res.league);
+      }
+      selectSubtab('mine');
+      await loadLeagues(true);
     } catch (err) {
       setError(err.message);
+    } finally {
+      setCreatingLeague(false);
     }
   }
 
@@ -86,6 +146,7 @@ export default function LeaguesView({
     setError('');
     const activeUser = user || (await onRequireSignIn());
     if (!activeUser) return;
+    setJoiningLeague(true);
     try {
       await apiFetch('/api/leagues/join', {
         method: 'POST',
@@ -95,9 +156,12 @@ export default function LeaguesView({
         }),
       });
       setJoinCode('');
-      await loadLeagues();
+      selectSubtab('mine');
+      await loadLeagues(true);
     } catch (err) {
       setError(err.message);
+    } finally {
+      setJoiningLeague(false);
     }
   }
 
@@ -115,7 +179,7 @@ export default function LeaguesView({
         }),
       });
       onProfileRefresh?.();
-      await loadLeagues();
+      await loadLeagues(true);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -124,7 +188,7 @@ export default function LeaguesView({
   }
 
   function copyInvite(code) {
-    const link = `${window.location.origin}/?liga=${code}`;
+    const link = getLeagueInviteUrl(code);
     navigator.clipboard?.writeText(link).then(() => {
       setCopiedCode(code);
       setTimeout(() => setCopiedCode(''), 2400);
@@ -161,108 +225,105 @@ export default function LeaguesView({
             Classificação geral de todos os jogadores em Portugal, ou cria ligas privadas com família e amigos.
           </p>
         </div>
-        <div className="subtabs">
-          <button className={`subtab ${subtab === 'players' ? 'active' : ''}`} onClick={() => setSubtab('players')}>
-            <Globe size={15} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
-            Ranking Geral
+        {subtab !== 'mine' && (
+          <button
+            type="button"
+            className="btn btn-terracotta btn-sm"
+            onClick={() => selectSubtab('mine')}
+          >
+            <Plus size={16} />
+            Criar / Ver Ligas Privadas {myLeagues.length > 0 ? `(${myLeagues.length})` : ''}
           </button>
-          <button className={`subtab ${subtab === 'mine' ? 'active' : ''}`} onClick={() => setSubtab('mine')}>
-            <Users size={15} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
-            Ligas Privadas
-          </button>
-          <button className={`subtab ${subtab === 'league_of_leagues' ? 'active' : ''}`} onClick={() => setSubtab('league_of_leagues')}>
-            <Trophy size={15} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
-            Liga das Ligas
-          </button>
-        </div>
+        )}
+      </div>
+
+      <div className="subtabs">
+        <button className={`subtab ${subtab === 'players' ? 'active' : ''}`} onClick={() => selectSubtab('players')}>
+          <Globe size={15} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
+          Ranking Geral
+        </button>
+        <button className={`subtab ${subtab === 'mine' ? 'active' : ''}`} onClick={() => selectSubtab('mine')}>
+          <Users size={15} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
+          Ligas Privadas {myLeagues.length > 0 ? `(${myLeagues.length})` : ''}
+        </button>
+        <button className={`subtab ${subtab === 'league_of_leagues' ? 'active' : ''}`} onClick={() => selectSubtab('league_of_leagues')}>
+          <Trophy size={15} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
+          Liga das Ligas
+        </button>
       </div>
 
       {error && <div className="feedback-box error">{error}</div>}
 
       {subtab === 'mine' && (
         <div className="stack-lg">
-          <div className="grid-2">
-            <form className="card stack-sm" onSubmit={handleCreateLeague}>
-              <h2 style={{ fontSize: '1.18rem' }}>Criar nova liga</h2>
-              <input
-                className="input"
-                placeholder="Nome da liga (ex: Família Silva, Escritório)"
-                value={leagueName}
-                onChange={(e) => setLeagueName(e.target.value)}
-                maxLength={60}
-                required
-              />
-              <input
-                className="input"
-                placeholder="A tua alcunha na liga"
-                value={createNick}
-                onChange={(e) => setCreateNick(e.target.value)}
-                maxLength={32}
-                required
-              />
-              <button type="submit" className="btn btn-primary">
-                <Plus size={16} />
-                Criar liga
-              </button>
-            </form>
-
-            <form className="card stack-sm" onSubmit={handleJoinLeague}>
-              <h2 style={{ fontSize: '1.18rem' }}>Entrar numa liga</h2>
-              <input
-                className="input"
-                placeholder="Código de convite (6 letras, ex: TEJO42)"
-                value={joinCode}
-                onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                maxLength={10}
-                required
-              />
-              <input
-                className="input"
-                placeholder="A tua alcunha na liga"
-                value={joinNick}
-                onChange={(e) => setJoinNick(e.target.value)}
-                maxLength={32}
-                required
-              />
-              <button type="submit" className="btn btn-terracotta">
-                <UserPlus size={16} />
-                Entrar com código
-              </button>
-            </form>
-          </div>
-
-          {!user ? (
-            <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>
-              <p style={{ color: 'var(--ink-muted)', marginBottom: '1rem' }}>
-                Inicia sessão com Google para ver e sincronizar as tuas ligas privadas em todos os dispositivos.
-              </p>
-              <button className="btn btn-primary" onClick={onRequireSignIn}>
-                Iniciar sessão com Google
-              </button>
+          {justCreatedLeague && (
+            <div className="card stack-sm" style={{ border: '2px solid var(--olive)', background: 'var(--bg-subtle)' }}>
+              <div className="row-between">
+                <div>
+                  <strong style={{ fontSize: '1.08rem', color: 'var(--olive)' }}>
+                    🎉 Liga "{justCreatedLeague.name}" criada com sucesso!
+                  </strong>
+                  <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)', marginTop: '0.15rem' }}>
+                    Partilha este link no WhatsApp para convidar família e amigos (código: <strong>{justCreatedLeague.inviteCode}</strong>):
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="duel-dismiss-btn"
+                  onClick={() => setJustCreatedLeague(null)}
+                  aria-label="Fechar aviso"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+              <div className="duel-link-pill">
+                <code style={{ fontSize: '0.86rem', wordBreak: 'break-all' }}>
+                  {getLeagueInviteUrl(justCreatedLeague.inviteCode)}
+                </code>
+              </div>
+              <div className="row" style={{ flexWrap: 'wrap' }}>
+                <a
+                  className="btn btn-whatsapp btn-sm"
+                  href={getLeagueWhatsAppHref(justCreatedLeague.name, justCreatedLeague.inviteCode)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <MessageCircle size={15} />
+                  Enviar convite no WhatsApp
+                </a>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => copyInvite(justCreatedLeague.inviteCode)}
+                >
+                  {copiedCode === justCreatedLeague.inviteCode ? <Check size={15} /> : <Copy size={15} />}
+                  {copiedCode === justCreatedLeague.inviteCode ? 'Link copiado!' : 'Copiar link'}
+                </button>
+              </div>
             </div>
-          ) : loading ? (
-            <div className="card">A carregar ligas…</div>
-          ) : myLeagues.length === 0 ? (
-            <div className="card" style={{ textAlign: 'center', color: 'var(--ink-muted)' }}>
-              Ainda não pertences a nenhuma liga. Cria uma acima e partilha o link no WhatsApp!
-            </div>
-          ) : (
+          )}
+
+          {/* Show user's existing leagues FIRST so they are immediately visible when coming back */}
+          {user && !loading && myLeagues.length > 0 && (
             <div className="stack-md">
-              <div className="subtabs">
-                {[
-                  ['today', 'Hoje'],
-                  ['week', 'Esta semana'],
-                  ['month', 'Este mês'],
-                  ['all', 'Desde o início'],
-                ].map(([key, label]) => (
-                  <button
-                    key={key}
-                    className={`subtab ${period === key ? 'active' : ''}`}
-                    onClick={() => setPeriod(key)}
-                  >
-                    {label}
-                  </button>
-                ))}
+              <div className="row-between">
+                <h2 style={{ fontSize: '1.3rem' }}>As tuas Ligas ({myLeagues.length})</h2>
+                <div className="subtabs" style={{ width: 'auto' }}>
+                  {[
+                    ['today', 'Hoje'],
+                    ['week', 'Esta semana'],
+                    ['month', 'Este mês'],
+                    ['all', 'Desde o início'],
+                  ].map(([key, label]) => (
+                    <button
+                      key={key}
+                      className={`subtab ${period === key ? 'active' : ''}`}
+                      onClick={() => setPeriod(key)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {myLeagues.map((lg) => (
@@ -270,7 +331,7 @@ export default function LeaguesView({
                   <div className="row-between">
                     <div>
                       <div className="row">
-                        <h3 style={{ fontSize: '1.35rem' }}>{lg.name}</h3>
+                        <h3 style={{ fontSize: '1.3rem' }}>{lg.name}</h3>
                         {lg.streakDays >= 3 && (
                           <span className="streak-chip" title="Série coletiva da liga">
                             <Flame size={14} /> {lg.streakDays} dias seguidos
@@ -281,13 +342,25 @@ export default function LeaguesView({
                         Código: <strong>{lg.inviteCode}</strong> · {lg.memberCount} {lg.memberCount === 1 ? 'membro' : 'membros'}
                       </span>
                     </div>
-                    <button
-                      className="btn btn-secondary btn-sm"
-                      onClick={() => copyInvite(lg.inviteCode)}
-                    >
-                      {copiedCode === lg.inviteCode ? <Check size={15} /> : <Copy size={15} />}
-                      {copiedCode === lg.inviteCode ? 'Link copiado!' : 'Copiar convite'}
-                    </button>
+                    <div className="row" style={{ flexWrap: 'wrap' }}>
+                      <a
+                        className="btn btn-whatsapp btn-sm"
+                        href={getLeagueWhatsAppHref(lg.name, lg.inviteCode)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <MessageCircle size={15} />
+                        Convidar WhatsApp
+                      </a>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => copyInvite(lg.inviteCode)}
+                      >
+                        {copiedCode === lg.inviteCode ? <Check size={15} /> : <Copy size={15} />}
+                        {copiedCode === lg.inviteCode ? 'Link copiado!' : 'Copiar link'}
+                      </button>
+                    </div>
                   </div>
 
                   {period === 'today' && !lg.finishedToday && (
@@ -323,10 +396,10 @@ export default function LeaguesView({
                           return (
                             <tr key={m.uid}>
                               <td style={{ fontWeight: 700, color: 'var(--ink-muted)' }}>{idx + 1}</td>
-                              <td style={{ fontWeight: m.uid === user.uid ? 700 : 500 }}>
+                              <td style={{ fontWeight: m.uid === user?.uid ? 700 : 500 }}>
                                 {m.hasCrown && <Crown size={15} color="var(--ochre)" style={{ marginRight: '0.35rem', verticalAlign: '-2px' }} />}
                                 {m.nickname}
-                                {m.uid === user.uid ? ' (tu)' : ''}
+                                {m.uid === user?.uid ? ' (tu)' : ''}
                               </td>
                               <td style={{ fontWeight: 700, color: 'var(--azulejo)' }}>{val}</td>
                               <td style={{ color: 'var(--ink-muted)' }}>{m.daysPlayed}</td>
@@ -340,6 +413,77 @@ export default function LeaguesView({
               ))}
             </div>
           )}
+
+          {loading && user && (
+            <div className="card">A carregar as tuas ligas…</div>
+          )}
+
+          {!user && (
+            <div className="banner banner-gold">
+              <span>
+                Inicia sessão com Google para criar ou guardar as tuas ligas privadas em todos os dispositivos.
+              </span>
+              <button className="btn btn-primary btn-sm" onClick={onRequireSignIn}>
+                Entrar com Google
+              </button>
+            </div>
+          )}
+
+          <div className="grid-2">
+            <form className="card stack-sm" onSubmit={handleCreateLeague}>
+              <h2 style={{ fontSize: '1.18rem' }}>Criar nova liga privada</h2>
+              <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
+                Dá um nome à liga e gera logo um link para convidar no WhatsApp.
+              </p>
+              <input
+                className="input"
+                placeholder="Nome da liga (ex: Família Silva)"
+                value={leagueName}
+                onChange={(e) => setLeagueName(e.target.value)}
+                maxLength={60}
+                required
+              />
+              <input
+                className="input"
+                placeholder="A tua alcunha na liga"
+                value={createNick}
+                onChange={(e) => setCreateNick(e.target.value)}
+                maxLength={32}
+                required
+              />
+              <button type="submit" className="btn btn-primary" disabled={creatingLeague}>
+                <Plus size={16} />
+                {creatingLeague ? 'A criar liga…' : 'Criar liga e gerar link'}
+              </button>
+            </form>
+
+            <form className="card stack-sm" onSubmit={handleJoinLeague}>
+              <h2 style={{ fontSize: '1.18rem' }}>Entrar numa liga com código</h2>
+              <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
+                Recebeste um código de convite de 6 letras? Cola-o aqui!
+              </p>
+              <input
+                className="input"
+                placeholder="Código de convite (ex: TEJO42)"
+                value={joinCode}
+                onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                maxLength={10}
+                required
+              />
+              <input
+                className="input"
+                placeholder="A tua alcunha na liga"
+                value={joinNick}
+                onChange={(e) => setJoinNick(e.target.value)}
+                maxLength={32}
+                required
+              />
+              <button type="submit" className="btn btn-terracotta" disabled={joiningLeague}>
+                <UserPlus size={16} />
+                {joiningLeague ? 'A entrar…' : 'Entrar com código'}
+              </button>
+            </form>
+          </div>
         </div>
       )}
 

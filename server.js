@@ -1195,10 +1195,13 @@ app.get('/api/leagues/mine', requireAuth, async (req, res) => {
         memberCount: l.memberCount || members.length,
         streakDays: l.streakDays || 0,
         bestStreakDays: l.bestStreakDays || 0,
+        createdAt: l.createdAt || '',
         finishedToday,
         members: membersWithCrown,
       });
     }
+
+    leagues.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
 
     return res.json({ leagues });
   } catch (err) {
