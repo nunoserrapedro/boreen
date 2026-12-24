@@ -1,18 +1,27 @@
 const GUEST_RUNS_KEY = 'voltinha_guest_runs_v1';
-const THEME_KEY = 'voltinha_visual_theme_v1';
+const THEME_KEY = 'voltinha_game_skin_v2';
 
 export const VISUAL_THEMES = [
   {
-    id: 'praia',
-    name: 'Atlântico & Praia',
-    desc: 'Turquesa atlântico, areia clara e coral das falésias do Algarve',
-    swatches: ['#0B727A', '#E65A37', '#EAA01C'],
+    id: 'pixel',
+    icon: '🕹️',
+    name: 'Costa Pixel',
+    desc: '16-bit indie · praia em pixel art, carrinha animada e insígnias colecionáveis',
+    swatches: ['#0F5E63', '#D95A36', '#F4B942'],
   },
   {
-    id: 'azulejo',
-    name: 'Azulejo Clássico',
-    desc: 'Azul cobalto tradicional e calcário quente',
-    swatches: ['#1E4D7B', '#C85A32', '#B8821B'],
+    id: 'board',
+    icon: '🎲',
+    name: 'Tabuleiro 3D',
+    desc: 'Diorama isométrico da costa portuguesa, pins esmaltados e relevo tátil',
+    swatches: ['#2E7D87', '#C95A35', '#D99E32'],
+  },
+  {
+    id: 'pop',
+    icon: '🏄',
+    name: 'Surf Pop',
+    desc: 'Poster de surf neo-brutalista, contornos gráficos, amarelo sol e stickers',
+    swatches: ['#FFD21E', '#11B5AE', '#FF5449'],
   },
 ];
 
@@ -23,7 +32,7 @@ export function loadVisualTheme() {
   } catch {
     // ignore storage errors
   }
-  return 'praia';
+  return 'pixel';
 }
 
 export function saveVisualTheme(themeId) {

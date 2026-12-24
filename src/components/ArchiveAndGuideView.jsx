@@ -490,11 +490,11 @@ export function MoreView({
       {section === 'settings' && (
         <div className="stack-md">
           <div className="card stack-md">
-            <h2 style={{ fontSize: '1.3rem' }}>Aparência & Cores</h2>
+            <h2 style={{ fontSize: '1.3rem' }}>Estilo Visual do Jogo</h2>
             <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
-              Escolhe a paleta visual da tua Voltinha — aplica-se instantaneamente no jogo e no Postal PNG.
+              Alterna entre 3 universos visuais completos — muda o cenário, os ícones da fauna, o veículo na estrada e o Postal PNG!
             </p>
-            <div className="grid-2">
+            <div className="grid-3">
               {VISUAL_THEMES.map((t) => (
                 <button
                   key={t.id}
@@ -502,10 +502,13 @@ export function MoreView({
                   className={`theme-swatch-card ${visualTheme === t.id ? 'active' : ''}`}
                   onClick={() => onChangeVisualTheme?.(t.id)}
                 >
-                  <div className="theme-swatch-dots">
-                    {t.swatches.map((hex) => (
-                      <span key={hex} style={{ background: hex }} />
-                    ))}
+                  <div className="row-between">
+                    <span style={{ fontSize: '1.25rem' }}>{t.icon}</span>
+                    <div className="theme-swatch-dots">
+                      {t.swatches.map((hex) => (
+                        <span key={hex} style={{ background: hex }} />
+                      ))}
+                    </div>
                   </div>
                   <strong style={{ fontSize: '0.94rem' }}>{t.name}</strong>
                   <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>{t.desc}</span>

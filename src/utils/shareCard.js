@@ -1,4 +1,4 @@
-import { ANIMAL_BY_ID, NO_MATCH_ANIMAL } from '../data/animals.js';
+import { ANIMAL_BY_ID, NO_MATCH_ANIMAL, getAnimalImage } from '../data/animals.js';
 import { getRouteById } from '../data/routes.js';
 
 const CARD_W = 1080;
@@ -48,36 +48,51 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
 }
 
 const POSTAL_THEMES = {
-  praia: {
-    paper: '#F4FAFB',
-    tileBase: '#E9F5F6',
-    primary: '#0B727A',
-    primaryDark: '#074F56',
-    primarySoft: '#DFF3F4',
-    petal: '#19949E',
-    accent: '#E65A37',
-    gold: '#EAA01C',
-    ink: '#0F2537',
-    muted: '#4B6477',
+  pixel: {
+    id: 'pixel',
+    paper: '#FAF1DE',
+    tileBase: '#F2E5C7',
+    primary: '#0F5E63',
+    primaryDark: '#093F43',
+    primarySoft: '#DDF1F2',
+    petal: '#19868D',
+    accent: '#D95A36',
+    gold: '#F4B942',
+    ink: '#1E2D35',
+    muted: '#4B5D66',
   },
-  azulejo: {
-    paper: '#FAF6EE',
-    tileBase: '#F7F1E3',
-    primary: '#1E4D7B',
-    primaryDark: '#143658',
-    primarySoft: '#E8F0F8',
-    petal: '#2B6299',
-    accent: '#B85432',
-    gold: '#C88A2E',
-    ink: '#1C2430',
-    muted: '#566475',
+  board: {
+    id: 'board',
+    paper: '#F6F1E6',
+    tileBase: '#EDE5D4',
+    primary: '#257582',
+    primaryDark: '#18545E',
+    primarySoft: '#E2F2F5',
+    petal: '#3494A3',
+    accent: '#CC5632',
+    gold: '#D69622',
+    ink: '#24211B',
+    muted: '#5F584D',
+  },
+  pop: {
+    id: 'pop',
+    paper: '#FFFBF0',
+    tileBase: '#FFF3C4',
+    primary: '#112233',
+    primaryDark: '#0A1622',
+    primarySoft: '#DAF7F5',
+    petal: '#11B5AE',
+    accent: '#FF5449',
+    gold: '#FFD21E',
+    ink: '#112233',
+    muted: '#394D61',
   },
 };
 
 function getActivePostalPalette() {
   const active =
-    (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme')) || 'praia';
-  return POSTAL_THEMES[active] || POSTAL_THEMES.praia;
+    (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme')) || 'pixel';
+  return POSTAL_THEMES[active] || POSTAL_THEMES.pixel;
 }
 
 function drawAzulejoTile(ctx, cx, cy, size, pal) {
@@ -90,7 +105,7 @@ function drawAzulejoTile(ctx, cx, cy, size, pal) {
   ctx.fillRect(-half, -half, size, size);
 
   // Subtle tile border
-  ctx.strokeStyle = 'rgba(11, 114, 122, 0.22)';
+  ctx.strokeStyle = 'rgba(15, 94, 99, 0.24)';
   ctx.lineWidth = 1.5;
   ctx.strokeRect(-half + 1, -half + 1, size - 2, size - 2);
 
@@ -190,12 +205,13 @@ export async function generatePostalCard({
   canvas.height = CARD_H;
   const ctx = canvas.getContext('2d');
 
-  // Preload unique fauna images used in this run
+  // Preload unique skin-matched fauna images used in this run
   const uniqueImages = new Map();
   const imgUrls = new Set();
   for (const a of answers) {
     const animal = a?.matched ? ANIMAL_BY_ID[a.animalId] || NO_MATCH_ANIMAL : NO_MATCH_ANIMAL;
-    if (animal?.image) imgUrls.add(animal.image);
+    const src = getAnimalImage(animal, pal.id);
+    if (src) imgUrls.add(src);
   }
   await Promise.all(
     Array.from(imgUrls).map(async (url) => {
@@ -367,7 +383,8 @@ export async function generatePostalCard({
     const cx = innerX + 54;
     const cy = ry + rowH / 2;
     const rad = 33;
-    const img = animal.image ? uniqueImages.get(animal.image) : null;
+    const animalSrc = getAnimalImage(animal, pal.id);
+    const img = animalSrc ? uniqueImages.get(animalSrc) : null;
 
     if (img) {
       ctx.save();

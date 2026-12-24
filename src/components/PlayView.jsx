@@ -8,7 +8,7 @@ import {
   Sparkles,
   Waves,
 } from 'lucide-react';
-import { ANIMALS, ANIMAL_BY_ID, NO_MATCH_ANIMAL } from '../data/animals.js';
+import { ANIMALS, ANIMAL_BY_ID, NO_MATCH_ANIMAL, getAnimalImage } from '../data/animals.js';
 import { apiFetch } from '../firebase.js';
 import { playChime, playSoftReject } from '../utils/sound.js';
 import { saveGuestRun } from '../utils/guestStorage.js';
@@ -16,6 +16,8 @@ import RoadTrack from './RoadTrack.jsx';
 import PortugalRouteMap from './PortugalRouteMap.jsx';
 import AzulejoDivider from './AzulejoDivider.jsx';
 import { AdSenseSlot, BicaSupportCard } from './MonetizationWidgets.jsx';
+import { PopSurfHeroSvg } from './GameIcons.jsx';
+import { CelebrationBurst, useAnimatedNumber } from './CelebrationBurst.jsx';
 import {
   ChallengeIntroBanner,
   DuelComparisonCard,
@@ -40,7 +42,7 @@ export default function PlayView({
   user,
   profile,
   appConfig = {},
-  visualTheme = 'praia',
+  visualTheme = 'pixel',
   activeChallenge = null,
   onDismissChallenge,
   onPlayPraias,
@@ -139,6 +141,7 @@ export default function PlayView({
     () => answers.reduce((sum, a) => sum + (a?.km || 0), 0),
     [answers]
   );
+  const animatedTotalKm = useAnimatedNumber(totalKm);
 
   const lastEmoji = useMemo(() => {
     for (let i = answers.length - 1; i >= 0; i--) {
@@ -338,13 +341,13 @@ export default function PlayView({
   if (phase === 'intro') {
     const numStr = String(journey.number).padStart(3, '0');
     const heroImg =
-      visualTheme === 'praia' || journey.routeId === 'praias'
-        ? '/images/voltinha-praia-hero.jpg'
-        : '/images/voltinha-hero.jpg';
+      visualTheme === 'board'
+        ? '/images/hero-isometric-board.jpg'
+        : '/images/hero-pixel-coast.jpg';
     const heroAlt =
-      visualTheme === 'praia' || journey.routeId === 'praias'
-        ? 'Praia atlântica portuguesa com falésias douradas, passadiço de madeira e guarda-sóis às riscas'
-        : 'Estrada rural portuguesa rumo ao mar';
+      visualTheme === 'board'
+        ? 'Diorama isométrico da costa portuguesa com elétrico amarelo, farol e praia algarvia'
+        : 'Praia portuguesa em pixel art com falésias douradas, guarda-sóis às riscas e carrinha vintage';
 
     return (
       <div className="stack-lg">
@@ -358,7 +361,11 @@ export default function PlayView({
 
         <div className="card hero-card">
           <div className="hero-art">
-            <img src={heroImg} alt={heroAlt} />
+            {visualTheme === 'pop' ? (
+              <PopSurfHeroSvg />
+            ) : (
+              <img src={heroImg} alt={heroAlt} />
+            )}
             <div className="hero-art-overlay">
               <span className="hero-kicker">
                 {journey.badgeLabel ? journey.badgeLabel : `Jornada #${numStr}`} · {journey.route?.dayLabel || 'Hoje'}
@@ -375,7 +382,7 @@ export default function PlayView({
                   <strong>quanto mais rara for a tua resposta, mais longe viajas</strong> pela estrada de hoje.
                 </p>
 
-                <RoadTrack routeId={journey.routeId} km={0} compact />
+                <RoadTrack routeId={journey.routeId} km={0} visualTheme={visualTheme} compact />
 
                 <div className="row">
                   <button
@@ -427,7 +434,7 @@ export default function PlayView({
           </div>
         )}
 
-        <AzulejoDivider label="Fauna ibérica · 10 km a 100 km" />
+        <AzulejoDivider label="Insígnias da fauna ibérica · 10 km a 100 km" />
 
         <div className="card stack-md">
           <div className="row-between">
@@ -435,18 +442,27 @@ export default function PlayView({
             <span style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>Máximo 700 km por dia</span>
           </div>
           <div className="grid-3">
-            {ANIMALS.map((a) => (
-              <div key={a.id} className="fauna-card-pt">
-                <img src={a.image} alt={a.name} className="fauna-thumb" />
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: '0.94rem' }}>{a.name}</div>
-                  <div style={{ fontSize: '0.8rem', color: a.color, fontWeight: 700 }}>
-                    {a.km} km · {a.rarityLabel}
+            {ANIMALS.map((a) => {
+              const sprite = getAnimalImage(a, visualTheme);
+              return (
+                <div
+                  key={a.id}
+                  className="fauna-card-pt"
+                  style={{ '--pop-card-bg': a.popBg }}
+                >
+                  <img src={sprite} alt={a.name} className="fauna-thumb" />
+                  <div>
+                    <div style={{ fontWeight: 800, fontSize: '0.94rem' }}>{a.name}</div>
+                    <div style={{ fontSize: '0.8rem', color: visualTheme === 'pop' ? '#112233' : a.color, fontWeight: 800 }}>
+                      {a.km} km · {a.rarityLabel}
+                    </div>
+                    <div style={{ fontSize: '0.74rem', color: visualTheme === 'pop' ? '#243547' : 'var(--ink-soft)' }}>
+                      {a.odds}
+                    </div>
                   </div>
-                  <div style={{ fontSize: '0.74rem', color: 'var(--ink-soft)' }}>{a.odds}</div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>
@@ -482,7 +498,7 @@ export default function PlayView({
           </div>
         )}
 
-        <RoadTrack routeId={journey.routeId} km={totalKm} travelerEmoji={lastEmoji} compact />
+        <RoadTrack routeId={journey.routeId} km={totalKm} visualTheme={visualTheme} compact />
 
         <div className="q-dots" aria-label="Progresso das 7 perguntas">
           {journey.questions.map((q, idx) => {
@@ -592,7 +608,7 @@ export default function PlayView({
               </div>
 
               {feedback && (
-                <div className={`feedback-box ${feedback.type === 'no_match' ? 'error' : 'info'}`}>
+                <div className={`feedback-box feedback-shake ${feedback.type === 'no_match' ? 'error' : 'info'}`}>
                   {feedback.type === 'did_you_mean' ? (
                     <div>
                       <strong>Quis dizer…?</strong>
@@ -636,13 +652,14 @@ export default function PlayView({
             <div
               className="reveal-card"
               style={{
-                background: revAnimal?.bg || 'var(--bg-subtle)',
-                borderColor: revAnimal?.color || 'var(--border)',
+                background: visualTheme === 'pop' && revAnimal?.popBg ? revAnimal.popBg : revAnimal?.bg || 'var(--bg-subtle)',
+                borderColor: visualTheme === 'pop' ? '#112233' : revAnimal?.color || 'var(--border)',
               }}
             >
+              <CelebrationBurst km={currentReveal?.matched ? currentReveal.km : 0} />
               <div className="reveal-animal-head">
-                {revAnimal?.image ? (
-                  <img src={revAnimal.image} alt={revAnimal.name} className="fauna-reveal-img" />
+                {getAnimalImage(revAnimal, visualTheme) ? (
+                  <img src={getAnimalImage(revAnimal, visualTheme)} alt={revAnimal.name} className="fauna-reveal-img" />
                 ) : (
                   <div className="reveal-emoji">{revAnimal?.emoji}</div>
                 )}
@@ -661,11 +678,11 @@ export default function PlayView({
                       +{currentReveal?.km || 0} km
                     </span>
                   </div>
-                  <div style={{ fontWeight: 600, color: revAnimal?.color, fontSize: '0.92rem' }}>
+                  <div style={{ fontWeight: 700, color: visualTheme === 'pop' ? '#112233' : revAnimal?.color, fontSize: '0.92rem' }}>
                     {revAnimal?.name}
                     {revAnimal?.latin ? ` (${revAnimal.latin})` : ''} · {revAnimal?.rarityLabel}
                   </div>
-                  <p style={{ fontSize: '0.88rem', color: 'var(--ink-muted)', marginTop: '0.25rem' }}>
+                  <p style={{ fontSize: '0.88rem', color: visualTheme === 'pop' ? '#1c2d3d' : 'var(--ink-muted)', marginTop: '0.25rem' }}>
                     {revAnimal?.description}{' '}
                     {currentReveal?.matched && currentReveal.percent !== null && currentReveal.percent !== undefined
                       ? `(${currentReveal.percent.toLocaleString('pt-PT')}% dos jogadores deram esta resposta.)`
@@ -699,8 +716,8 @@ export default function PlayView({
               )}
 
               <div className="row-between">
-                <span style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
-                  Total acumulado: <strong>{totalKm} km</strong>
+                <span style={{ fontSize: '0.84rem', color: visualTheme === 'pop' ? '#112233' : 'var(--ink-muted)' }}>
+                  Total acumulado: <strong>{animatedTotalKm} km</strong>
                 </span>
                 <button
                   id="next-question-btn"
@@ -731,7 +748,7 @@ export default function PlayView({
       {isArchivePlay && (
         <div className="banner banner-blue">
           <span>
-            <strong>Jornada do Arquivo #{numStr}</strong> concluída!
+            <strong>{journey.badgeLabel || `Jornada do Arquivo #${numStr}`}</strong> concluída!
           </span>
           <button className="btn btn-secondary btn-sm" onClick={onBackToToday}>
             Voltar à jornada de hoje
@@ -752,9 +769,9 @@ export default function PlayView({
         <div className="row-between">
           <div>
             <span className="category-tag">
-              Voltinha #{numStr} · {journey.theme || journey.route?.name}
+              {journey.badgeLabel || `Voltinha #${numStr}`} · {journey.theme || journey.route?.name}
             </span>
-            <h1 style={{ fontSize: '2.1rem', marginTop: '0.2rem' }}>{totalKm} km percorridos</h1>
+            <h1 style={{ fontSize: '2.1rem', marginTop: '0.2rem' }}>{animatedTotalKm} km percorridos</h1>
             {!isArchivePlay && midnightSec !== null && (
               <div style={{ fontSize: '0.84rem', color: 'var(--ink-muted)', marginTop: '0.15rem' }}>
                 <Clock size={14} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
@@ -777,7 +794,7 @@ export default function PlayView({
 
         <div className="summary-route-grid">
           <div className="stack-md">
-            <RoadTrack routeId={journey.routeId} km={totalKm} travelerEmoji={lastEmoji} />
+            <RoadTrack routeId={journey.routeId} km={totalKm} visualTheme={visualTheme} />
 
             {!user && (
               <div className="banner banner-gold">
@@ -805,6 +822,7 @@ export default function PlayView({
         <div className="stack-sm">
           {answers.map((a, idx) => {
             const animal = a?.matched ? ANIMAL_BY_ID[a.animalId] || NO_MATCH_ANIMAL : NO_MATCH_ANIMAL;
+            const sprite = getAnimalImage(animal, visualTheme);
             return (
               <div
                 key={idx}
@@ -815,13 +833,13 @@ export default function PlayView({
                   gap: '0.75rem',
                   padding: '0.65rem 0.85rem',
                   borderRadius: '12px',
-                  background: animal.bg,
-                  border: '1px solid var(--border)',
+                  background: visualTheme === 'pop' && animal.popBg ? animal.popBg : animal.bg,
+                  border: visualTheme === 'pop' ? '2.5px solid #112233' : '1px solid var(--border)',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                  {animal.image ? (
-                    <img src={animal.image} alt={animal.name} className="fauna-recap-img" />
+                  {sprite ? (
+                    <img src={sprite} alt={animal.name} className="fauna-recap-img" />
                   ) : (
                     <span style={{ fontSize: '1.5rem', width: '46px', textAlign: 'center' }}>{animal.emoji}</span>
                   )}

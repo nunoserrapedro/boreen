@@ -68,8 +68,8 @@ export default function App() {
   const [challengeNotice, setChallengeNotice] = useState('');
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', visualTheme || 'praia');
-    saveVisualTheme(visualTheme || 'praia');
+    document.documentElement.setAttribute('data-theme', visualTheme || 'pixel');
+    saveVisualTheme(visualTheme || 'pixel');
   }, [visualTheme]);
 
   useEffect(() => {
@@ -379,6 +379,20 @@ export default function App() {
           </nav>
 
           <div className="nav-actions">
+            <div className="skin-quick-switcher" role="group" aria-label="Estilo do jogo">
+              {VISUAL_THEMES.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  className={`skin-quick-btn ${visualTheme === t.id ? 'active' : ''}`}
+                  onClick={() => setVisualTheme(t.id)}
+                  title={`${t.name} — ${t.desc}`}
+                  aria-label={`Estilo ${t.name}`}
+                >
+                  {t.icon}
+                </button>
+              ))}
+            </div>
             {user && (profile?.streak || 0) > 0 && (
               <span className="streak-chip" title={`Melhor série: ${profile?.bestStreak || profile.streak} dias`}>
                 <Flame size={14} /> {profile.streak}

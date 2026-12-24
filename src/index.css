@@ -1,75 +1,126 @@
 :root,
-[data-theme='praia'] {
-  --bg: #f2f8f9;
-  --bg-subtle: #e5f1f3;
-  --surface: #ffffff;
+[data-theme='pixel'] {
+  --bg: #faf1de;
+  --bg-subtle: #f1e4c8;
+  --surface: #fffbf0;
   --surface-raised: #ffffff;
-  --ink: #0f2537;
-  --ink-muted: #4b6477;
-  --ink-soft: #748e9f;
-  --border: #d7e6eb;
-  --border-strong: #b6d0d9;
+  --ink: #1e2d35;
+  --ink-muted: #4b5d66;
+  --ink-soft: #6e808a;
+  --border: #c9a775;
+  --border-strong: #2a3f4a;
 
-  --azulejo: #0b727a;
-  --azulejo-dark: #07555b;
-  --azulejo-soft: #e0f4f5;
+  --azulejo: #0f5e63;
+  --azulejo-dark: #094347;
+  --azulejo-soft: #ddf1f2;
 
-  --terracotta: #e65a37;
-  --terracotta-dark: #c64423;
-  --terracotta-soft: #fff0eb;
+  --terracotta: #d95a36;
+  --terracotta-dark: #9e371b;
+  --terracotta-soft: #fdebe4;
 
-  --olive: #1f8a68;
-  --olive-soft: #e3f5ee;
+  --olive: #2b805f;
+  --olive-soft: #e1f3ea;
 
-  --ochre: #eba01c;
-  --ochre-soft: #fef5df;
+  --ochre: #e5a324;
+  --ochre-soft: #fef2cf;
 
   --danger: #d1382f;
   --danger-soft: #fdeceb;
 
-  --topbar-bg: rgba(255, 255, 255, 0.92);
-  --bg-glow-1: rgba(11, 114, 122, 0.09);
-  --bg-glow-2: rgba(235, 160, 28, 0.11);
+  --topbar-bg: #0f5e63;
+  --bg-glow-1: rgba(15, 94, 99, 0.08);
+  --bg-glow-2: rgba(229, 163, 36, 0.14);
 
-  --radius-sm: 11px;
-  --radius-md: 17px;
-  --radius-lg: 24px;
-  --shadow-sm: 0 2px 10px rgba(15, 37, 55, 0.05);
-  --shadow-md: 0 12px 32px rgba(15, 37, 55, 0.09);
-  --font-display: 'Fraunces', Georgia, serif;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --shadow-sm: 3px 3px 0 rgba(30, 45, 53, 0.18);
+  --shadow-md: 5px 5px 0 rgba(30, 45, 53, 0.24);
+  --font-display: 'Silkscreen', 'Fraunces', monospace;
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   --text-scale: 1;
 }
 
-/* Alternate Theme: Azulejo Clássico */
-[data-theme='azulejo'] {
-  --bg: #faf6ee;
-  --bg-subtle: #f3ecdf;
-  --surface: #fffdf9;
+/* Skin 2: Tabuleiro 3D (Isometric Board Game) */
+[data-theme='board'] {
+  --bg: #f6f1e6;
+  --bg-subtle: #ece4d4;
+  --surface: #fffdf8;
   --surface-raised: #ffffff;
-  --ink: #1f1b16;
-  --ink-muted: #665e53;
-  --ink-soft: #8d8477;
-  --border: #e5dccb;
-  --border-strong: #d2c5ae;
+  --ink: #24211b;
+  --ink-muted: #5f584d;
+  --ink-soft: #857d70;
+  --border: #d9ccb4;
+  --border-strong: #bfa987;
 
-  --azulejo: #1e4d7b;
-  --azulejo-dark: #163a5e;
-  --azulejo-soft: #e8f0f8;
+  --azulejo: #257582;
+  --azulejo-dark: #185660;
+  --azulejo-soft: #e2f2f5;
 
-  --terracotta: #c85a32;
-  --terracotta-dark: #a64623;
-  --terracotta-soft: #fbede7;
+  --terracotta: #cc5632;
+  --terracotta-dark: #943619;
+  --terracotta-soft: #fcece6;
 
-  --olive: #3d6b4f;
-  --olive-soft: #e8f2ec;
+  --olive: #357a55;
+  --olive-soft: #e4f2ea;
 
-  --ochre: #b8821b;
-  --ochre-soft: #fbf2dd;
+  --ochre: #d69622;
+  --ochre-soft: #fdf2d6;
 
-  --topbar-bg: rgba(250, 246, 238, 0.92);
-  --bg-glow-1: rgba(212, 155, 53, 0.08);
-  --bg-glow-2: rgba(30, 77, 123, 0.07);
+  --danger: #c83b2e;
+  --danger-soft: #fceceb;
+
+  --topbar-bg: rgba(255, 253, 248, 0.94);
+  --bg-glow-1: rgba(37, 117, 130, 0.1);
+  --bg-glow-2: rgba(214, 150, 34, 0.12);
+
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
+  --shadow-sm: 0 4px 0 #dfd3bc, 0 8px 18px rgba(42, 34, 24, 0.07);
+  --shadow-md: 0 7px 0 #d5c6aa, 0 18px 34px rgba(42, 34, 24, 0.12);
+  --font-display: 'Fraunces', Georgia, serif;
+}
+
+/* Skin 3: Surf Pop (Neo-Brutalist Portuguese Surf Arcade) */
+[data-theme='pop'] {
+  --bg: #fffbf0;
+  --bg-subtle: #f5eedb;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --ink: #112233;
+  --ink-muted: #394d61;
+  --ink-soft: #5f7386;
+  --border: #112233;
+  --border-strong: #112233;
+
+  --azulejo: #11b5ae;
+  --azulejo-dark: #0a8b85;
+  --azulejo-soft: #daf7f5;
+
+  --terracotta: #ff5449;
+  --terracotta-dark: #cc3127;
+  --terracotta-soft: #ffe8e6;
+
+  --olive: #1ea866;
+  --olive-soft: #dff7eb;
+
+  --ochre: #ffd21e;
+  --ochre-soft: #fff5c2;
+
+  --danger: #ff3b30;
+  --danger-soft: #ffe7e5;
+
+  --topbar-bg: #fffbf0;
+  --bg-glow-1: rgba(17, 181, 174, 0.08);
+  --bg-glow-2: rgba(255, 210, 30, 0.14);
+
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --shadow-sm: 4px 4px 0 #112233;
+  --shadow-md: 6px 6px 0 #112233;
+  --font-display: 'Bricolage Grotesque', 'Plus Jakarta Sans', sans-serif;
 }
 
 [data-text-size='large'] {
@@ -1653,5 +1704,653 @@ tr:last-child td {
   font-weight: 700;
   align-self: flex-start;
 }
+
+/* =========================================================================
+   MODERN GAME FEEL: ANIMATIONS, TACTILE 3D PHYSICS & 3 FULL GAME SKINS
+   1. Costa Pixel (pixel) · 2. Tabuleiro 3D (board) · 3. Surf Pop (pop)
+   ========================================================================= */
+
+@keyframes vanBounce {
+  0%, 100% { transform: translate(-50%, 0px); }
+  50% { transform: translate(-50%, -3px); }
+}
+
+@keyframes cardPopIn {
+  0% { opacity: 0; transform: scale(0.92) translateY(10px); }
+  70% { opacity: 1; transform: scale(1.02) translateY(-2px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes shakeReject {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(4px); }
+}
+
+@keyframes flamePulse {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 2px rgba(244, 185, 66, 0.4)); }
+  50% { transform: scale(1.1); filter: drop-shadow(0 0 8px rgba(244, 185, 66, 0.85)); }
+}
+
+@keyframes confettiPop {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx), var(--ty)) rotate(var(--rot)) scale(0.45);
+  }
+}
+
+@keyframes waveShift {
+  0% { transform: translateX(0); }
+  50% { transform: translateX(-14px); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes sunSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes floatGentle {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+/* Tactile arcade push-button physics across ALL 3 game skins */
+.btn {
+  transition: transform 0.1s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.1s ease, background 0.15s ease;
+}
+
+.btn-terracotta {
+  box-shadow: 0 5px 0 var(--terracotta-dark);
+}
+.btn-terracotta:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 0 var(--terracotta-dark);
+}
+.btn-terracotta:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--terracotta-dark);
+}
+
+.btn-primary {
+  box-shadow: 0 4px 0 var(--azulejo-dark);
+}
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 0 var(--azulejo-dark);
+}
+.btn-primary:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--azulejo-dark);
+}
+
+.reveal-card {
+  animation: cardPopIn 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  position: relative;
+  overflow: visible;
+}
+
+.feedback-shake {
+  animation: shakeReject 0.36s ease;
+}
+
+.streak-chip svg {
+  animation: flamePulse 2.2s ease-in-out infinite;
+}
+
+/* Celebration particle burst overlay */
+.celebration-burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 15;
+}
+
+.confetti-piece {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  animation: confettiPop 0.95s cubic-bezier(0.16, 0.84, 0.44, 1) forwards;
+}
+
+/* Scenic Animated Road Track */
+.scenic-road-wrap {
+  background: var(--bg-subtle);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.95rem 1rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.scenic-road-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.scenic-road-endpoints {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.scenic-asphalt {
+  position: relative;
+  height: 22px;
+  border-radius: 999px;
+  background: #4b5563;
+  border: 2px solid #2b3542;
+  margin: 1.5rem 0.2rem 0.3rem;
+  overflow: visible;
+  box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.24);
+}
+
+.scenic-asphalt-dashes {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 50%;
+  height: 3px;
+  transform: translateY(-50%);
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.7) 0px,
+    rgba(255, 255, 255, 0.7) 12px,
+    transparent 12px,
+    transparent 24px
+  );
+}
+
+.scenic-asphalt-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--azulejo), var(--ochre), var(--terracotta));
+  transition: width 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 0.88;
+}
+
+.scenic-vehicle {
+  position: absolute;
+  top: -28px;
+  z-index: 5;
+  transition: left 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: vanBounce 0.9s ease-in-out infinite;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.25));
+}
+
+.scenic-km-bubble {
+  position: absolute;
+  top: -50px;
+  transform: translateX(-50%);
+  background: var(--surface);
+  color: var(--ink);
+  border: 2px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: var(--shadow-sm);
+  transition: left 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 6;
+}
+
+.scenic-finish-flag {
+  position: absolute;
+  right: -2px;
+  top: -22px;
+  z-index: 4;
+}
+
+.scenic-landmarks-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.25rem;
+  font-size: 0.7rem;
+  color: var(--ink-muted);
+  font-weight: 700;
+}
+
+.scenic-landmark-item.reached {
+  color: var(--terracotta);
+}
+
+/* Topbar compact skin switcher */
+.skin-quick-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+}
+
+.skin-quick-btn {
+  border: none;
+  background: transparent;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.92rem;
+  opacity: 0.65;
+  transition: transform 0.14s ease, opacity 0.14s ease, background 0.14s ease;
+}
+
+.skin-quick-btn:hover {
+  opacity: 1;
+  transform: scale(1.1);
+}
+
+.skin-quick-btn.active {
+  opacity: 1;
+  background: var(--ochre);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+}
+
+/* =========================================================================
+   SKIN 1: COSTA PIXEL ([data-theme='pixel']) — 16-bit Cozy Indie Game
+   ========================================================================= */
+[data-theme='pixel'] .azulejo-strip {
+  height: 8px;
+  background: repeating-linear-gradient(
+    90deg,
+    #0f5e63 0px,
+    #0f5e63 16px,
+    #f4b942 16px,
+    #f4b942 24px,
+    #d95a36 24px,
+    #d95a36 40px,
+    #faf1de 40px,
+    #faf1de 48px
+  );
+}
+
+[data-theme='pixel'] .topbar {
+  background: #0f5e63;
+  border-bottom: 4px solid #093b3f;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.14);
+}
+
+[data-theme='pixel'] .brand-mark {
+  background: #f4b942;
+  color: #163a3e;
+  border: 2.5px solid #163a3e;
+  border-radius: 6px;
+  box-shadow: 2px 2px 0 #093b3f;
+}
+
+[data-theme='pixel'] .brand-title {
+  color: #ffd859;
+  text-shadow: 2px 2px 0 #093b3f;
+  font-size: 1.18rem;
+  letter-spacing: 0.02em;
+}
+
+[data-theme='pixel'] .brand-sub {
+  color: #bfe6e8;
+}
+
+[data-theme='pixel'] .nav-btn {
+  color: #d7f2f3;
+  border-radius: 6px;
+  font-weight: 700;
+}
+
+[data-theme='pixel'] .nav-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+[data-theme='pixel'] .nav-btn.active {
+  background: #f4b942;
+  color: #163038;
+  box-shadow: 0 3px 0 #a37313;
+}
+
+[data-theme='pixel'] .topbar .btn-secondary {
+  background: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+[data-theme='pixel'] .topbar .btn-primary {
+  background: #d95a36;
+  border-color: #9e371b;
+  box-shadow: 0 3px 0 #8a2c15;
+}
+
+[data-theme='pixel'] .streak-chip {
+  background: #d95a36;
+  color: #fff8e7;
+  border: 2px solid #8a2c15;
+  border-radius: 6px;
+  box-shadow: 2px 2px 0 #093b3f;
+}
+
+[data-theme='pixel'] .card {
+  border: 3px solid #2a3f4a;
+  border-radius: 10px;
+  box-shadow: 4px 4px 0 rgba(28, 43, 54, 0.22);
+}
+
+[data-theme='pixel'] .hero-card {
+  border: 4px solid #b85d38;
+  box-shadow: inset 0 0 0 3px #f6e7c8, 5px 5px 0 rgba(28, 43, 54, 0.22);
+}
+
+[data-theme='pixel'] .hero-art img,
+[data-theme='pixel'] .fauna-thumb,
+[data-theme='pixel'] .fauna-reveal-img,
+[data-theme='pixel'] .fauna-recap-img {
+  image-rendering: pixelated;
+}
+
+[data-theme='pixel'] h1,
+[data-theme='pixel'] h2 {
+  letter-spacing: -0.01em;
+}
+
+[data-theme='pixel'] .fauna-card-pt {
+  background: #fffcf3;
+  border: 2.5px solid #c69a55;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 2px #f4e6c6, 3px 3px 0 rgba(42, 63, 74, 0.18);
+}
+
+[data-theme='pixel'] .fauna-card-pt:hover {
+  transform: translateY(-3px);
+  border-color: #0f5e63;
+}
+
+[data-theme='pixel'] .fauna-thumb {
+  border: 2px solid #2a3f4a;
+  border-radius: 6px;
+}
+
+[data-theme='pixel'] .btn {
+  border-radius: 8px;
+  font-weight: 800;
+}
+
+[data-theme='pixel'] .input,
+[data-theme='pixel'] .select,
+[data-theme='pixel'] .textarea {
+  border: 2.5px solid #2a3f4a;
+  border-radius: 8px;
+}
+
+[data-theme='pixel'] .scenic-road-wrap {
+  border: 2.5px solid #c69a55;
+  border-radius: 8px;
+  background: #f7ebd2;
+}
+
+/* =========================================================================
+   SKIN 2: TABULEIRO 3D ([data-theme='board']) — Isometric Board Game
+   ========================================================================= */
+[data-theme='board'] .azulejo-strip {
+  height: 7px;
+  background: repeating-linear-gradient(
+    90deg,
+    #257582 0px,
+    #257582 20px,
+    #d69622 20px,
+    #d69622 28px,
+    #cc5632 28px,
+    #cc5632 48px,
+    #f6f1e6 48px,
+    #f6f1e6 56px
+  );
+}
+
+[data-theme='board'] .skin-quick-switcher {
+  background: var(--bg-subtle);
+  border-color: var(--border);
+}
+
+[data-theme='board'] .card {
+  border: 1.5px solid #d9ccb4;
+  border-radius: 22px;
+  box-shadow: 0 6px 0 #dfd3bc, 0 14px 28px rgba(42, 34, 24, 0.08);
+}
+
+[data-theme='board'] .hero-card {
+  border: 2px solid #c9b595;
+  box-shadow: 0 9px 0 #cbb899, 0 22px 40px rgba(42, 34, 24, 0.13);
+}
+
+[data-theme='board'] .fauna-card-pt {
+  background: #fffdf8;
+  border: 1.5px solid #d9ccb4;
+  border-radius: 18px;
+  box-shadow: 0 4px 0 #dfd3bc;
+}
+
+[data-theme='board'] .fauna-card-pt:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 7px 0 #d5c5a7;
+}
+
+[data-theme='board'] .fauna-thumb,
+[data-theme='board'] .fauna-reveal-img,
+[data-theme='board'] .fauna-recap-img {
+  border-radius: 50%;
+  border: 3px solid #d69622;
+  box-shadow: 0 3px 0 #9a6914, 0 6px 12px rgba(0, 0, 0, 0.12);
+}
+
+[data-theme='board'] .scenic-road-wrap {
+  background: linear-gradient(180deg, #faf5ea 0%, #f1e9d7 100%);
+  border: 1.5px solid #d5c6aa;
+  box-shadow: inset 0 2px 6px rgba(130, 108, 72, 0.12);
+}
+
+/* =========================================================================
+   SKIN 3: SURF POP ([data-theme='pop']) — Neo-Brutalist Surf Arcade
+   ========================================================================= */
+[data-theme='pop'] .azulejo-strip {
+  height: 10px;
+  background-color: #112233;
+  background-image:
+    linear-gradient(45deg, #ffd21e 25%, transparent 25%),
+    linear-gradient(-45deg, #ffd21e 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #11b5ae 75%),
+    linear-gradient(-45deg, transparent 75%, #ff5449 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+
+[data-theme='pop'] .topbar {
+  background: #fffbf0;
+  border-bottom: 3px solid #112233;
+}
+
+[data-theme='pop'] .skin-quick-switcher {
+  background: #ffffff;
+  border: 2.5px solid #112233;
+  box-shadow: 2px 2px 0 #112233;
+}
+
+[data-theme='pop'] .brand-mark {
+  background: #ffd21e;
+  color: #112233;
+  border: 3px solid #112233;
+  border-radius: 10px;
+  box-shadow: 3px 3px 0 #112233;
+  font-weight: 800;
+}
+
+[data-theme='pop'] .brand-title {
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+}
+
+[data-theme='pop'] .nav-btn {
+  border: 2px solid transparent;
+  font-weight: 800;
+}
+
+[data-theme='pop'] .nav-btn.active {
+  background: #11b5ae;
+  color: #112233;
+  border: 2.5px solid #112233;
+  box-shadow: 3px 3px 0 #112233;
+}
+
+[data-theme='pop'] .streak-chip {
+  background: #ffd21e;
+  color: #112233;
+  border: 2.5px solid #112233;
+  box-shadow: 3px 3px 0 #112233;
+}
+
+[data-theme='pop'] .card {
+  border: 3px solid #112233;
+  border-radius: 16px;
+  box-shadow: 6px 6px 0 #112233;
+}
+
+[data-theme='pop'] .card-subtle {
+  border: 2.5px solid #112233;
+  border-radius: 12px;
+  box-shadow: 3px 3px 0 #112233;
+}
+
+[data-theme='pop'] h1,
+[data-theme='pop'] h2,
+[data-theme='pop'] h3 {
+  font-weight: 800;
+}
+
+[data-theme='pop'] .btn {
+  border: 3px solid #112233;
+  font-weight: 800;
+  border-radius: 12px;
+  box-shadow: 4px 4px 0 #112233;
+}
+
+[data-theme='pop'] .btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 #112233;
+}
+
+[data-theme='pop'] .btn:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 #112233;
+}
+
+[data-theme='pop'] .btn-terracotta {
+  background: #ffd21e;
+  color: #112233;
+  border-color: #112233;
+}
+
+[data-theme='pop'] .btn-terracotta:hover:not(:disabled) {
+  background: #ffe052;
+  color: #112233;
+}
+
+[data-theme='pop'] .btn-primary {
+  background: #11b5ae;
+  color: #112233;
+}
+
+[data-theme='pop'] .fauna-card-pt {
+  background: var(--pop-card-bg, #ffffff);
+  border: 3px solid #112233;
+  border-radius: 14px;
+  box-shadow: 4px 4px 0 #112233;
+}
+
+[data-theme='pop'] .fauna-card-pt:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 #112233;
+}
+
+[data-theme='pop'] .fauna-thumb {
+  border: 2.5px solid #112233;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+[data-theme='pop'] .input,
+[data-theme='pop'] .select,
+[data-theme='pop'] .textarea {
+  border: 3px solid #112233;
+  border-radius: 12px;
+  box-shadow: 3px 3px 0 #112233;
+}
+
+[data-theme='pop'] .praias-spotlight {
+  background: #11b5ae;
+  color: #112233;
+  border: 3px solid #112233;
+  box-shadow: 6px 6px 0 #112233;
+}
+
+[data-theme='pop'] .praias-spotlight h3,
+[data-theme='pop'] .praias-spotlight p {
+  color: #112233;
+}
+
+[data-theme='pop'] .praias-kicker {
+  color: #112233;
+  background: #ffd21e;
+  padding: 0.15rem 0.55rem;
+  border-radius: 6px;
+  border: 2px solid #112233;
+}
+
+[data-theme='pop'] .praias-cta-btn {
+  background: #ffd21e;
+  color: #112233;
+  border: 3px solid #112233;
+  box-shadow: 4px 4px 0 #112233;
+}
+
+/* Pop Surf animated SVG banner */
+.pop-surf-svg-wrap {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.pop-wave-anim {
+  animation: waveShift 4.5s ease-in-out infinite;
+}
+
+.pop-sun-spin {
+  transform-origin: 705px 62px;
+  animation: sunSpin 22s linear infinite;
+}
+
+.pop-gull-float {
+  animation: floatGentle 3.2s ease-in-out infinite;
+}
+
 
 
