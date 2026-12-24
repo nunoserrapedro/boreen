@@ -1861,8 +1861,8 @@ app.post('/api/challenges', optionalAuth, async (req, res) => {
       return res.status(400).json({ error: 'Jornada em falta para criar desafio.' });
     }
 
-    const { todayLisbonStr, byId } = await getLisbonPartition();
-    const journey = byId.get(String(journeyId));
+    const { todayLisbonStr, all } = await getLisbonPartition();
+    const journey = all.find((j) => j.id === String(journeyId));
     if (!journey || journey.dateStr > todayLisbonStr) {
       return res.status(404).json({ error: 'Jornada não disponível para desafio.' });
     }
