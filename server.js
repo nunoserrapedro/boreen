@@ -299,20 +299,32 @@ function randomCode(len = 5) {
 // Seed journeys into Firestore Enterprise (idempotent)
 let seededPromise = null;
 const SEED_VERSION = 9;
-const DYNAMIC_KM_THRESHOLD = 30; // Switch from curated km to live player-frequency km once a question has >= 30 recorded answers
+const DYNAMIC_PRIOR_WEIGHT = 20; // Curated prior equivalent to 20 virtual responses; blends smoothly with live player answers from response #1
+const CURATED_KM_PRIOR_SHARE = {
+  10: 0.28,
+  25: 0.16,
+  40: 0.085,
+  55: 0.042,
+  75: 0.018,
+  100: 0.004,
+};
 
 function computeDynamicKm(curatedKm, answerCount, qCounts = {}) {
   const totalQResponses = Object.values(qCounts).reduce((sum, n) => sum + (Number(n) || 0), 0);
-  if (totalQResponses < DYNAMIC_KM_THRESHOLD) {
-    return { km: curatedKm, isDynamic: false, totalQResponses };
+  if (totalQResponses <= 0) {
+    return { km: curatedKm, isDynamic: false, totalQResponses: 0 };
   }
-  const share = (Number(answerCount) || 0) / totalQResponses;
+  const priorShare = CURATED_KM_PRIOR_SHARE[curatedKm] ?? 0.042;
+  const blendedShare =
+    (priorShare * DYNAMIC_PRIOR_WEIGHT + (Number(answerCount) || 0)) /
+    (DYNAMIC_PRIOR_WEIGHT + totalQResponses);
+
   let km = 100;
-  if (share >= 0.22) km = 10;
-  else if (share >= 0.12) km = 25;
-  else if (share >= 0.06) km = 40;
-  else if (share >= 0.03) km = 55;
-  else if (share >= 0.01) km = 75;
+  if (blendedShare >= 0.22) km = 10;
+  else if (blendedShare >= 0.12) km = 25;
+  else if (blendedShare >= 0.06) km = 40;
+  else if (blendedShare >= 0.03) km = 55;
+  else if (blendedShare >= 0.01) km = 75;
   return { km, isDynamic: true, totalQResponses };
 }
 
