@@ -40,7 +40,7 @@ const adminApp = getApps().length
 const adminAuth = getAdminAuth(adminApp);
 const db = getAdminFirestore(adminApp, firebaseConfig.firestoreDatabaseId);
 
-const ADMIN_EMAILS = new Set(['nunoserrapedro@gmail.com']);
+const ADMIN_EMAILS = new Set(['nunoserrapedro@gmail.com', 'pedropalmafelix@gmail.com']);
 const TODAY_JOURNEY_ID = '008';
 const PERCENT_THRESHOLD = 30;
 
