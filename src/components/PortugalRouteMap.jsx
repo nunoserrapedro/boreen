@@ -126,6 +126,9 @@ export default function PortugalRouteMap({ routeId, km = 0 }) {
         {pts.map((p, idx) => {
           const reached = clampedKm >= p.km;
           const labelRight = p.sx < 115;
+          const prev = idx > 0 ? pts[idx - 1] : null;
+          const closeToPrev = prev && Math.abs(p.sy - prev.sy) < 16 && Math.abs(p.sx - prev.sx) < 95;
+          const yOffset = closeToPrev ? (p.sy >= prev.sy ? 9 : -6) : 3;
           return (
             <g key={p.name}>
               <circle
@@ -138,9 +141,9 @@ export default function PortugalRouteMap({ routeId, km = 0 }) {
               />
               <text
                 x={labelRight ? p.sx + 8 : p.sx - 8}
-                y={p.sy + (idx === 0 ? 3 : 3)}
+                y={p.sy + yOffset}
                 textAnchor={labelRight ? 'start' : 'end'}
-                fontSize="8.2"
+                fontSize="8"
                 fontWeight={reached ? '700' : '600'}
                 fill={reached ? '#0F2537' : '#4B6477'}
               >

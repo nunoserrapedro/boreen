@@ -643,27 +643,27 @@ export function ViralSharePanel({
               </div>
             )}
 
-            <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
-              <div className="row" style={{ flexWrap: 'wrap' }}>
-                <button
-                  id="native-share-postal-btn"
-                  type="button"
-                  className="btn btn-terracotta"
-                  onClick={handleSharePostalFile}
-                >
-                  <Share2 size={16} />
-                  Partilhar (Stories / WhatsApp)
-                </button>
-                <button
-                  id="download-postal-btn"
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={handleDownloadPostalOnly}
-                >
-                  <Download size={16} />
-                  Guardar PNG
-                </button>
-              </div>
+            <div className="row" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
+              <button
+                id="native-share-postal-btn"
+                type="button"
+                className="btn btn-terracotta"
+                style={{ flex: '1 1 160px' }}
+                onClick={handleSharePostalFile}
+              >
+                <Share2 size={16} />
+                Partilhar (Stories / WhatsApp)
+              </button>
+              <button
+                id="download-postal-btn"
+                type="button"
+                className="btn btn-secondary"
+                style={{ flex: '1 1 130px' }}
+                onClick={handleDownloadPostalOnly}
+              >
+                <Download size={16} />
+                Guardar PNG
+              </button>
             </div>
           </div>
         </div>

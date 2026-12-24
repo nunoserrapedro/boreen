@@ -659,19 +659,21 @@ export default function PlayView({
                 </form>
               </div>
 
-              <div className="row-between">
-                <span style={{ fontSize: '0.8rem', color: 'var(--ink-soft)' }}>
-                  Respostas erradas não penalizam — tenta até acertar!
+              <div className="row-between" style={{ gap: '0.4rem' }}>
+                <span style={{ fontSize: '0.79rem', color: 'var(--ink-soft)', lineHeight: 1.3 }}>
+                  {qIndex === 0
+                    ? '💡 Escreve 1 resposta válida — quanto menos óbvia, mais km! Errar não penaliza.'
+                    : 'Respostas erradas não penalizam — tenta até acertar!'}
                 </span>
-                {!timerEnabled && (
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    onClick={handleTimeout}
-                  >
-                    Passar pergunta
-                  </button>
-                )}
+                <button
+                  id="skip-question-btn"
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  style={{ flexShrink: 0, padding: '0.28rem 0.55rem', fontSize: '0.78rem' }}
+                  onClick={handleTimeout}
+                >
+                  Passar
+                </button>
               </div>
 
               {feedback && (

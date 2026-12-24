@@ -58,7 +58,7 @@ export default function DailyReminderCard({ appConfig = {}, compact = false }) {
 
       <div className="reminder-hour-row">
         <span style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', fontWeight: 700 }}>Hora preferida:</span>
-        <div className="subtabs" style={{ width: 'auto' }}>
+        <div className="subtabs reminder-hour-pills" style={{ width: 'auto' }}>
           {REMINDER_HOURS.map((opt) => (
             <button
               key={opt.hour}

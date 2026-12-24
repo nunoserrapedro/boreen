@@ -679,8 +679,8 @@ export default function LeaguesView({
               ['today', 'Hoje'],
               ['week', 'Semana'],
               ['month', 'Mês'],
-              ['all', 'Desde o início'],
-              ['streak', 'Série mais longa'],
+              ['all', 'Sempre'],
+              ['streak', 'Séries'],
             ].map(([key, label]) => (
               <button
                 key={key}

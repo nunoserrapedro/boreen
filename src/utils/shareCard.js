@@ -319,10 +319,10 @@ export async function generatePostalCard({
 
   // Optional streak / duel pill on right of score
   const badgeText = duelLabel || (streak > 0 ? `🔥 Série de ${streak} ${streak === 1 ? 'dia' : 'dias'}` : route.name);
-  ctx.font = '700 20px system-ui, -apple-system, sans-serif';
-  const badgeMaxW = 310;
-  const fittedBadge = truncateText(ctx, badgeText, badgeMaxW - 32);
-  const badgeW = Math.min(badgeMaxW, ctx.measureText(fittedBadge).width + 36);
+  ctx.font = '700 18px system-ui, -apple-system, sans-serif';
+  const badgeMaxW = 344;
+  const fittedBadge = truncateText(ctx, badgeText, badgeMaxW - 28);
+  const badgeW = Math.min(badgeMaxW, ctx.measureText(fittedBadge).width + 32);
   const badgeX = innerX + innerW - 32 - badgeW;
   const badgeY = heroY + 42;
   drawRoundedRect(ctx, badgeX, badgeY, badgeW, 44, 22);
