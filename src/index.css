@@ -3939,6 +3939,40 @@ body {
     min-height: 32px !important;
     flex: 0 1 auto !important;
   }
+
+  .summary-desktop-shortcuts {
+    display: none !important;
+  }
+
+  .hero-art.hero-art-compact {
+    height: 96px;
+  }
+
+  .site-footer .theme-switcher {
+    display: none;
+  }
+}
+
+.district-battle-slim-cta {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.56rem 0.82rem;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--ink);
+  font-size: 0.84rem;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.14s ease, transform 0.14s ease;
+}
+
+.district-battle-slim-cta:hover {
+  border-color: var(--azulejo);
+  transform: translateY(-1px);
 }
 
 

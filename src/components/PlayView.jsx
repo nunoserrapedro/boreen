@@ -842,20 +842,20 @@ export default function PlayView({
               {animatedTotalKm} km <span className="summary-km-sub">percorridos</span>
             </h1>
             {!isArchivePlay && midnightSec !== null && (
-              <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', marginTop: '0.15rem' }}>
-                <Clock size={13} style={{ verticalAlign: '-2px', marginRight: '0.28rem' }} />
+              <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', marginTop: '0.12rem' }}>
+                <Clock size={12} style={{ verticalAlign: '-2px', marginRight: '0.26rem' }} />
                 Próxima em <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{formatCountdown(midnightSec)}</strong>
               </div>
             )}
           </div>
-          <div className="row" style={{ flexWrap: 'wrap', gap: '0.45rem' }}>
+          <div className="row summary-desktop-shortcuts" style={{ flexWrap: 'wrap', gap: '0.4rem' }}>
             {onOpenRanking && (
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
                 onClick={onOpenRanking}
               >
-                <Trophy size={15} />
+                <Trophy size={14} />
                 Ranking
               </button>
             )}
@@ -867,7 +867,7 @@ export default function PlayView({
                   onClick={onOpenFamilyParty}
                   aria-describedby="family-summary-tooltip"
                 >
-                  <Users size={15} />
+                  <Users size={14} />
                   🎄 Família
                 </button>
                 <div id="family-summary-tooltip" className="family-tooltip-card below align-right" role="tooltip">
@@ -891,96 +891,6 @@ export default function PlayView({
           profile={profile}
           activeChallenge={matchingChallenge}
         />
-
-        <div className="summary-route-grid">
-          <div className="stack-md">
-            <RoadTrack routeId={journey.routeId} km={totalKm} visualTheme={visualTheme} />
-
-            {!user && !isArchivePlay && timerEnabled && (
-              <div className="banner banner-gold stack-sm" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-                {guestRankSaved ? (
-                  <div className="row-between" style={{ gap: '0.5rem' }}>
-                    <span>
-                      🏆 Estás no <strong>Ranking Geral</strong> como <strong>{guestRankSaved.nickname}</strong> ({guestRankSaved.todayKm} km)!
-                    </span>
-                    {onOpenRanking && (
-                      <button type="button" className="btn btn-primary btn-sm" onClick={onOpenRanking}>
-                        Ver Ranking
-                      </button>
-                    )}
-                  </div>
-                ) : (
-                  <form onSubmit={handleGuestRankSubmit} className="stack-sm">
-                    <div>
-                      <strong>🏆 Entra no Ranking Geral de Hoje (sem login!)</strong>
-                      <div style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
-                        Escreve a tua alcunha para apareceres na classificação de Portugal com os teus {totalKm} km.
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
-                      <input
-                        id="guest-ranking-nick-input"
-                        type="text"
-                        className="input"
-                        maxLength={24}
-                        placeholder="A tua alcunha (ex: Maria)"
-                        value={guestNick}
-                        onChange={(e) => setGuestNick(e.target.value)}
-                        style={{ flex: '1 1 160px', padding: '0.5rem 0.75rem' }}
-                      />
-                      <button
-                        id="guest-ranking-submit-btn"
-                        type="submit"
-                        className="btn btn-primary btn-sm"
-                        disabled={guestRankSaving}
-                      >
-                        {guestRankSaving ? 'A entrar…' : 'Entrar no Ranking'}
-                      </button>
-                    </div>
-                    {guestRankError && (
-                      <div style={{ fontSize: '0.8rem', color: 'var(--terracotta)', fontWeight: 600 }}>
-                        {guestRankError}
-                      </div>
-                    )}
-                  </form>
-                )}
-                <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap', paddingTop: '0.25rem', borderTop: '1px solid rgba(0,0,0,0.08)' }}>
-                  <span>Queres guardar a tua série entre telemóveis e entrar em ligas privadas?</span>
-                  <button
-                    id="save-run-signin-btn"
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={handleSaveWithSignIn}
-                    disabled={savingRun}
-                  >
-                    {savingRun ? 'A guardar…' : 'Entrar com Google'}
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {!user && (isArchivePlay || !timerEnabled) && (
-              <div className="banner banner-gold">
-                <div>
-                  <strong>Guarda o teu progresso e série diária!</strong>
-                  <div style={{ fontSize: '0.84rem' }}>
-                    Inicia sessão com Google para sincronizar os teus {totalKm} km entre dispositivos.
-                  </div>
-                </div>
-                <button
-                  id="save-run-signin-btn"
-                  className="btn btn-primary btn-sm"
-                  onClick={handleSaveWithSignIn}
-                  disabled={savingRun}
-                >
-                  {savingRun ? 'A guardar…' : 'Guardar com Google'}
-                </button>
-              </div>
-            )}
-          </div>
-
-          <PortugalRouteMap routeId={journey.routeId} km={totalKm} />
-        </div>
 
         <div className="recap-grid">
           {answers.map((a, idx) => {
@@ -1026,26 +936,104 @@ export default function PlayView({
           })}
         </div>
 
-        {!isArchivePlay && (
-          <DistrictBattleCard
-            compact
-            journey={journey}
-            answers={answers}
-            totalKm={totalKm}
-            user={user}
-            profile={profile}
-            onOpenFullBattle={
-              onOpenRanking
-                ? () => {
-                    try {
-                      sessionStorage.setItem('voltinha_leagues_subtab_v1', 'districts');
-                    } catch {}
-                    onOpenRanking();
-                  }
-                : null
-            }
-          />
+        {!user && !isArchivePlay && timerEnabled && (
+          <div className="banner banner-gold stack-sm" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+            {guestRankSaved ? (
+              <div className="row-between" style={{ gap: '0.5rem' }}>
+                <span>
+                  🏆 No <strong>Ranking Geral</strong> como <strong>{guestRankSaved.nickname}</strong> ({guestRankSaved.todayKm} km)!
+                </span>
+                {onOpenRanking && (
+                  <button type="button" className="btn btn-primary btn-sm" onClick={onOpenRanking}>
+                    Ver Ranking
+                  </button>
+                )}
+              </div>
+            ) : (
+              <form onSubmit={handleGuestRankSubmit} className="stack-sm">
+                <div>
+                  <strong>🏆 Entra no Ranking Geral (sem login)</strong>
+                </div>
+                <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+                  <input
+                    id="guest-ranking-nick-input"
+                    type="text"
+                    className="input"
+                    maxLength={24}
+                    placeholder="A tua alcunha (ex: Maria)"
+                    value={guestNick}
+                    onChange={(e) => setGuestNick(e.target.value)}
+                    style={{ flex: '1 1 150px', padding: '0.45rem 0.7rem' }}
+                  />
+                  <button
+                    id="guest-ranking-submit-btn"
+                    type="submit"
+                    className="btn btn-primary btn-sm"
+                    disabled={guestRankSaving}
+                  >
+                    {guestRankSaving ? 'A entrar…' : 'Entrar'}
+                  </button>
+                </div>
+                {guestRankError && (
+                  <div style={{ fontSize: '0.8rem', color: 'var(--terracotta)', fontWeight: 600 }}>
+                    {guestRankError}
+                  </div>
+                )}
+              </form>
+            )}
+            <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap', paddingTop: '0.25rem', borderTop: '1px solid rgba(0,0,0,0.08)' }}>
+              <span>Guardar série e entrar em ligas privadas?</span>
+              <button
+                id="save-run-signin-btn"
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={handleSaveWithSignIn}
+                disabled={savingRun}
+              >
+                {savingRun ? 'A guardar…' : 'Entrar com Google'}
+              </button>
+            </div>
+          </div>
         )}
+
+        {!user && (isArchivePlay || !timerEnabled) && (
+          <div className="banner banner-gold">
+            <div>
+              <strong>Guarda o teu progresso e série diária!</strong>
+            </div>
+            <button
+              id="save-run-signin-btn"
+              className="btn btn-primary btn-sm"
+              onClick={handleSaveWithSignIn}
+              disabled={savingRun}
+            >
+              {savingRun ? 'A guardar…' : 'Guardar com Google'}
+            </button>
+          </div>
+        )}
+
+        {!isArchivePlay && onOpenRanking && (
+          <button
+            type="button"
+            className="district-battle-slim-cta"
+            onClick={() => {
+              try {
+                sessionStorage.setItem('voltinha_leagues_subtab_v1', 'districts');
+              } catch {}
+              onOpenRanking();
+            }}
+          >
+            <span>🗺️ <strong>Batalha dos Distritos</strong> · Soma os teus {totalKm} km ao teu distrito</span>
+            <ArrowRight size={15} style={{ flexShrink: 0 }} />
+          </button>
+        )}
+
+        <div className="summary-route-grid">
+          <div className="stack-md">
+            <RoadTrack routeId={journey.routeId} km={totalKm} visualTheme={visualTheme} />
+          </div>
+          <PortugalRouteMap routeId={journey.routeId} km={totalKm} />
+        </div>
 
         <DailyReminderCard appConfig={appConfig} compact />
       </div>
