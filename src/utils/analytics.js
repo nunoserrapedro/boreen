@@ -56,7 +56,7 @@ export function initGA4(measurementId) {
 }
 
 export function trackPageView(tabName) {
-  if (typeof window !== 'undefined' && typeof window.gtag === 'function' && ga4LoadedId) {
+  if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
     window.gtag('event', 'page_view', {
       page_title: `Voltinha · ${tabName}`,
       page_location: window.location.href,
@@ -67,7 +67,7 @@ export function trackPageView(tabName) {
 }
 
 export function trackEvent(eventType, { mode = 'today', label = '' } = {}) {
-  if (typeof window !== 'undefined' && typeof window.gtag === 'function' && ga4LoadedId) {
+  if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
     window.gtag('event', eventType, {
       event_category: 'voltinha_game',
       event_label: label || mode,
