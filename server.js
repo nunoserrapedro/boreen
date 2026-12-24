@@ -2336,9 +2336,18 @@ app.post('/api/challenges', optionalAuth, async (req, res) => {
 
     await db.collection('challenges').doc(code).set(docData);
 
-    const animalEmojis = validatedAnswers
-      .map((a) => (a.matched ? getAnimalForKm(a.km).emoji : '⬛'))
-      .join('');
+    const getShareBlock = (a) => {
+      if (!a?.matched) return '⬛';
+      const km = Number(a.km) || 0;
+      if (km >= 100) return '🏆';
+      if (km >= 75) return '🟪';
+      if (km >= 55) return '🟦';
+      if (km >= 40) return '🟩';
+      if (km >= 25) return '🟧';
+      return '🟨';
+    };
+
+    const animalEmojis = validatedAnswers.map(getShareBlock).join('');
 
     return res.json({
       code,
@@ -2392,7 +2401,16 @@ app.get('/api/challenges/:code', optionalAuth, async (req, res) => {
     }
 
     const animalEmojis = (ch.answers || [])
-      .map((a) => (a.matched ? getAnimalForKm(a.km).emoji : '⬛'))
+      .map((a) => {
+        if (!a?.matched) return '⬛';
+        const km = Number(a.km) || 0;
+        if (km >= 100) return '🏆';
+        if (km >= 75) return '🟪';
+        if (km >= 55) return '🟦';
+        if (km >= 40) return '🟩';
+        if (km >= 25) return '🟧';
+        return '🟨';
+      })
       .join('');
 
     return res.json({
@@ -2739,12 +2757,14 @@ if (fs.existsSync(distDir)) {
               /<meta[^>]*property="og:description"[^>]*>/,
               `<meta property="og:description" content="${ogDesc}" />`
             );
+          res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
           return res.type('html').send(html);
         }
       } catch (err) {
         console.warn('OG challenge lookup failed:', err?.message);
       }
     }
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
     return res.sendFile(indexHtmlPath);
   });
 }

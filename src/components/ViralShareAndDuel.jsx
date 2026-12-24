@@ -464,6 +464,9 @@ export function ViralSharePanel({
             </button>
           ))}
         </div>
+        <div style={{ fontSize: '0.78rem', color: 'var(--ink-soft)', marginTop: '0.1rem' }}>
+          Pré-visualização: <strong>{emojis}</strong> · {totalKm} km
+        </div>
       </div>
 
       <div className="viral-action-bar">

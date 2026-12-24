@@ -810,9 +810,7 @@ export default function FamilyPartyView({
         <div className="stack-sm" style={{ textAlign: 'left' }}>
           {standings.map((p, idx) => {
             const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
-            const emojis = p.answers
-              .map((a) => (a.matched ? ANIMAL_BY_ID[a.animalId]?.emoji || '🐦' : '⬛'))
-              .join('');
+            const emojis = buildEmojiString(p.answers);
             return (
               <div
                 key={p.id}
