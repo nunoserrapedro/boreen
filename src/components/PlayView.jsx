@@ -892,27 +892,6 @@ export default function PlayView({
           activeChallenge={matchingChallenge}
         />
 
-        {!isArchivePlay && (
-          <DistrictBattleCard
-            compact
-            journey={journey}
-            answers={answers}
-            totalKm={totalKm}
-            user={user}
-            profile={profile}
-            onOpenFullBattle={
-              onOpenRanking
-                ? () => {
-                    try {
-                      sessionStorage.setItem('voltinha_leagues_subtab_v1', 'districts');
-                    } catch {}
-                    onOpenRanking();
-                  }
-                : null
-            }
-          />
-        )}
-
         <div className="summary-route-grid">
           <div className="stack-md">
             <RoadTrack routeId={journey.routeId} km={totalKm} visualTheme={visualTheme} />
@@ -1046,6 +1025,27 @@ export default function PlayView({
             );
           })}
         </div>
+
+        {!isArchivePlay && (
+          <DistrictBattleCard
+            compact
+            journey={journey}
+            answers={answers}
+            totalKm={totalKm}
+            user={user}
+            profile={profile}
+            onOpenFullBattle={
+              onOpenRanking
+                ? () => {
+                    try {
+                      sessionStorage.setItem('voltinha_leagues_subtab_v1', 'districts');
+                    } catch {}
+                    onOpenRanking();
+                  }
+                : null
+            }
+          />
+        )}
 
         <DailyReminderCard appConfig={appConfig} compact />
       </div>

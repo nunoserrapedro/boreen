@@ -3904,6 +3904,43 @@ body {
   }
 }
 
+/* Compact post-game share bar */
+.viral-share-compact {
+  padding-top: 0;
+}
+
+.viral-action-bar-compact {
+  gap: 0.38rem;
+}
+
+.viral-action-bar-compact .btn {
+  padding: 0.38rem 0.68rem;
+  font-size: 0.8rem;
+  min-height: 32px;
+  gap: 0.32rem;
+}
+
+.share-note-inline-btn.active {
+  border-color: var(--azulejo);
+  color: var(--azulejo-dark, var(--azulejo));
+  background: var(--azulejo-soft);
+}
+
+@media (max-width: 680px) {
+  .viral-action-bar-compact {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 0.34rem !important;
+  }
+
+  .viral-action-bar-compact .btn {
+    padding: 0.36rem 0.6rem !important;
+    font-size: 0.78rem !important;
+    min-height: 32px !important;
+    flex: 0 1 auto !important;
+  }
+}
+
 
 
 
