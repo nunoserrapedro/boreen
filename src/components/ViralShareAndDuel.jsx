@@ -15,10 +15,22 @@ import { apiFetch } from '../firebase.js';
 import { generatePostalCard, shareOrDownloadPostal } from '../utils/shareCard.js';
 import { trackEvent } from '../utils/analytics.js';
 
-function buildEmojiString(answers = []) {
-  return answers
-    .map((a) => (a?.matched ? ANIMAL_BY_ID[a.animalId]?.emoji || '🐦' : '⬛'))
-    .join('');
+export const VOLTINHA_SHARE_SLOGAN =
+  'Quanto mais rara a resposta, mais longe viajas por Portugal! 🧭';
+
+export function getShareKmIcon(answer) {
+  if (!answer?.matched) return '⬛';
+  const km = Number(answer.km) || 0;
+  if (km >= 100) return '🏆';
+  if (km >= 75) return '🚐';
+  if (km >= 55) return '🚗';
+  if (km >= 40) return '🛵';
+  if (km >= 25) return '🚲';
+  return '🚶';
+}
+
+export function buildEmojiString(answers = []) {
+  return answers.map((a) => getShareKmIcon(a)).join('');
 }
 
 export function getWhatsAppHref(text) {
@@ -298,12 +310,17 @@ export function ViralSharePanel({
 
   const numStr = String(journey?.number || 1).padStart(3, '0');
   const emojis = buildEmojiString(answers);
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://voltinha.pt';
+  const shareUrl =
+    typeof window !== 'undefined' && window.location.hostname.includes('voltinha.pt')
+      ? 'https://voltinha.pt'
+      : typeof window !== 'undefined'
+        ? window.location.origin
+        : 'https://voltinha.pt';
   const titleLine = journey?.isSpecial
     ? `🇵🇹 Voltinha · ${journey.badgeLabel || 'Especial'} · ${totalKm} km`
     : `🇵🇹 Voltinha #${numStr} · ${totalKm} km`;
   const trimmedNote = customNote.trim();
-  const baseShareText = `${titleLine}\n${journey?.theme || journey?.route?.name || ''}\n${emojis}\n${origin}`;
+  const baseShareText = `${titleLine}\n${VOLTINHA_SHARE_SLOGAN}\n${emojis}\n${shareUrl}`;
   const shareText = trimmedNote ? `${trimmedNote}\n\n${baseShareText}` : baseShareText;
 
   let duelLabel = '';
@@ -356,7 +373,7 @@ export function ViralSharePanel({
       blob: card.blob,
       fileName: card.fileName,
       shareText,
-      shareUrl: origin,
+      shareUrl,
     });
     if (result === 'shared') {
       setPostalNotice('Postal partilhado!');
@@ -393,7 +410,7 @@ export function ViralSharePanel({
           timerOff,
         }),
       });
-      const url = `${origin}/?desafio=${res.code}`;
+      const url = `${shareUrl}/?desafio=${res.code}`;
       setCreatedChallenge({ code: res.code, url, name: res.challenge.challengerName });
     } catch (err) {
       setChallengeError(err.message || 'Não foi possível criar o link de desafio.');

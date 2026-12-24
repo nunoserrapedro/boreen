@@ -483,12 +483,15 @@ export async function shareOrDownloadPostal({ blob, fileName, shareText, shareUr
     try {
       const file = new File([blob], fileName, { type: 'image/png' });
       if (navigator.canShare({ files: [file] })) {
-        await navigator.share({
+        const sharePayload = {
           files: [file],
-          title: 'Voltinha · Resultado de hoje',
+          title: 'Voltinha · Jogo diário por Portugal',
           text: shareText,
-          url: shareUrl,
-        });
+        };
+        if (shareUrl && !String(shareText || '').includes('http')) {
+          sharePayload.url = shareUrl;
+        }
+        await navigator.share(sharePayload);
         return 'shared';
       }
     } catch (err) {

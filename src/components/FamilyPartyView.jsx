@@ -17,7 +17,11 @@ import { ANIMAL_BY_ID, NO_MATCH_ANIMAL, getAnimalImage } from '../data/animals.j
 import { apiFetch } from '../firebase.js';
 import { playChime, playSoftReject } from '../utils/sound.js';
 import { CelebrationBurst } from './CelebrationBurst.jsx';
-import { getWhatsAppHref } from './ViralShareAndDuel.jsx';
+import {
+  VOLTINHA_SHARE_SLOGAN,
+  buildEmojiString,
+  getWhatsAppHref,
+} from './ViralShareAndDuel.jsx';
 import { trackEvent } from '../utils/analytics.js';
 
 const PLAYER_COLORS = [
@@ -781,13 +785,15 @@ export default function FamilyPartyView({
   const shareLines = standings
     .map((p, idx) => {
       const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
-      const emojis = p.answers
-        .map((a) => (a.matched ? ANIMAL_BY_ID[a.animalId]?.emoji || '🐦' : '⬛'))
-        .join('');
+      const emojis = buildEmojiString(p.answers);
       return `${medal} ${p.name}: ${p.totalKm} km ${emojis}`;
     })
     .join('\n');
-  const familyShareText = `🎄 Voltinha em Família · ${journey?.theme || 'Especial Natal'}\n${shareLines}\nJoga também em ${origin}`;
+  const shareUrl =
+    typeof window !== 'undefined' && window.location.hostname.includes('voltinha.pt')
+      ? 'https://voltinha.pt'
+      : origin;
+  const familyShareText = `🇵🇹 Voltinha em Família · ${journey?.theme || 'Especial Natal'}\n${VOLTINHA_SHARE_SLOGAN}\n${shareLines}\n${shareUrl}`;
 
   return (
     <div className="stack-lg">
