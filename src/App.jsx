@@ -37,6 +37,7 @@ import {
   saveVisualTheme,
 } from './utils/guestStorage.js';
 import { initGA4, sendTelemetryPing, trackPageView } from './utils/analytics.js';
+import { updateFaviconForTheme } from './utils/favicon.js';
 
 export default function App() {
   const [tab, setTab] = useState('today'); // 'today' | 'archive' | 'leagues' | 'live' | 'more' | 'privacy' | 'terms' | 'contact'
@@ -71,8 +72,10 @@ export default function App() {
   const [challengeNotice, setChallengeNotice] = useState('');
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', visualTheme || 'pixel');
-    saveVisualTheme(visualTheme || 'pixel');
+    const active = visualTheme || 'pixel';
+    document.documentElement.setAttribute('data-theme', active);
+    saveVisualTheme(active);
+    updateFaviconForTheme(active);
   }, [visualTheme]);
 
   // Initialize Google Analytics 4 whenever a Measurement ID is configured

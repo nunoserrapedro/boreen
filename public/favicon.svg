@@ -1,21 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <defs>
-    <linearGradient id="oceanTile" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0E8A94" />
-      <stop offset="100%" stop-color="#07555B" />
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="16" fill="url(#oceanTile)" />
-  <rect x="4.5" y="4.5" width="55" height="55" rx="12" fill="none" stroke="#EAA01C" stroke-width="2" opacity="0.85" />
-  <circle cx="50" cy="14" r="4.5" fill="#EAA01C" />
-  <path d="M10 49 Q21 43 32 49 T54 49" fill="none" stroke="#E65A37" stroke-width="3" stroke-linecap="round" />
-  <text
-    x="32"
-    y="40"
-    text-anchor="middle"
-    font-family="Georgia, 'Times New Roman', serif"
-    font-weight="700"
-    font-size="33"
-    fill="#FFFFFF"
-  >V</text>
+  <!-- Hard pixel shadow -->
+  <rect x="7" y="7" width="53" height="53" rx="8" fill="#093B3F" />
+  <!-- Costa Pixel gold tile -->
+  <rect x="3" y="3" width="53" height="53" rx="8" fill="#F4B942" stroke="#163A3E" stroke-width="4.5" />
+  <!-- Crisp pixel-art V -->
+  <path
+    d="M15 16 H23 V26 H26 V34 H29 V40 H30 V34 H33 V26 H36 V16 H44 V28 H41 V36 H38 V43 H34 V47 H25 V43 H21 V36 H18 V28 H15 Z"
+    fill="#163A3E"
+  />
 </svg>
