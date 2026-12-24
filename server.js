@@ -130,7 +130,23 @@ function randomCode(len = 5) {
 
 // Seed journeys into Firestore Enterprise (idempotent)
 let seededPromise = null;
-const SEED_VERSION = 5;
+const SEED_VERSION = 6;
+const DYNAMIC_KM_THRESHOLD = 30; // Switch from curated km to live player-frequency km once a question has >= 30 recorded answers
+
+function computeDynamicKm(curatedKm, answerCount, qCounts = {}) {
+  const totalQResponses = Object.values(qCounts).reduce((sum, n) => sum + (Number(n) || 0), 0);
+  if (totalQResponses < DYNAMIC_KM_THRESHOLD) {
+    return { km: curatedKm, isDynamic: false, totalQResponses };
+  }
+  const share = (Number(answerCount) || 0) / totalQResponses;
+  let km = 100;
+  if (share >= 0.22) km = 10;
+  else if (share >= 0.12) km = 25;
+  else if (share >= 0.06) km = 40;
+  else if (share >= 0.03) km = 55;
+  else if (share >= 0.01) km = 75;
+  return { km, isDynamic: true, totalQResponses };
+}
 
 function mergeSeedQuestions(existingQuestions = [], seedQuestions = []) {
   return seedQuestions.map((sq, idx) => {
@@ -548,9 +564,10 @@ app.post('/api/journeys/:id/check', async (req, res) => {
     const result = matchAnswer(question, answer);
 
     if (result.status === 'matched') {
-      const animal = getAnimalForKm(result.answer.km);
       const counts = journey.answerCounts?.[String(qIdx)] || {};
       const otherCount = counts[result.answer.name] || 0;
+      const dyn = computeDynamicKm(result.answer.km, otherCount, counts);
+      const animal = getAnimalForKm(dyn.km);
       const totalPlayers = journey.totalPlayers || 0;
       const percent =
         totalPlayers >= PERCENT_THRESHOLD
@@ -559,7 +576,8 @@ app.post('/api/journeys/:id/check', async (req, res) => {
       return res.json({
         status: 'matched',
         canonicalName: result.answer.name,
-        km: result.answer.km,
+        km: dyn.km,
+        isDynamicKm: dyn.isDynamic,
         animal,
         otherCount,
         totalPlayers,
@@ -638,23 +656,26 @@ app.get('/api/journeys/:id/reveal', optionalAuth, async (req, res) => {
       const sortedAnswers = [...(q.answers || [])]
         .map((a) => {
           const count = qCounts[a.name] || 0;
+          const dyn = computeDynamicKm(a.km, count, qCounts);
+          const effectiveKm = dyn.km;
           const percent =
             totalPlayers >= PERCENT_THRESHOLD
               ? Number(((count / totalPlayers) * 100).toFixed(1))
               : null;
           if (count > 0) {
             if (!mostPopular || count > mostPopular.count) {
-              mostPopular = { name: a.name, count, percent, km: a.km, questionIndex: qIdx, prompt: q.prompt };
+              mostPopular = { name: a.name, count, percent, km: effectiveKm, questionIndex: qIdx, prompt: q.prompt };
             }
-            if (!rarestSighting || a.km > rarestSighting.km || (a.km === rarestSighting.km && count < rarestSighting.count)) {
-              rarestSighting = { name: a.name, count, percent, km: a.km, questionIndex: qIdx, prompt: q.prompt };
+            if (!rarestSighting || effectiveKm > rarestSighting.km || (effectiveKm === rarestSighting.km && count < rarestSighting.count)) {
+              rarestSighting = { name: a.name, count, percent, km: effectiveKm, questionIndex: qIdx, prompt: q.prompt };
             }
           }
           return {
             name: a.name,
             aliases: a.aliases || [],
-            km: a.km,
-            animal: getAnimalForKm(a.km),
+            km: effectiveKm,
+            isDynamicKm: dyn.isDynamic,
+            animal: getAnimalForKm(effectiveKm),
             count,
             percent,
           };
@@ -692,6 +713,57 @@ app.get('/api/journeys/:id/reveal', optionalAuth, async (req, res) => {
   } catch (err) {
     console.error('GET /api/journeys/:id/reveal error:', err);
     return res.status(500).json({ error: 'Erro ao carregar respostas.' });
+  }
+});
+
+// Record anonymous guest answers into answerCounts (deduped per sessionId + journeyId) so all players feed dynamic rarity
+const RECORDED_GUEST_RUNS = new Set();
+app.post('/api/journeys/:id/record-guest', async (req, res) => {
+  try {
+    const rawSid = String(req.body?.sessionId || '').trim();
+    if (!/^[a-zA-Z0-9_-]{8,64}$/.test(rawSid)) {
+      return res.status(400).json({ error: 'Invalid sessionId' });
+    }
+    const dedupeKey = `${rawSid}:${req.params.id}`;
+    if (RECORDED_GUEST_RUNS.has(dedupeKey)) {
+      return res.json({ ok: true, alreadyRecorded: true });
+    }
+    const journeyRef = db.collection('journeys').doc(req.params.id);
+    const journeySnap = await journeyRef.get();
+    if (!journeySnap.exists) {
+      return res.status(404).json({ error: 'Jornada não encontrada.' });
+    }
+    const journey = { id: journeySnap.id, ...journeySnap.data() };
+    const rawAnswers = Array.isArray(req.body?.answers) ? req.body.answers.slice(0, 7) : [];
+    const updatedAnswerCounts = { ...(journey.answerCounts || {}) };
+
+    let matchedAny = false;
+    for (let i = 0; i < (journey.questions || []).length; i++) {
+      const q = journey.questions[i];
+      const submitted = rawAnswers[i];
+      const text = typeof submitted?.answerText === 'string' ? submitted.answerText : '';
+      const matched = text ? matchAnswer(q, text) : { status: 'no_match' };
+      if (matched.status === 'matched') {
+        matchedAny = true;
+        const qMap = { ...(updatedAnswerCounts[String(i)] || {}) };
+        qMap[matched.answer.name] = (qMap[matched.answer.name] || 0) + 1;
+        updatedAnswerCounts[String(i)] = qMap;
+      }
+    }
+
+    if (RECORDED_GUEST_RUNS.size > 10000) RECORDED_GUEST_RUNS.clear();
+    RECORDED_GUEST_RUNS.add(dedupeKey);
+
+    if (matchedAny) {
+      await journeyRef.update({
+        answerCounts: updatedAnswerCounts,
+        totalPlayers: (journey.totalPlayers || 0) + 1,
+      });
+    }
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error('POST /api/journeys/:id/record-guest error:', err);
+    return res.status(500).json({ error: 'Erro ao registar estatísticas.' });
   }
 });
 
@@ -734,7 +806,9 @@ app.post('/api/journeys/:id/complete', requireAuth, async (req, res) => {
       const matched = text ? matchAnswer(q, text) : { status: 'no_match' };
 
       if (matched.status === 'matched') {
-        const km = matched.answer.km;
+        const qMap = { ...(updatedAnswerCounts[String(i)] || {}) };
+        const existingCount = qMap[matched.answer.name] || 0;
+        const km = computeDynamicKm(matched.answer.km, existingCount, qMap).km;
         const animal = getAnimalForKm(km);
         totalKm += km;
         verifiedAnswers.push({
@@ -747,8 +821,7 @@ app.post('/api/journeys/:id/complete', requireAuth, async (req, res) => {
           animalId: animal.id,
           matched: true,
         });
-        const qMap = { ...(updatedAnswerCounts[String(i)] || {}) };
-        qMap[matched.answer.name] = (qMap[matched.answer.name] || 0) + 1;
+        qMap[matched.answer.name] = existingCount + 1;
         updatedAnswerCounts[String(i)] = qMap;
       } else {
         verifiedAnswers.push({

@@ -14,7 +14,7 @@ import { ANIMALS, ANIMAL_BY_ID, NO_MATCH_ANIMAL, getAnimalImage } from '../data/
 import { apiFetch } from '../firebase.js';
 import { playChime, playSoftReject } from '../utils/sound.js';
 import { saveGuestRun } from '../utils/guestStorage.js';
-import { trackEvent } from '../utils/analytics.js';
+import { getAnonSessionId, trackEvent } from '../utils/analytics.js';
 import RoadTrack from './RoadTrack.jsx';
 import PortugalRouteMap from './PortugalRouteMap.jsx';
 import AzulejoDivider from './AzulejoDivider.jsx';
@@ -312,14 +312,23 @@ export default function PlayView({
           ? 'natal'
           : journey?.id === 'praias-01'
             ? 'praias'
-            : isArchivePlay
-              ? 'archive'
-              : 'today';
+            : journey?.id === 'vinhos-01'
+              ? 'vinhos'
+              : isArchivePlay
+                ? 'archive'
+                : 'today';
       trackEvent('journey_completed', { mode, label: journey?.id });
       if (user && !savedToAccount) {
         await persistCompletedRun(answers, user);
       } else if (!user) {
         saveGuestRun(journey, answers, !timerEnabled);
+        apiFetch(`/api/journeys/${journey.id}/record-guest`, {
+          method: 'POST',
+          body: JSON.stringify({
+            sessionId: getAnonSessionId(),
+            answers,
+          }),
+        }).catch(() => {});
       }
     } else {
       setQIndex(nextIdx);

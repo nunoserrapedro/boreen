@@ -628,51 +628,614 @@ const EXPANSIONS = {
       { name: 'Lapa', km: 55 },
     ],
   },
+
+  // === AUDITORIA PROFUNDA GLOBAL (14 categorias abertas expandidas) ===
+  '001:5': {
+    // Instrumentos musicais tradicionais portugueses
+    add: [
+      { name: 'Braguinha', km: 75 },
+      { name: 'Machete', aliases: ['machete de braga'], km: 75 },
+      { name: 'Rajão', aliases: ['rajao'], km: 100 },
+      { name: 'Viola da Terra', aliases: ['viola dos acores'], km: 75 },
+      { name: 'Viola Campaniça', aliases: ['viola campanica'], km: 75 },
+      { name: 'Viola Beiroa', km: 100 },
+      { name: 'Viola Amarantina', km: 75 },
+      { name: 'Viola Toeira', km: 100 },
+      { name: 'Viola de Arame', km: 75 },
+      { name: 'Gaita Transmontana', aliases: ['gaita de foles transmontana'], km: 55 },
+      { name: 'Pandeireta', km: 40 },
+      { name: 'Ferrinhos', aliases: ['triangulo'], km: 40 },
+      { name: 'Castanholas', km: 55 },
+      { name: 'Reque-Reque', aliases: ['reque reque'], km: 75 },
+      { name: 'Zambumba', km: 75 },
+      { name: 'Caixa de Rufo', aliases: ['caixa'], km: 75 },
+      { name: 'Pífaro', aliases: ['pifaro'], km: 75 },
+      { name: 'Bandolim', km: 55 },
+      { name: 'Sanfona', km: 75 },
+      { name: 'Rabeca Chuleira', aliases: ['rabeca'], km: 100 },
+    ],
+  },
+  '002:2': {
+    // Fadistas portugueses
+    add: [
+      { name: 'Cuca Roseta', km: 25 },
+      { name: 'Gisela João', aliases: ['gisela joao'], km: 25 },
+      { name: 'Raquel Tavares', km: 40 },
+      { name: 'Ricardo Ribeiro', km: 40 },
+      { name: 'Hélder Moutinho', aliases: ['helder moutinho'], km: 55 },
+      { name: 'Aldina Duarte', km: 55 },
+      { name: 'Katia Guerreiro', aliases: ['catia guerreiro'], km: 40 },
+      { name: 'Fábia Rebordão', aliases: ['fabia rebordao'], km: 75 },
+      { name: 'Marco Rodrigues', km: 40 },
+      { name: 'Cristina Branco', km: 55 },
+      { name: 'Mísia', aliases: ['misia'], km: 55 },
+      { name: 'Joana Amendoeira', km: 75 },
+      { name: 'Sara Correia', km: 25 },
+      { name: 'Teresinha Landeiro', km: 75 },
+      { name: 'Buba Espinho', km: 55 },
+      { name: 'Maria da Fé', aliases: ['maria da fe'], km: 55 },
+      { name: 'Celeste Rodrigues', km: 55 },
+      { name: 'Argentina Santos', km: 75 },
+      { name: 'Ada de Castro', km: 75 },
+      { name: 'Beatriz da Conceição', aliases: ['beatriz da conceicao'], km: 75 },
+      { name: 'Lucília do Carmo', aliases: ['lucilia do carmo'], km: 75 },
+      { name: 'Fernando Maurício', aliases: ['fernando mauricio'], km: 55 },
+      { name: 'João Braga', aliases: ['joao braga'], km: 55 },
+      { name: 'Vicente da Câmara', aliases: ['vicente da camara'], km: 75 },
+      { name: 'Nuno da Câmara Pereira', aliases: ['nuno da camara pereira'], km: 55 },
+      { name: 'Tony de Matos', km: 55 },
+      { name: 'Maria Teresa de Noronha', km: 75 },
+      { name: 'Berta Cardoso', km: 100 },
+      { name: 'Maria Severa', aliases: ['severa', 'a severa'], km: 55 },
+      { name: 'Rodrigo', km: 75 },
+      { name: 'Tristão da Silva', aliases: ['tristao da silva'], km: 75 },
+      { name: 'Beatriz Felício', aliases: ['beatriz felicio'], km: 100 },
+    ],
+  },
+  '002:5': {
+    // Palavras começadas por "al-" de origem árabe
+    add: [
+      { name: 'Alcatifa', km: 25 },
+      { name: 'Alambique', km: 55 },
+      { name: 'Albufeira', km: 40 },
+      { name: 'Alcaide', km: 55 },
+      { name: 'Alçapão', aliases: ['alcapao'], km: 55 },
+      { name: 'Alcatrão', aliases: ['alcatrao'], km: 40 },
+      { name: 'Alcatruz', km: 100 },
+      { name: 'Alcova', km: 75 },
+      { name: 'Alcunha', km: 40 },
+      { name: 'Alfarroba', km: 40 },
+      { name: 'Alfazema', km: 40 },
+      { name: 'Algemas', aliases: ['algema'], km: 40 },
+      { name: 'Algibeira', km: 55 },
+      { name: 'Algoritmo', km: 40 },
+      { name: 'Alguidar', km: 55 },
+      { name: 'Aljava', km: 100 },
+      { name: 'Almanaque', km: 55 },
+      { name: 'Almirante', km: 40 },
+      { name: 'Almôndega', aliases: ['almondega'], km: 25 },
+      { name: 'Almocreve', km: 100 },
+      { name: 'Almotacé', aliases: ['almotace'], km: 100 },
+      { name: 'Alperce', km: 40 },
+      { name: 'Alquimia', km: 40 },
+      { name: 'Alvará', aliases: ['alvara'], km: 55 },
+      { name: 'Alvoroço', aliases: ['alvoroco'], km: 75 },
+      { name: 'Alcaparra', km: 75 },
+      { name: 'Alcachofra', km: 40 },
+      { name: 'Alvíssaras', aliases: ['alvissaras'], km: 100 },
+      { name: 'Alforge', km: 75 },
+      { name: 'Algarismo', km: 40 },
+      { name: 'Algarve', km: 25 },
+      { name: 'Alcateia', km: 55 },
+      { name: 'Albarda', km: 100 },
+      { name: 'Alcorão', aliases: ['alcorao'], km: 40 },
+    ],
+  },
+  '003:5': {
+    // Queijos tradicionais portugueses
+    add: [
+      { name: 'Queijo Flamengo', aliases: ['flamengo'], km: 10 },
+      { name: 'Queijo Limiano', aliases: ['limiano'], km: 25 },
+      { name: 'Queijo da Ilha', km: 25 },
+      { name: 'Queijo Castelões', aliases: ['casteloes'], km: 40 },
+      { name: 'Queijo Paiva', aliases: ['paiva'], km: 55 },
+      { name: 'Queijo Saloio', aliases: ['saloio'], km: 40 },
+      { name: 'Queijo Palhais', aliases: ['palhais'], km: 55 },
+      { name: 'Queijo de Tolosa', aliases: ['tolosa', 'mestico de tolosa'], km: 75 },
+      { name: 'Queijo de Cabra Curado', aliases: ['queijo de cabra'], km: 25 },
+      { name: 'Queijo de Ovelha Curado', aliases: ['queijo de ovelha'], km: 25 },
+      { name: 'Queijo Fresco', km: 25 },
+      { name: 'Queijo do Corvo', km: 100 },
+      { name: 'Queijo da Graciosa', km: 75 },
+      { name: 'Queijo de Tomar', km: 75 },
+      { name: 'Queijo da Beira Baixa', km: 40 },
+      { name: 'Queijo Picante da Beira Baixa', km: 75 },
+    ],
+  },
+  '004:2': {
+    // Humoristas portugueses
+    add: [
+      { name: 'Guilherme Duarte', km: 25 },
+      { name: 'Diogo Batáguas', aliases: ['diogo bataguas', 'bataguas'], km: 25 },
+      { name: 'Luana do Bem', km: 40 },
+      { name: 'Beatriz Gosta', km: 40 },
+      { name: 'Inês Aires Pereira', aliases: ['ines aires pereira'], km: 40 },
+      { name: 'Ana Arrebentinha', km: 40 },
+      { name: 'Pedro Teixeira da Mota', aliases: ['teixeira da mota'], km: 25 },
+      { name: 'Carlos Coutinho Vilhena', aliases: ['coutinho vilhena'], km: 40 },
+      { name: 'Manuel Cardoso', km: 40 },
+      { name: 'Hugo Sousa', km: 40 },
+      { name: 'Rui Sinel de Cordes', aliases: ['sinel de cordes'], km: 40 },
+      { name: 'Joana Marques', km: 25 },
+      { name: 'Dário Guerreiro', aliases: ['dario guerreiro', 'moce dum cabreste'], km: 55 },
+      { name: 'Mariana Cabral', aliases: ['bumba na fofinha'], km: 40 },
+      { name: 'Jel', km: 55 },
+      { name: 'Diogo Faro', km: 55 },
+      { name: 'João Seabra', aliases: ['joao seabra'], km: 55 },
+      { name: 'Francisco Menezes', km: 55 },
+      { name: 'Aldo Lima', km: 55 },
+      { name: 'Jorge Serafim', aliases: ['serafim'], km: 55 },
+      { name: 'Rui Cruz', km: 75 },
+      { name: 'Tiago Dores', km: 55 },
+      { name: 'José Diogo Quintela', aliases: ['jose diogo quintela', 'quintela'], km: 40 },
+      { name: 'Miguel Góis', aliases: ['miguel gois'], km: 40 },
+      { name: 'João Moreira', aliases: ['joao moreira'], km: 75 },
+      { name: 'Pedro Santo', km: 75 },
+      { name: 'Pierre Zago', km: 75 },
+      { name: 'Tiago Almeida', km: 75 },
+    ],
+  },
+  '005:2': {
+    // Atores e atrizes portugueses
+    add: [
+      { name: 'Alba Baptista', km: 25 },
+      { name: 'José Condessa', aliases: ['jose condessa'], km: 25 },
+      { name: 'Bárbara Branco', aliases: ['barbara branco'], km: 40 },
+      { name: 'Kelly Bailey', km: 40 },
+      { name: 'Sara Matos', km: 25 },
+      { name: 'Cláudia Vieira', aliases: ['claudia vieira'], km: 25 },
+      { name: 'Lourenço Ortigão', aliases: ['lourenco ortigao'], km: 25 },
+      { name: 'Pedro Teixeira', km: 25 },
+      { name: 'Mariana Monteiro', km: 40 },
+      { name: 'Sofia Alves', km: 40 },
+      { name: 'Fernanda Serrano', km: 40 },
+      { name: 'Joana Santos', km: 55 },
+      { name: 'Joana Ribeiro', km: 40 },
+      { name: 'Victoria Guerra', km: 40 },
+      { name: 'Catarina Wallenstein', km: 55 },
+      { name: 'Pêpê Rapazote', aliases: ['pepe rapazote'], km: 40 },
+      { name: 'Miguel Guilherme', km: 40 },
+      { name: 'Adriano Luz', km: 55 },
+      { name: 'Virgílio Castelo', aliases: ['virgilio castelo'], km: 55 },
+      { name: 'José Wallenstein', aliases: ['jose wallenstein'], km: 55 },
+      { name: "Marco d'Almeida", aliases: ['marco dalmeida', 'marco d almeida'], km: 40 },
+      { name: 'Luís Esparteiro', aliases: ['luis esparteiro'], km: 40 },
+      { name: 'Vítor Norte', aliases: ['vitor norte'], km: 40 },
+      { name: 'António Capelo', aliases: ['antonio capelo'], km: 55 },
+      { name: 'Marina Mota', km: 40 },
+      { name: 'Lídia Franco', aliases: ['lidia franco'], km: 55 },
+      { name: 'Custódia Gallego', aliases: ['custodia gallego'], km: 55 },
+      { name: 'São José Correia', aliases: ['sao jose correia'], km: 40 },
+      { name: 'São José Lapa', aliases: ['sao jose lapa'], km: 55 },
+      { name: 'Inês Castel-Branco', aliases: ['ines castel branco'], km: 40 },
+      { name: 'Beatriz Batarda', km: 55 },
+      { name: 'Isabel Ruth', km: 75 },
+      { name: 'Leonor Silveira', km: 75 },
+      { name: 'Laura Alves', km: 75 },
+      { name: 'João Villaret', aliases: ['joao villaret'], km: 55 },
+      { name: 'Carmen Dolores', km: 75 },
+      { name: 'Pedro Lima', km: 40 },
+      { name: 'Rogério Samora', aliases: ['rogerio samora'], km: 40 },
+      { name: 'Maria João Abreu', aliases: ['maria joao abreu'], km: 25 },
+      { name: 'Filipe Duarte', km: 40 },
+      { name: 'Tiago Teotónio Pereira', aliases: ['tiago teotonio pereira'], km: 55 },
+    ],
+  },
+  '005:3': {
+    // Monumentos nacionais icónicos de Portugal
+    add: [
+      { name: 'Padrão dos Descobrimentos', aliases: ['padrao dos descobrimentos'], km: 25 },
+      { name: 'Cristo Rei', aliases: ['santuario de cristo rei'], km: 25 },
+      { name: 'Quinta da Regaleira', aliases: ['regaleira'], km: 25 },
+      { name: 'Castelo dos Mouros', km: 40 },
+      { name: 'Palácio Nacional de Mafra', aliases: ['convento de mafra', 'palacio de mafra'], km: 25 },
+      { name: 'Capela dos Ossos', km: 40 },
+      { name: 'Ponte Dom Luís I', aliases: ['ponte d luis', 'ponte luis i'], km: 25 },
+      { name: 'Sé de Lisboa', aliases: ['se patriarcal'], km: 40 },
+      { name: 'Sé do Porto', km: 40 },
+      { name: 'Sé de Braga', km: 55 },
+      { name: 'Sé Velha de Coimbra', aliases: ['se velha'], km: 55 },
+      { name: 'Sé de Évora', aliases: ['se de evora'], km: 55 },
+      { name: 'Santuário de Santa Luzia', aliases: ['santa luzia'], km: 55 },
+      { name: 'Paço dos Duques de Bragança', aliases: ['paco dos duques'], km: 55 },
+      { name: 'Biblioteca Joanina', km: 40 },
+      { name: 'Arco da Rua Augusta', km: 40 },
+      { name: 'Panteão Nacional', aliases: ['panteao nacional', 'igreja de santa engracia'], km: 40 },
+      { name: 'Palácio de Queluz', aliases: ['palacio de queluz'], km: 40 },
+      { name: 'Palácio da Ajuda', aliases: ['palacio da ajuda'], km: 55 },
+      { name: 'Palácio de Belém', aliases: ['palacio de belem'], km: 40 },
+      { name: 'Palácio da Bolsa', aliases: ['palacio da bolsa'], km: 40 },
+      { name: 'Estação de São Bento', aliases: ['estacao de sao bento'], km: 40 },
+      { name: 'Elevador de Santa Justa', aliases: ['santa justa'], km: 25 },
+      { name: 'Convento do Carmo', aliases: ['ruinas do carmo'], km: 40 },
+      { name: 'Basílica da Estrela', aliases: ['basilica da estrela'], km: 55 },
+      { name: 'Cromeleque dos Almendres', aliases: ['almendres'], km: 75 },
+      { name: 'Ruínas de Conímbriga', aliases: ['conimbriga'], km: 55 },
+      { name: 'Citânia de Briteiros', aliases: ['citania de briteiros'], km: 75 },
+      { name: 'Forte de São Julião da Barra', aliases: ['sao juliao da barra'], km: 75 },
+      { name: 'Forte de São Miguel Arcanjo', aliases: ['farol da nazare'], km: 55 },
+    ],
+  },
+  '006:0': {
+    // Marcas portuguesas históricas
+    add: [
+      { name: 'Ach. Brito', aliases: ['ach brito'], km: 55 },
+      { name: 'Benamôr', aliases: ['benamor'], km: 55 },
+      { name: 'Pasta Medicinal Couto', aliases: ['couto', 'pasta couto'], km: 40 },
+      { name: 'Bial', km: 40 },
+      { name: 'Sical', km: 25 },
+      { name: 'Nicola', aliases: ['cafe nicola'], km: 40 },
+      { name: 'Vitalis', km: 25 },
+      { name: 'Mimosa', km: 25 },
+      { name: 'Agros', km: 40 },
+      { name: 'Terra Nostra', km: 40 },
+      { name: 'Milaneza', km: 25 },
+      { name: 'Nacional', km: 40 },
+      { name: 'Gallo', aliases: ['azeite gallo'], km: 25 },
+      { name: 'Oliveira da Serra', km: 25 },
+      { name: 'Esporão', aliases: ['herdade do esporao', 'esporao'], km: 40 },
+      { name: 'Mateus Rosé', aliases: ['mateus rose'], km: 25 },
+      { name: 'Nobre', km: 40 },
+      { name: 'Izidoro', km: 40 },
+      { name: 'Ramirez', km: 55 },
+      { name: 'Bom Petisco', km: 40 },
+      { name: 'Atum Tenório', aliases: ['tenorio'], km: 55 },
+      { name: 'Santa Catarina', km: 55 },
+      { name: 'Arcádia', aliases: ['arcadia'], km: 55 },
+      { name: 'Regina', aliases: ['chocolates regina'], km: 40 },
+      { name: 'Jubileu', km: 55 },
+      { name: 'Imperial', km: 55 },
+      { name: 'Famel', km: 55 },
+      { name: 'Casal', km: 75 },
+      { name: 'UMM', km: 55 },
+      { name: 'TAP', aliases: ['tap air portugal'], km: 10 },
+      { name: 'CTT', aliases: ['correios de portugal'], km: 25 },
+      { name: 'Galp', km: 25 },
+      { name: 'EDP', km: 25 },
+      { name: 'Salsa', aliases: ['salsa jeans'], km: 40 },
+      { name: 'Parfois', km: 40 },
+      { name: 'Sacoor', aliases: ['sacoor brothers'], km: 55 },
+      { name: 'Corticeira Amorim', aliases: ['amorim'], km: 40 },
+      { name: 'Cutipol', km: 75 },
+      { name: 'Silampos', km: 75 },
+      { name: 'Vieira de Castro', km: 55 },
+      { name: 'Paupério', aliases: ['pauperio'], km: 75 },
+    ],
+  },
+  '006:2': {
+    // Filmes portugueses
+    add: [
+      { name: 'O Costa do Castelo', km: 40 },
+      { name: 'A Menina da Rádio', aliases: ['a menina da radio'], km: 40 },
+      { name: 'Ala-Arriba!', aliases: ['ala arriba'], km: 75 },
+      { name: 'Belarmino', km: 75 },
+      { name: 'Mudar de Vida', km: 75 },
+      { name: 'Amor de Perdição', aliases: ['amor de perdicao'], km: 55 },
+      { name: 'Vale Abraão', aliases: ['vale abraao'], km: 55 },
+      { name: 'A Comédia de Deus', aliases: ['a comedia de deus'], km: 75 },
+      { name: 'Recordações da Casa Amarela', aliases: ['recordacoes da casa amarela'], km: 75 },
+      { name: 'Viagem ao Princípio do Mundo', aliases: ['viagem ao principio do mundo'], km: 75 },
+      { name: 'Tentação', aliases: ['tentacao'], km: 55 },
+      { name: 'A Selva', km: 55 },
+      { name: 'Call Girl', km: 55 },
+      { name: 'A Bela e o Paparazzo', km: 55 },
+      { name: '7 Pecados Rurais', aliases: ['sete pecados rurais'], km: 40 },
+      { name: 'São Jorge', aliases: ['sao jorge'], km: 55 },
+      { name: 'A Herdade', km: 55 },
+      { name: 'As Mil e Uma Noites', km: 75 },
+      { name: 'Cavalo Dinheiro', km: 75 },
+      { name: 'Vitalina Varela', km: 75 },
+      { name: 'Juventude em Marcha', km: 75 },
+      { name: 'No Quarto da Vanda', km: 75 },
+      { name: 'Ossos', km: 75 },
+      { name: 'Alice', km: 55 },
+      { name: 'Mistérios de Lisboa', aliases: ['misterios de lisboa'], km: 75 },
+      { name: 'Cartas da Guerra', km: 75 },
+      { name: 'A Metamorfose dos Pássaros', aliases: ['a metamorfose dos passaros'], km: 75 },
+      { name: 'Mal Viver', km: 75 },
+      { name: 'Grand Tour', km: 75 },
+      { name: 'Podia Ter Esperado por Agosto', km: 55 },
+      { name: 'Pôr do Sol: O Mistério do Colar de São Cajó', aliases: ['por do sol', 'o misterio do colar de sao cajo'], km: 40 },
+      { name: 'Curral de Moinas', aliases: ['curral de moinas os banqueiros do povo'], km: 40 },
+      { name: 'Amália', aliases: ['amalia o filme'], km: 40 },
+      { name: 'Os Maias', km: 55 },
+    ],
+  },
+  '006:4': {
+    // Treinadores portugueses de futebol
+    add: [
+      { name: 'Vítor Bruno', aliases: ['vitor bruno'], km: 40 },
+      { name: 'Rui Borges', km: 40 },
+      { name: 'João Pereira', aliases: ['joao pereira'], km: 55 },
+      { name: 'Tiago Margarido', km: 75 },
+      { name: 'César Peixoto', aliases: ['cesar peixoto'], km: 55 },
+      { name: 'Armando Evangelista', km: 75 },
+      { name: 'Vasco Matos', km: 75 },
+      { name: 'Daniel Sousa', km: 75 },
+      { name: 'Petit', km: 40 },
+      { name: 'Costinha', km: 55 },
+      { name: 'Ricardo Sá Pinto', aliases: ['sa pinto'], km: 40 },
+      { name: 'José Peseiro', aliases: ['jose peseiro', 'peseiro'], km: 40 },
+      { name: 'Domingos Paciência', aliases: ['domingos paciencia'], km: 55 },
+      { name: 'Jesualdo Ferreira', km: 40 },
+      { name: 'Jaime Pacheco', km: 55 },
+      { name: 'Manuel José', aliases: ['manuel jose'], km: 55 },
+      { name: 'António Oliveira', aliases: ['antonio oliveira'], km: 55 },
+      { name: 'Toni', km: 40 },
+      { name: 'Humberto Coelho', km: 55 },
+      { name: 'José Maria Pedroto', aliases: ['pedroto'], km: 55 },
+      { name: 'Mário Wilson', aliases: ['mario wilson'], km: 75 },
+      { name: 'Octávio Machado', aliases: ['octavio machado'], km: 55 },
+      { name: 'Augusto Inácio', aliases: ['augusto inacio'], km: 55 },
+      { name: 'Nelo Vingada', km: 75 },
+      { name: 'Jorge Costa', km: 55 },
+      { name: 'Lito Vidigal', km: 55 },
+      { name: 'Pepa', km: 55 },
+      { name: 'Ivo Vieira', km: 75 },
+      { name: 'Álvaro Pacheco', aliases: ['alvaro pacheco'], km: 55 },
+      { name: 'Rui Jorge', km: 55 },
+      { name: 'Luís Castro', aliases: ['luis castro'], km: 40 },
+    ],
+    nearMisses: [
+      { text: 'Roberto Martínez', reason: 'Espanhol! Pensa num treinador português.' },
+      { text: 'Roger Schmidt', reason: 'Alemão! Tenta um treinador português.' },
+    ],
+  },
+  '009:2': {
+    // Cantores portugueses a solo (fora do fado)
+    add: [
+      { name: 'Ivandro', km: 25 },
+      { name: 'Syro', km: 40 },
+      { name: 'Slow J', km: 25 },
+      { name: 'ProfJam', km: 40 },
+      { name: 'Dillaz', km: 25 },
+      { name: 'Plutonio', km: 40 },
+      { name: 'Richie Campbell', km: 25 },
+      { name: 'Piruka', km: 40 },
+      { name: 'Capicua', km: 40 },
+      { name: 'Nenny', km: 40 },
+      { name: 'Iolanda', km: 25 },
+      { name: 'Mimicat', km: 40 },
+      { name: 'Nena', km: 40 },
+      { name: 'Aurea', km: 25 },
+      { name: 'Rita Guerra', km: 40 },
+      { name: 'Sara Tavares', km: 40 },
+      { name: 'Dulce Pontes', km: 40 },
+      { name: 'Simone de Oliveira', km: 40 },
+      { name: "Lena d'Água", aliases: ['lena dagua', 'lena d agua'], km: 55 },
+      { name: 'Miguel Araújo', aliases: ['miguel araujo'], km: 25 },
+      { name: 'Tiago Bettencourt', km: 40 },
+      { name: 'Paulo Gonzo', km: 40 },
+      { name: 'João Pedro Pais', aliases: ['joao pedro pais'], km: 40 },
+      { name: 'Luís Represas', aliases: ['luis represas'], km: 40 },
+      { name: 'Quim Barreiros', km: 10 },
+      { name: 'Toy', km: 25 },
+      { name: 'Emanuel', km: 25 },
+      { name: 'Marco Paulo', km: 10 },
+      { name: 'Ágata', aliases: ['agata'], km: 25 },
+      { name: 'Mónica Sintra', aliases: ['monica sintra'], km: 40 },
+      { name: 'Ana Malhoa', km: 40 },
+      { name: 'Samuel Úria', aliases: ['samuel uria'], km: 55 },
+      { name: 'B Fachada', km: 75 },
+      { name: 'Márcia', aliases: ['marcia'], km: 55 },
+      { name: 'Luísa Sobral', aliases: ['luisa sobral'], km: 40 },
+      { name: "Dino D'Santiago", aliases: ['dino dsantiago', 'dino d santiago'], km: 40 },
+      { name: 'Carlão', aliases: ['carlao'], km: 40 },
+      { name: 'Nininho Vaz Maia', km: 25 },
+    ],
+  },
+  '010:4': {
+    // Futebolistas com grande história na Seleção Portuguesa
+    add: [
+      { name: 'Diogo Costa', km: 25 },
+      { name: 'Rúben Dias', aliases: ['ruben dias'], km: 10 },
+      { name: 'João Cancelo', aliases: ['joao cancelo'], km: 25 },
+      { name: 'Nuno Mendes', km: 25 },
+      { name: 'Vitinha', km: 25 },
+      { name: 'Rafael Leão', aliases: ['rafael leao'], km: 25 },
+      { name: 'Diogo Jota', km: 25 },
+      { name: 'João Félix', aliases: ['joao felix'], km: 25 },
+      { name: 'Gonçalo Ramos', aliases: ['goncalo ramos'], km: 40 },
+      { name: 'João Neves', aliases: ['joao neves'], km: 40 },
+      { name: 'Pedro Neto', km: 40 },
+      { name: 'Francisco Conceição', aliases: ['francisco conceicao'], km: 40 },
+      { name: 'Danilo Pereira', aliases: ['danilo'], km: 40 },
+      { name: 'William Carvalho', km: 40 },
+      { name: 'Renato Sanches', km: 25 },
+      { name: 'Éder', aliases: ['eder'], km: 10 },
+      { name: 'Raphael Guerreiro', km: 40 },
+      { name: 'Cédric Soares', aliases: ['cedric'], km: 55 },
+      { name: 'José Fonte', aliases: ['jose fonte'], km: 40 },
+      { name: 'Bruno Alves', km: 40 },
+      { name: 'Fábio Coentrão', aliases: ['fabio coentrao', 'coentrao'], km: 40 },
+      { name: 'Raul Meireles', km: 40 },
+      { name: 'Miguel Veloso', km: 55 },
+      { name: 'Tiago Mendes', aliases: ['tiago'], km: 55 },
+      { name: 'Hélder Postiga', aliases: ['helder postiga', 'postiga'], km: 40 },
+      { name: 'Hugo Almeida', km: 55 },
+      { name: 'Mário Coluna', aliases: ['mario coluna', 'coluna'], km: 55 },
+      { name: 'José Águas', aliases: ['jose aguas'], km: 55 },
+      { name: 'António Simões', aliases: ['antonio simoes'], km: 75 },
+      { name: 'José Torres', aliases: ['jose torres'], km: 75 },
+      { name: 'Manuel Bento', km: 55 },
+      { name: 'Fernando Gomes', km: 55 },
+      { name: 'Rui Jordão', aliases: ['rui jordao'], km: 75 },
+      { name: 'Carlos Manuel', km: 75 },
+      { name: 'Sérgio Conceição', aliases: ['sergio conceicao'], km: 40 },
+      { name: 'Ricardo Sá Pinto', aliases: ['sa pinto'], km: 40 },
+      { name: 'Jorge Costa', km: 55 },
+      { name: 'Abel Xavier', km: 55 },
+      { name: 'Paulo Ferreira', km: 55 },
+    ],
+  },
+  '013:5': {
+    // Livros ou obras famosas da literatura portuguesa
+    add: [
+      { name: 'A Cidade e as Serras', km: 40 },
+      { name: 'A Relíquia', aliases: ['a reliquia'], km: 55 },
+      { name: 'O Ano da Morte de Ricardo Reis', km: 40 },
+      { name: 'O Evangelho Segundo Jesus Cristo', km: 40 },
+      { name: 'A Jangada de Pedra', km: 55 },
+      { name: 'A Queda dum Anjo', km: 75 },
+      { name: 'As Pupilas do Senhor Reitor', km: 55 },
+      { name: 'Uma Família Inglesa', aliases: ['uma familia inglesa'], km: 75 },
+      { name: 'Farsa de Inês Pereira', aliases: ['ines pereira'], km: 40 },
+      { name: 'Sermão de Santo António aos Peixes', aliases: ['sermao de santo antonio aos peixes'], km: 40 },
+      { name: 'A Sibila', km: 55 },
+      { name: 'Aparição', aliases: ['aparicao'], km: 55 },
+      { name: 'Manhã Submersa', aliases: ['manha submersa'], km: 75 },
+      { name: 'Bichos', km: 55 },
+      { name: 'Contos da Montanha', km: 75 },
+      { name: 'A Fada Oriana', km: 25 },
+      { name: 'A Menina do Mar', km: 25 },
+      { name: 'O Cavaleiro da Dinamarca', km: 25 },
+      { name: 'O Rapaz de Bronze', km: 55 },
+      { name: 'Mau Tempo no Canal', km: 55 },
+      { name: 'Esteiros', km: 55 },
+      { name: 'Gaibéus', aliases: ['gaibeus'], km: 75 },
+      { name: 'Uma Abelha na Chuva', km: 75 },
+      { name: 'O Delfim', km: 75 },
+      { name: 'Balada da Praia dos Cães', aliases: ['balada da praia dos caes'], km: 75 },
+      { name: 'Os Cus de Judas', km: 55 },
+      { name: 'A Costa dos Murmúrios', aliases: ['a costa dos murmurios'], km: 55 },
+      { name: 'A Máquina de Fazer Espanhóis', aliases: ['a maquina de fazer espanhois'], km: 55 },
+      { name: 'O Filho de Mil Homens', km: 55 },
+      { name: 'Nenhum Olhar', km: 75 },
+      { name: 'Galveias', km: 75 },
+      { name: 'Jerusalém', aliases: ['jerusalem'], km: 75 },
+      { name: 'Equador', km: 25 },
+      { name: 'A Fórmula de Deus', aliases: ['a formula de deus'], km: 40 },
+      { name: 'O Codex 632', aliases: ['codex 632'], km: 40 },
+      { name: 'Sinais de Fogo', km: 75 },
+      { name: 'A Confissão de Lúcio', aliases: ['a confissao de lucio'], km: 75 },
+      { name: 'Húmus', aliases: ['humus'], km: 100 },
+      { name: 'Os Pescadores', km: 75 },
+      { name: 'A Selva', km: 55 },
+      { name: 'Eurico, o Presbítero', aliases: ['eurico o presbitero'], km: 75 },
+    ],
+  },
+  '015:2': {
+    // Hip-hop, rap ou música urbana em Portugal
+    add: [
+      { name: 'Allen Halloween', aliases: ['halloween'], km: 40 },
+      { name: 'Papillon', km: 40 },
+      { name: 'Mishlawi', km: 40 },
+      { name: 'Karetus', km: 55 },
+      { name: 'Blaya', km: 40 },
+      { name: 'Branko', km: 55 },
+      { name: 'Mundo Segundo', km: 40 },
+      { name: 'Maze', km: 75 },
+      { name: 'Fuse', km: 75 },
+      { name: 'Xeg', km: 55 },
+      { name: 'Chullage', km: 55 },
+      { name: 'SP & Wilson', aliases: ['sp e wilson'], km: 75 },
+      { name: 'Black Company', km: 55 },
+      { name: 'General D', km: 75 },
+      { name: 'Holly Hood', km: 40 },
+      { name: 'Sippinpurpp', km: 40 },
+      { name: 'Yuri NR5', km: 55 },
+      { name: 'Van Zee', km: 40 },
+      { name: 'Julinho KSD', km: 40 },
+      { name: 'Xtinto', km: 55 },
+      { name: 'Mizzy Miles', km: 55 },
+      { name: '9 Miller', km: 55 },
+      { name: 'Nerve', km: 75 },
+      { name: 'Tilt', km: 75 },
+      { name: 'Keso', km: 75 },
+      { name: 'L-Ali', aliases: ['l ali'], km: 75 },
+      { name: 'Lhast', km: 75 },
+      { name: 'Gson', km: 55 },
+      { name: 'Zara G', km: 55 },
+      { name: 'Chico da Tina', km: 25 },
+      { name: 'Benji Price', km: 75 },
+      { name: 'Mike El Nite', km: 55 },
+      { name: 'Força Suprema', aliases: ['forca suprema'], km: 40 },
+      { name: 'NGA', km: 40 },
+      { name: 'Prodígio', aliases: ['prodigio'], km: 55 },
+    ],
+  },
 };
+
+function deduplicateQuestionAliases(answers) {
+  // Canonical names take ownership of their own normalized key;
+  // aliases are then claimed first-come-first-served so zero collisions ever exist.
+  const ownedCanonical = new Map();
+  answers.forEach((a, idx) => {
+    const k = normalizePt(a.name);
+    if (k && !ownedCanonical.has(k)) ownedCanonical.set(k, idx);
+  });
+
+  const claimedAliases = new Set(ownedCanonical.keys());
+  return answers.map((a, idx) => {
+    if (!Array.isArray(a.aliases) || a.aliases.length === 0) return a;
+    const cleanAliases = [];
+    for (const al of a.aliases) {
+      const na = normalizePt(al);
+      if (!na) continue;
+      // If another answer's canonical name is this alias, drop the alias from this answer
+      if (ownedCanonical.has(na) && ownedCanonical.get(na) !== idx) continue;
+      if (claimedAliases.has(na)) continue;
+      claimedAliases.add(na);
+      cleanAliases.push(al);
+    }
+    return cleanAliases.length > 0 ? { ...a, aliases: cleanAliases } : { name: a.name, km: a.km };
+  });
+}
 
 export function applyAuditExpansions(journeys) {
   return journeys.map((j) => {
-    let touched = false;
     const questions = j.questions.map((q, qi) => {
       const patch = EXPANSIONS[`${j.id}:${qi}`];
-      if (!patch) return q;
-      touched = true;
+      let merged = [...(q.answers || [])];
 
-      const removeSet = new Set((patch.remove || []).map(normalizePt));
-      const merged = (q.answers || []).filter((a) => !removeSet.has(normalizePt(a.name)));
-      const byNorm = new Map();
-      merged.forEach((a, i) => {
-        const k = normalizePt(a.name);
-        if (k && !byNorm.has(k)) byNorm.set(k, i);
-      });
+      if (patch) {
+        const removeSet = new Set((patch.remove || []).map(normalizePt));
+        merged = merged.filter((a) => !removeSet.has(normalizePt(a.name)));
+        const byNorm = new Map();
+        merged.forEach((a, i) => {
+          const k = normalizePt(a.name);
+          if (k && !byNorm.has(k)) byNorm.set(k, i);
+        });
 
-      for (const addAns of patch.add || []) {
-        const k = normalizePt(addAns.name);
-        if (!k) continue;
-        if (byNorm.has(k)) {
-          const idx = byNorm.get(k);
-          const cur = merged[idx];
-          const aliasSet = new Set([...(cur.aliases || []), ...(addAns.aliases || [])]);
-          if (aliasSet.size > 0) {
-            merged[idx] = { ...cur, aliases: Array.from(aliasSet) };
+        for (const addAns of patch.add || []) {
+          const k = normalizePt(addAns.name);
+          if (!k) continue;
+          if (byNorm.has(k)) {
+            const idx = byNorm.get(k);
+            const cur = merged[idx];
+            const aliasSet = new Set([...(cur.aliases || []), ...(addAns.aliases || [])]);
+            if (aliasSet.size > 0) {
+              merged[idx] = { ...cur, aliases: Array.from(aliasSet) };
+            }
+          } else {
+            byNorm.set(k, merged.length);
+            merged.push(addAns);
           }
-        } else {
-          byNorm.set(k, merged.length);
-          merged.push(addAns);
         }
       }
 
-      const nearMisses = patch.nearMisses
+      const cleaned = deduplicateQuestionAliases(merged);
+      const nearMisses = patch?.nearMisses
         ? [...(q.nearMisses || []), ...patch.nearMisses]
         : q.nearMisses;
 
       return {
         ...q,
-        answers: merged,
+        answers: cleaned,
         ...(nearMisses ? { nearMisses } : {}),
       };
     });
 
-    return touched ? { ...j, questions } : j;
+    return { ...j, questions };
   });
 }
