@@ -2065,11 +2065,11 @@ if (fs.existsSync(distDir)) {
           html = html
             .replace(/<title>[^<]*<\/title>/, `<title>${ogTitle}</title>`)
             .replace(
-              /<meta property="og:title" content="[^"]*"\s*\/?>/,
+              /<meta[^>]*property="og:title"[^>]*>/,
               `<meta property="og:title" content="${ogTitle}" />`
             )
             .replace(
-              /<meta[\s\S]*?property="og:description"[\s\S]*?content="[^"]*"[\s\S]*?\/>/,
+              /<meta[^>]*property="og:description"[^>]*>/,
               `<meta property="og:description" content="${ogDesc}" />`
             );
           return res.type('html').send(html);
