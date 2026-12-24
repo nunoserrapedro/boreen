@@ -569,7 +569,9 @@ export default function PlayView({
           </div>
         )}
 
-        <RoadTrack routeId={journey.routeId} km={totalKm} visualTheme={visualTheme} compact />
+        <div className="play-roadtrack-wrap">
+          <RoadTrack routeId={journey.routeId} km={totalKm} visualTheme={visualTheme} compact />
+        </div>
 
         <div className="q-dots" aria-label="Progresso das 7 perguntas">
           {journey.questions.map((q, idx) => {
@@ -641,7 +643,7 @@ export default function PlayView({
                     type="text"
                     autoComplete="off"
                     autoCorrect="off"
-                    placeholder="Escreve uma resposta…"
+                    placeholder="A tua resposta…"
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     disabled={submitting}
@@ -1041,8 +1043,6 @@ export default function PlayView({
       {/* Tasteful Support & Post-Game AdSense / Sponsor Slot */}
       <BicaSupportCard config={appConfig} compact />
       <AdSenseSlot config={appConfig} placement="results" />
-
-      <AzulejoDivider label="O que Portugal disse" />
 
       {revealData?.whatPortugalSaid && (
         <div className="card stack-md">

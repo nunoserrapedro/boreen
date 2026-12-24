@@ -75,23 +75,8 @@ export function AdSenseSlot({ config = {}, placement = 'results' }) {
     );
   }
 
-  // Default tasteful placeholder slot until AdSense ID or local sponsor is configured in Curadoria
-  return (
-    <aside className="ad-slot-card ad-slot-placeholder" aria-label="Espaço de publicidade ou patrocínio">
-      <div className="row-between">
-        <div>
-          <span className="ad-label">Publicidade · Espaço reservado (AdSense / Patrocínio local)</span>
-          <div style={{ fontSize: '0.86rem', color: 'var(--ink-muted)', marginTop: '0.15rem' }}>
-            A Voltinha é gratuita e nunca mostra anúncios durante os 25 segundos de jogo.
-          </div>
-        </div>
-        <span className="km-badge" style={{ background: 'var(--azulejo-soft)', color: 'var(--azulejo)' }}>
-          <Sparkles size={13} style={{ marginRight: '0.3rem' }} />
-          Pronto para AdSense
-        </span>
-      </div>
-    </aside>
-  );
+  // Hide slot cleanly when neither a local sponsor nor an active AdSense unit is configured
+  return null;
 }
 
 const BICA_TIERS = [

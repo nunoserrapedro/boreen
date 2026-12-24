@@ -112,7 +112,7 @@ export function ArchiveView({ journeys, user, appConfig = {}, onRequireSignIn, o
                 )}
                 {j.isSpecial && (
                   <span className="km-badge" style={{ background: 'var(--azulejo-soft)', color: 'var(--azulejo)' }}>
-                    🏖️ Especial
+                    {j.id === 'natal-01' ? '🎄 Especial' : j.id === 'vinhos-01' ? '🍷 Especial' : '🏖️ Especial'}
                   </span>
                 )}
                 {j.isAbroad && (

@@ -277,7 +277,7 @@ export default function LeaguesView({
         </button>
         <button className={`subtab ${subtab === 'districts' ? 'active' : ''}`} onClick={() => selectSubtab('districts')}>
           <MapPin size={15} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
-          🗺️ Distritos
+          Distritos
         </button>
         <button className={`subtab ${subtab === 'mine' ? 'active' : ''}`} onClick={() => selectSubtab('mine')}>
           <Users size={15} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
@@ -706,8 +706,8 @@ export default function LeaguesView({
                     <th>#</th>
                     <th>Jogador</th>
                     <th>{period === 'streak' ? 'Série' : 'Distância'}</th>
-                    <th>Dias</th>
-                    <th>Melhor série</th>
+                    <th className="hide-mobile-col">Dias</th>
+                    <th className="hide-mobile-col">Melhor série</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -736,7 +736,7 @@ export default function LeaguesView({
                             </span>
                           )}
                         </td>
-                        <td style={{ fontWeight: 800, color: 'var(--azulejo)' }}>
+                        <td style={{ fontWeight: 800, color: 'var(--azulejo)', whiteSpace: 'nowrap' }}>
                           {period === 'streak'
                             ? `${p.streak} dias`
                             : period === 'today'
@@ -747,8 +747,8 @@ export default function LeaguesView({
                                   ? `${p.monthKm} km`
                                   : `${p.allTimeKm} km`}
                         </td>
-                        <td style={{ color: 'var(--ink-muted)' }}>{p.daysPlayed || 1}</td>
-                        <td style={{ color: 'var(--ink-muted)' }}>{p.bestStreak} dias</td>
+                        <td className="hide-mobile-col" style={{ color: 'var(--ink-muted)' }}>{p.daysPlayed || 1}</td>
+                        <td className="hide-mobile-col" style={{ color: 'var(--ink-muted)' }}>{p.bestStreak} dias</td>
                       </tr>
                     );
                   })}

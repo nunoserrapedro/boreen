@@ -3828,7 +3828,7 @@ body {
   margin-bottom: 0.16rem;
 }
 
-.intro-step span {
+.intro-step > div span {
   display: block;
   font-size: 0.78rem;
   line-height: 1.35;
@@ -3927,17 +3927,30 @@ body {
 }
 
 @media (max-width: 680px) {
+  .container {
+    padding-bottom: 5.75rem !important;
+  }
+
+  .play-roadtrack-wrap {
+    display: none;
+  }
+
+  .hide-mobile-col {
+    display: none !important;
+  }
+
   .viral-action-bar-compact {
     display: flex !important;
     flex-wrap: wrap !important;
-    gap: 0.34rem !important;
+    gap: 0.38rem !important;
   }
 
   .viral-action-bar-compact .btn {
-    padding: 0.36rem 0.6rem !important;
-    font-size: 0.78rem !important;
-    min-height: 32px !important;
-    flex: 0 1 auto !important;
+    width: auto !important;
+    padding: 0.42rem 0.72rem !important;
+    font-size: 0.8rem !important;
+    min-height: 38px !important;
+    flex: 1 1 auto !important;
   }
 
   .summary-desktop-shortcuts {
