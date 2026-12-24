@@ -130,14 +130,50 @@ function randomCode(len = 5) {
 
 // Seed journeys into Firestore Enterprise (idempotent)
 let seededPromise = null;
+const SEED_VERSION = 2;
+
+function mergeSeedQuestions(existingQuestions = [], seedQuestions = []) {
+  return seedQuestions.map((sq, idx) => {
+    const eq = existingQuestions[idx];
+    if (!eq) return sq;
+    const mergedAnswers = [...(eq.answers || [])];
+    const byNorm = new Map();
+    mergedAnswers.forEach((a, i) => {
+      const key = normalizePt(a.name);
+      if (key && !byNorm.has(key)) byNorm.set(key, i);
+    });
+
+    for (const sa of sq.answers || []) {
+      const key = normalizePt(sa.name);
+      if (!key) continue;
+      if (byNorm.has(key)) {
+        const existingIdx = byNorm.get(key);
+        const target = mergedAnswers[existingIdx];
+        const aliasSet = new Set([...(target.aliases || []), ...(sa.aliases || [])]);
+        if (aliasSet.size > 0) {
+          mergedAnswers[existingIdx] = { ...target, aliases: Array.from(aliasSet) };
+        }
+      } else {
+        byNorm.set(key, mergedAnswers.length);
+        mergedAnswers.push(sa);
+      }
+    }
+
+    return {
+      ...eq,
+      answers: mergedAnswers,
+      nearMisses: sq.nearMisses || eq.nearMisses || [],
+    };
+  });
+}
+
 async function ensureSeeded() {
   if (seededPromise) return seededPromise;
   seededPromise = (async () => {
     try {
       const snap = await db.collection('journeys').limit(1).get();
       if (!snap.empty) {
-        // Ensure every seed journey exists and migrate legacy Terriola seed themes to Voltinha
-        const existingSnap = await db.collection('journeys').select('number', 'theme').get();
+        const existingSnap = await db.collection('journeys').select('number', 'theme', 'seedVersion').get();
         const existingMap = new Map(existingSnap.docs.map((d) => [d.id, d.data()]));
         const batch = db.batch();
         let changed = 0;
@@ -146,11 +182,24 @@ async function ensureSeeded() {
           if (!cur) {
             batch.set(db.collection('journeys').doc(j.id), {
               ...j,
+              seedVersion: SEED_VERSION,
               answerCounts: {},
               invalidCounts: {},
               totalPlayers: 0,
               createdAt: new Date().toISOString(),
             });
+            changed++;
+          } else if ((cur.seedVersion || 0) < SEED_VERSION) {
+            const fullSnap = await db.collection('journeys').doc(j.id).get();
+            const fullData = fullSnap.data() || {};
+            const updatePayload = {
+              questions: mergeSeedQuestions(fullData.questions, j.questions),
+              seedVersion: SEED_VERSION,
+            };
+            if (typeof fullData.theme === 'string' && fullData.theme.includes('Terriola')) {
+              updatePayload.theme = fullData.theme.replaceAll('Terriola', 'Voltinha');
+            }
+            batch.update(db.collection('journeys').doc(j.id), updatePayload);
             changed++;
           } else if (typeof cur.theme === 'string' && cur.theme.includes('Terriola')) {
             batch.update(db.collection('journeys').doc(j.id), {
@@ -159,7 +208,10 @@ async function ensureSeeded() {
             changed++;
           }
         }
-        if (changed > 0) await batch.commit();
+        if (changed > 0) {
+          await batch.commit();
+          console.log(`Synced ${changed} Voltinha seed journeys (seedVersion=${SEED_VERSION}).`);
+        }
         return;
       }
 
@@ -167,6 +219,7 @@ async function ensureSeeded() {
       for (const j of SEED_JOURNEYS) {
         batch.set(db.collection('journeys').doc(j.id), {
           ...j,
+          seedVersion: SEED_VERSION,
           answerCounts: {},
           invalidCounts: {},
           totalPlayers: 0,
