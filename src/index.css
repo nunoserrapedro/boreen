@@ -3041,9 +3041,9 @@ body {
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
 }
 
-/* Ensure RoadTrack km bubble never overlaps the start endpoint label */
+/* Ensure RoadTrack km bubble (-50px top) never overlaps the start endpoint label */
 .scenic-asphalt {
-  margin-top: 1.45rem;
+  margin-top: 3.35rem;
 }
 
 .scenic-landmarks-row {
@@ -3069,6 +3069,11 @@ body {
 }
 
 @media (max-width: 740px) {
+  .natal-cta-group > * {
+    flex: 1 1 100%;
+    white-space: nowrap;
+  }
+
   .signin-desktop-label {
     display: none;
   }
