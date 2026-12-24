@@ -93,6 +93,7 @@ export default function PlayView({
   const [revealData, setRevealData] = useState(null);
   const [loadingReveal, setLoadingReveal] = useState(false);
   const [answerSearch, setAnswerSearch] = useState('');
+  const [explorerTab, setExplorerTab] = useState(0);
   const [savingRun, setSavingRun] = useState(false);
   const [savedToAccount, setSavedToAccount] = useState(Boolean(existingRun));
   const [guestNick, setGuestNick] = useState(loadGuestNickname);
@@ -1035,44 +1036,46 @@ export default function PlayView({
           <PortugalRouteMap routeId={journey.routeId} km={totalKm} />
         </div>
 
-        <div className="stack-sm">
+        <div className="recap-grid">
           {answers.map((a, idx) => {
             const animal = a?.matched ? ANIMAL_BY_ID[a.animalId] || NO_MATCH_ANIMAL : NO_MATCH_ANIMAL;
             const sprite = getAnimalImage(animal, visualTheme);
+            const isMissed = !a?.matched;
             return (
-              <div
+              <button
                 key={idx}
+                type="button"
+                className={`recap-card ${isMissed ? 'missed' : ''}`}
                 style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '0.75rem',
-                  padding: '0.65rem 0.85rem',
-                  borderRadius: '12px',
-                  background: visualTheme === 'pop' && animal.popBg ? animal.popBg : animal.bg,
-                  border: visualTheme === 'pop' ? '2.5px solid #112233' : '1px solid var(--border)',
+                  '--recap-accent': animal.color,
+                  '--recap-bg': visualTheme === 'pop' && animal.popBg ? animal.popBg : animal.bg,
+                }}
+                title={`${idx + 1}. ${a.category} — ${a.prompt}`}
+                onClick={() => {
+                  setExplorerTab(idx);
+                  document.getElementById('answer-explorer-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <div className="recap-card-left">
                   {sprite ? (
-                    <img src={sprite} alt={animal.name} className="fauna-recap-img" />
+                    <img src={sprite} alt={animal.name} className="recap-fauna-img" />
                   ) : (
-                    <span style={{ fontSize: '1.5rem', width: '46px', textAlign: 'center' }}>{animal.emoji}</span>
+                    <span className="recap-missed-dot" aria-hidden="true">—</span>
                   )}
-                  <div>
-                    <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
-                      {idx + 1}. {a.category} — {a.prompt}
-                    </div>
-                    <div style={{ fontWeight: 700 }}>
-                      {a.matched ? a.canonicalName : 'Sem resposta certa'}
-                      {a.retroactive ? ' ✨ (crédito retroativo)' : ''}
-                    </div>
+                  <div className="recap-card-text">
+                    <span className="recap-card-cat">
+                      {idx + 1} · {a.category}
+                    </span>
+                    <span className="recap-card-ans">
+                      {a.matched ? a.canonicalName : 'Sem resposta'}
+                      {a.retroactive ? ' ✨' : ''}
+                    </span>
                   </div>
                 </div>
-                <span className="km-badge" style={{ background: animal.color, color: '#fff' }}>
+                <span className="recap-km-pill" style={{ background: animal.color }}>
                   +{a.km} km
                 </span>
-              </div>
+              </button>
             );
           })}
         </div>
@@ -1148,23 +1151,23 @@ export default function PlayView({
         </div>
       )}
 
-      {/* Full Answer Explorer */}
-      <div className="card stack-md">
-        <div className="row-between">
+      {/* Full Answer Explorer — concise tabbed + tier-grouped view */}
+      <div className="card stack-md" id="answer-explorer-card">
+        <div className="row-between" style={{ gap: '0.6rem' }}>
           <div>
-            <h2 style={{ fontSize: '1.3rem' }}>Todas as respostas que contavam</h2>
-            <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
-              Da mais comum (10 km) à mais rara (100 km). Pesquisa por nome ou alcunha!
+            <h2 style={{ fontSize: '1.22rem' }}>Respostas que contavam</h2>
+            <p style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
+              Agrupadas por raridade (10 a 100 km). Escolhe uma pergunta ou pesquisa.
             </p>
           </div>
-          <div style={{ position: 'relative', minWidth: '220px', flex: '0 1 280px' }}>
+          <div style={{ position: 'relative', minWidth: '200px', flex: '0 1 250px' }}>
             <Search
-              size={16}
-              style={{ position: 'absolute', left: '0.8rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-soft)' }}
+              size={15}
+              style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-soft)' }}
             />
             <input
               className="input"
-              style={{ paddingLeft: '2.25rem', paddingTop: '0.5rem', paddingBottom: '0.5rem' }}
+              style={{ paddingLeft: '2.1rem', paddingTop: '0.42rem', paddingBottom: '0.42rem', fontSize: '0.86rem' }}
               placeholder="Pesquisar resposta…"
               value={answerSearch}
               onChange={(e) => setAnswerSearch(e.target.value)}
@@ -1172,44 +1175,106 @@ export default function PlayView({
           </div>
         </div>
 
+        {!loadingReveal && (revealData?.questions || []).length > 0 && !searchNorm && (
+          <div className="explorer-q-tabs" role="tablist" aria-label="Escolher pergunta">
+            {(revealData.questions || []).map((q) => {
+              const myAns = answers[q.index];
+              const active = explorerTab === q.index;
+              return (
+                <button
+                  key={q.index}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  className={`explorer-q-tab ${active ? 'active' : ''}`}
+                  onClick={() => setExplorerTab(q.index)}
+                >
+                  <span>P{q.index + 1}</span>
+                  <span className="explorer-q-km">
+                    {myAns?.matched ? `+${myAns.km}` : '0'}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {loadingReveal ? (
           <p style={{ color: 'var(--ink-muted)' }}>A carregar listas completas…</p>
         ) : (
-          (revealData?.questions || []).map((q) => {
-            const myAnswerName = answers[q.index]?.canonicalName;
-            const filtered = searchNorm
-              ? q.answers.filter(
-                  (a) =>
-                    a.name.toLowerCase().includes(searchNorm) ||
-                    (a.aliases || []).some((al) => al.toLowerCase().includes(searchNorm))
-                )
-              : q.answers;
+          (revealData?.questions || [])
+            .filter((q) => (searchNorm ? true : q.index === explorerTab))
+            .map((q) => {
+              const myAnswerName = answers[q.index]?.canonicalName;
+              const filtered = searchNorm
+                ? q.answers.filter(
+                    (a) =>
+                      a.name.toLowerCase().includes(searchNorm) ||
+                      (a.aliases || []).some((al) => al.toLowerCase().includes(searchNorm))
+                  )
+                : q.answers;
 
-            if (searchNorm && filtered.length === 0) return null;
+              if (searchNorm && filtered.length === 0) return null;
 
-            return (
-              <div key={q.index} className="card-subtle stack-sm">
-                <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>
-                  {q.index + 1}. {q.prompt}
-                </div>
-                <div className="answer-tier-grid">
-                  {filtered.map((a) => (
-                    <span
-                      key={a.name}
-                      className={`answer-chip ${a.name === myAnswerName ? 'mine' : ''}`}
-                      title={`${a.animal.name} · ${a.km} km${a.percent !== null && a.percent !== undefined ? ` · ${a.percent}% dos jogadores` : ` · ${a.animal.odds}`}`}
-                    >
-                      <span>{a.animal.emoji}</span>
-                      <span>{a.name}</span>
-                      <span style={{ fontSize: '0.74rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
-                        {a.km} km{a.percent !== null && a.percent !== undefined ? ` · ${a.percent}%` : ''}
-                      </span>
+              // Group answers cleanly by km tier (10 -> 100) so emojis & km aren't repeated on every chip
+              const tiers = [10, 25, 40, 55, 75, 100]
+                .map((kmVal) => ({
+                  km: kmVal,
+                  animal: ANIMALS.find((an) => an.km === kmVal),
+                  items: filtered.filter((a) => a.km === kmVal),
+                }))
+                .filter((t) => t.items.length > 0);
+
+              return (
+                <div key={q.index} className="explorer-question-box stack-sm">
+                  <div className="row-between" style={{ gap: '0.4rem' }}>
+                    <div style={{ fontWeight: 700, fontSize: '0.94rem' }}>
+                      {q.index + 1}. {q.prompt}
+                    </div>
+                    <span style={{ fontSize: '0.76rem', color: 'var(--ink-soft)', whiteSpace: 'nowrap' }}>
+                      {filtered.length} {filtered.length === 1 ? 'resposta' : 'respostas'}
                     </span>
-                  ))}
+                  </div>
+
+                  <div className="explorer-tiers-list">
+                    {tiers.map((tier) => (
+                      <div key={tier.km} className="explorer-tier-row">
+                        <div
+                          className="explorer-tier-badge"
+                          style={{
+                            borderColor: tier.animal?.color || 'var(--border)',
+                            color: tier.animal?.color || 'var(--ink)',
+                            background: tier.animal?.bg || 'var(--bg-subtle)',
+                          }}
+                        >
+                          <span>{tier.animal?.emoji}</span>
+                          <strong>{tier.km} km</strong>
+                          <span className="explorer-tier-label">{tier.animal?.rarityLabel}</span>
+                        </div>
+                        <div className="explorer-word-flow">
+                          {tier.items.map((a) => {
+                            const isMine = a.name === myAnswerName;
+                            return (
+                              <span
+                                key={a.name}
+                                className={`explorer-word-chip ${isMine ? 'mine' : ''}`}
+                                title={`${a.name} · ${a.km} km${a.percent !== null && a.percent !== undefined ? ` · ${a.percent}% dos jogadores` : ''}`}
+                              >
+                                {a.name}
+                                {isMine ? ' ✓' : ''}
+                                {a.percent !== null && a.percent !== undefined && (
+                                  <span className="explorer-word-pct">{a.percent}%</span>
+                                )}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            );
-          })
+              );
+            })
         )}
       </div>
     </div>
