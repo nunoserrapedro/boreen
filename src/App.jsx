@@ -583,6 +583,7 @@ export default function App() {
             initialInviteCode={initialLeagueCode}
             onRequireSignIn={handleSignIn}
             onProfileRefresh={fetchGameData}
+            onPlaySpecialJourney={handleOpenArchivePlay}
           />
         )}
 

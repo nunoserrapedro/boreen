@@ -1141,23 +1141,30 @@ app.post('/api/journeys/:id/complete', requireAuth, async (req, res) => {
           km: totalKm,
         }).catch(() => {});
       }
+    }
 
-      // Private leagues
+    // Private leagues (daily, category-filtered, or special-pack thematic leagues)
+    if (isDaily || journey.isSpecial) {
+      const weekKey = getWeekKey(todayStr);
+      const monthKey = getMonthKey(todayStr);
       const leaguesSnap = await db.collection('leagues').where('memberIds', 'array-contains', uid).get();
       for (const lDoc of leaguesSnap.docs) {
         const league = lDoc.data();
+        const leagueKm = computeLeagueRunKm(league, journey.id, isDaily, verifiedAnswers, totalKm);
+        if (leagueKm === null) continue;
+
         const memberRef = db.collection('leagueMembers').doc(`${lDoc.id}_${uid}`);
         const mSnap = await memberRef.get();
         const m = mSnap.exists ? mSnap.data() : { nickname: updatedProfile.nickname, joinedAt: nowIso };
-        const newWeekKm = (m.weekKey === weekKey ? m.weekKm || 0 : 0) + totalKm;
-        const newMonthKm = (m.monthKey === monthKey ? m.monthKm || 0 : 0) + totalKm;
+        const newWeekKm = (m.weekKey === weekKey ? m.weekKm || 0 : 0) + leagueKm;
+        const newMonthKm = (m.monthKey === monthKey ? m.monthKm || 0 : 0) + leagueKm;
 
         await memberRef.set(
           {
             leagueId: lDoc.id,
             ownerId: uid,
             nickname: m.nickname || updatedProfile.nickname,
-            todayKm: totalKm,
+            todayKm: leagueKm,
             todayDate: todayStr,
             weekKm: newWeekKm,
             weekKey,
@@ -1165,7 +1172,7 @@ app.post('/api/journeys/:id/complete', requireAuth, async (req, res) => {
             lastWeekKey: m.weekKey && m.weekKey !== weekKey ? m.weekKey : m.lastWeekKey || '',
             monthKm: newMonthKm,
             monthKey,
-            allTimeKm: (m.allTimeKm || 0) + totalKm,
+            allTimeKm: (m.allTimeKm || 0) + leagueKm,
             daysPlayed: (m.daysPlayed || 0) + 1,
             daysWon: m.daysWon || 0,
             lastPlayedDate: todayStr,
@@ -1203,7 +1210,7 @@ app.post('/api/journeys/:id/complete', requireAuth, async (req, res) => {
           streakDays: leagueStreak,
           bestStreakDays: leagueBest,
           lastStreakDate,
-          totalTimedKm: (league.totalTimedKm || 0) + timedKm,
+          totalTimedKm: (league.totalTimedKm || 0) + (timerOff ? 0 : leagueKm),
         });
       }
     }
@@ -1622,7 +1629,27 @@ app.post('/api/districts/vote', optionalAuth, async (req, res) => {
   }
 });
 
-// Create a private league
+const SPECIAL_PACK_LABELS = {
+  'vinhos-01': '🍷 Especial Vinhos, Castas & Mesa',
+  'praias-01': '🏖️ Especial Praias de Portugal',
+  'natal-01': '🎄 Especial Natal & Consoada',
+};
+
+function computeLeagueRunKm(league, journeyId, isDaily, answers = [], totalKm = 0) {
+  const fType = league?.focusType || 'daily';
+  if (fType === 'special') {
+    if (journeyId !== league.focusJourneyId) return null;
+    return Number(totalKm) || 0;
+  }
+  if (!isDaily) return null;
+  if (fType === 'categories' && Array.isArray(league.focusCategories) && league.focusCategories.length > 0) {
+    const allowed = new Set(league.focusCategories);
+    return (answers || []).reduce((sum, a) => (a?.matched && allowed.has(a.category) ? sum + (Number(a.km) || 0) : sum), 0);
+  }
+  return Number(totalKm) || 0;
+}
+
+// Create a private league (supports daily, category-filtered, or special-pack thematic leagues)
 app.post('/api/leagues', requireAuth, async (req, res) => {
   try {
     const uid = req.user.uid;
@@ -1630,6 +1657,29 @@ app.post('/api/leagues', requireAuth, async (req, res) => {
     const nickname = String(req.body?.nickname || req.user.name || 'Viajante').trim().slice(0, 32);
     if (name.length < 2) {
       return res.status(400).json({ error: 'Dá um nome à tua liga (mínimo 2 letras).' });
+    }
+
+    const rawFocusType = String(req.body?.focusType || 'daily').trim();
+    const focusType = ['daily', 'categories', 'special'].includes(rawFocusType) ? rawFocusType : 'daily';
+
+    let focusCategories = [];
+    let focusJourneyId = '';
+    let focusLabel = '🧭 Voltinha Diária (Todas)';
+
+    if (focusType === 'categories') {
+      const incoming = Array.isArray(req.body?.focusCategories) ? req.body.focusCategories : [];
+      focusCategories = incoming.filter((c) => AUTOPILOT_CORE_CATEGORIES.includes(c));
+      if (focusCategories.length === 0) {
+        return res.status(400).json({ error: 'Escolhe pelo menos uma categoria para a liga temática.' });
+      }
+      focusLabel = `🎯 ${focusCategories.join(' · ')}`;
+    } else if (focusType === 'special') {
+      const jid = String(req.body?.focusJourneyId || '').trim();
+      if (!SPECIAL_PACK_LABELS[jid]) {
+        return res.status(400).json({ error: 'Escolhe um pack especial válido (Vinhos, Praias ou Natal).' });
+      }
+      focusJourneyId = jid;
+      focusLabel = SPECIAL_PACK_LABELS[jid];
     }
 
     const inviteCode = randomCode(6);
@@ -1641,6 +1691,10 @@ app.post('/api/leagues', requireAuth, async (req, res) => {
       ownerId: uid,
       name,
       inviteCode,
+      focusType,
+      focusCategories,
+      focusJourneyId,
+      focusLabel,
       memberIds: [uid],
       memberCount: 1,
       streakDays: 0,
@@ -1651,15 +1705,23 @@ app.post('/api/leagues', requireAuth, async (req, res) => {
     };
     await leagueRef.set(leagueData);
 
-    // Pull today's run if user already finished today
+    // Pull existing run if user already finished today (or the chosen special pack)
     const { todayJourney } = await getLisbonPartition();
-    const latestId = todayJourney?.id;
+    const targetJourneyId = focusType === 'special' ? focusJourneyId : todayJourney?.id;
     let todayKm = 0;
     let playedToday = false;
-    if (latestId) {
-      const runSnap = await db.collection('journeyRuns').doc(`${uid}_${latestId}`).get();
+    if (targetJourneyId) {
+      const runSnap = await db.collection('journeyRuns').doc(`${uid}_${targetJourneyId}`).get();
       if (runSnap.exists) {
-        todayKm = runSnap.data().totalKm || 0;
+        const rd = runSnap.data();
+        const computed = computeLeagueRunKm(
+          leagueData,
+          targetJourneyId,
+          focusType !== 'special',
+          rd.answers || [],
+          rd.totalKm || 0
+        );
+        todayKm = computed || 0;
         playedToday = true;
       }
     }
@@ -1719,13 +1781,22 @@ app.post('/api/leagues/join', requireAuth, async (req, res) => {
     const nowIso = new Date().toISOString();
     const todayStr = getLisbonDateStr();
     const { todayJourney } = await getLisbonPartition();
-    const latestId = todayJourney?.id;
+    const isSpecialLeague = league.focusType === 'special' && league.focusJourneyId;
+    const targetJourneyId = isSpecialLeague ? league.focusJourneyId : todayJourney?.id;
     let todayKm = 0;
     let playedToday = false;
-    if (latestId) {
-      const runSnap = await db.collection('journeyRuns').doc(`${uid}_${latestId}`).get();
+    if (targetJourneyId) {
+      const runSnap = await db.collection('journeyRuns').doc(`${uid}_${targetJourneyId}`).get();
       if (runSnap.exists) {
-        todayKm = runSnap.data().totalKm || 0;
+        const rd = runSnap.data();
+        const computed = computeLeagueRunKm(
+          league,
+          targetJourneyId,
+          !isSpecialLeague,
+          rd.answers || [],
+          rd.totalKm || 0
+        );
+        todayKm = computed || 0;
         playedToday = true;
       }
     }

@@ -30,9 +30,26 @@ function getLeagueInviteUrl(code) {
   return `${origin}/?liga=${code}`;
 }
 
-function getLeagueWhatsAppHref(leagueName, code) {
+const LEAGUE_CATEGORIES = [
+  'Vida Portuguesa',
+  'Geografia',
+  'Música & Entretenimento',
+  'História',
+  'Desporto',
+  'Cultura & Língua',
+  'Cultura Geral',
+];
+
+const SPECIAL_PACKS = [
+  { id: 'vinhos-01', label: '🍷 Vinhos, Castas & Mesa' },
+  { id: 'praias-01', label: '🏖️ Praias de Portugal' },
+  { id: 'natal-01', label: '🎄 Natal & Consoada' },
+];
+
+function getLeagueWhatsAppHref(leagueName, code, focusLabel = '') {
   const link = getLeagueInviteUrl(code);
-  const text = `🏆 Entra na minha liga "${leagueName}" na Voltinha!\nQuanto mais rara a resposta, mais longe viajas por Portugal! 🧭\nCódigo: ${code}\n${link}`;
+  const themeLine = focusLabel && !focusLabel.includes('Todas') ? `\nTema: ${focusLabel}` : '';
+  const text = `🏆 Entra na minha liga "${leagueName}" na Voltinha!${themeLine}\nQuanto mais rara a resposta, mais longe viajas por Portugal! 🧭\nCódigo: ${code}\n${link}`;
   return getWhatsAppHref(text);
 }
 
@@ -42,6 +59,7 @@ export default function LeaguesView({
   initialInviteCode = '',
   onRequireSignIn,
   onProfileRefresh,
+  onPlaySpecialJourney,
 }) {
   const [subtab, setSubtab] = useState(() => {
     if (initialInviteCode) return 'mine';
@@ -62,6 +80,9 @@ export default function LeaguesView({
   // Create / Join forms
   const [leagueName, setLeagueName] = useState('');
   const [createNick, setCreateNick] = useState(profile?.nickname || '');
+  const [focusType, setFocusType] = useState('daily'); // 'daily' | 'special' | 'categories'
+  const [focusJourneyId, setFocusJourneyId] = useState('vinhos-01');
+  const [focusCategories, setFocusCategories] = useState(['Cultura & Língua']);
   const [creatingLeague, setCreatingLeague] = useState(false);
   const [justCreatedLeague, setJustCreatedLeague] = useState(null);
   const [joinCode, setJoinCode] = useState(initialInviteCode);
@@ -120,6 +141,10 @@ export default function LeaguesView({
   async function handleCreateLeague(e) {
     e.preventDefault();
     setError('');
+    if (focusType === 'categories' && focusCategories.length === 0) {
+      setError('Escolhe pelo menos uma categoria para a tua liga temática.');
+      return;
+    }
     const activeUser = user || (await onRequireSignIn());
     if (!activeUser) return;
     setCreatingLeague(true);
@@ -129,6 +154,9 @@ export default function LeaguesView({
         body: JSON.stringify({
           name: leagueName,
           nickname: createNick || activeUser.displayName || 'Viajante',
+          focusType,
+          focusJourneyId: focusType === 'special' ? focusJourneyId : undefined,
+          focusCategories: focusType === 'categories' ? focusCategories : undefined,
         }),
       });
       setLeagueName('');
@@ -341,8 +369,16 @@ export default function LeaguesView({
                 <div key={lg.id} className="card stack-md">
                   <div className="row-between">
                     <div>
-                      <div className="row">
+                      <div className="row" style={{ flexWrap: 'wrap', gap: '0.4rem' }}>
                         <h3 style={{ fontSize: '1.3rem' }}>{lg.name}</h3>
+                        {lg.focusLabel && lg.focusType && lg.focusType !== 'daily' && (
+                          <span
+                            className="category-tag"
+                            style={{ fontSize: '0.72rem', padding: '0.18rem 0.55rem' }}
+                          >
+                            {lg.focusLabel}
+                          </span>
+                        )}
                         {lg.streakDays >= 3 && (
                           <span className="streak-chip" title="Série coletiva da liga">
                             <Flame size={14} /> {lg.streakDays} dias seguidos
@@ -354,9 +390,18 @@ export default function LeaguesView({
                       </span>
                     </div>
                     <div className="row" style={{ flexWrap: 'wrap' }}>
+                      {lg.focusType === 'special' && lg.focusJourneyId && onPlaySpecialJourney && (
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          onClick={() => onPlaySpecialJourney(lg.focusJourneyId)}
+                        >
+                          ▶ Jogar este Pack
+                        </button>
+                      )}
                       <a
                         className="btn btn-whatsapp btn-sm"
-                        href={getLeagueWhatsAppHref(lg.name, lg.inviteCode)}
+                        href={getLeagueWhatsAppHref(lg.name, lg.inviteCode, lg.focusLabel)}
                         target="_blank"
                         rel="noopener noreferrer"
                       >
@@ -374,7 +419,7 @@ export default function LeaguesView({
                     </div>
                   </div>
 
-                  {period === 'today' && !lg.finishedToday && (
+                  {period === 'today' && !lg.finishedToday && lg.focusType !== 'special' && (
                     <div className="banner banner-blue" style={{ fontSize: '0.88rem' }}>
                       Os km de hoje ficam ocultos até terminares a Voltinha de hoje — sem spoilers!
                     </div>
@@ -386,24 +431,26 @@ export default function LeaguesView({
                         <tr>
                           <th>#</th>
                           <th>Jogador</th>
-                          <th>{period === 'today' ? 'Hoje' : period === 'week' ? 'Semana' : period === 'month' ? 'Mês' : 'Total'}</th>
+                          <th>{lg.focusType === 'special' ? 'Pontuação' : period === 'today' ? 'Hoje' : period === 'week' ? 'Semana' : period === 'month' ? 'Mês' : 'Total'}</th>
                           <th>Dias</th>
                         </tr>
                       </thead>
                       <tbody>
                         {sortMembers(lg.members).map((m, idx) => {
                           const val =
-                            period === 'today'
-                              ? m.todayKm === null
-                                ? m.playedToday
-                                  ? '✓ Jogou'
-                                  : '—'
-                                : `${m.todayKm} km`
-                              : period === 'week'
-                                ? `${m.weekKm} km`
-                                : period === 'month'
-                                  ? `${m.monthKm} km`
-                                  : `${m.allTimeKm} km`;
+                            lg.focusType === 'special'
+                              ? `${m.allTimeKm || m.todayKm || 0} km`
+                              : period === 'today'
+                                ? m.todayKm === null
+                                  ? m.playedToday
+                                    ? '✓ Jogou'
+                                    : '—'
+                                  : `${m.todayKm} km`
+                                : period === 'week'
+                                  ? `${m.weekKm} km`
+                                  : period === 'month'
+                                    ? `${m.monthKm} km`
+                                    : `${m.allTimeKm} km`;
                           return (
                             <tr key={m.uid}>
                               <td style={{ fontWeight: 700, color: 'var(--ink-muted)' }}>{idx + 1}</td>
@@ -444,11 +491,11 @@ export default function LeaguesView({
             <form className="card stack-sm" onSubmit={handleCreateLeague}>
               <h2 style={{ fontSize: '1.18rem' }}>Criar nova liga privada</h2>
               <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
-                Dá um nome à liga e gera logo um link para convidar no WhatsApp.
+                Escolhe o nome, o tema (Voltinha diária, pack especial como Vinhos/Castas, ou categorias) e gera logo o link!
               </p>
               <input
                 className="input"
-                placeholder="Nome da liga (ex: Família Silva)"
+                placeholder="Nome da liga (ex: Confraria do Vinho)"
                 value={leagueName}
                 onChange={(e) => setLeagueName(e.target.value)}
                 maxLength={60}
@@ -462,6 +509,69 @@ export default function LeaguesView({
                 maxLength={32}
                 required
               />
+
+              {/* Thematic focus selector */}
+              <div className="stack-sm" style={{ marginTop: '0.15rem' }}>
+                <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink-muted)' }}>
+                  Foco / Tema da Liga
+                </span>
+                <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+                  {[
+                    ['daily', '🧭 Diária (Todas)'],
+                    ['special', '🍷 Pack Especial'],
+                    ['categories', '🎯 Categorias'],
+                  ].map(([k, label]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      className={`btn btn-sm ${focusType === k ? 'btn-primary' : 'btn-secondary'}`}
+                      style={{ flex: '1 1 100px', fontSize: '0.78rem', padding: '0.38rem 0.5rem' }}
+                      onClick={() => setFocusType(k)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                {focusType === 'special' && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.32rem' }}>
+                    {SPECIAL_PACKS.map((sp) => (
+                      <button
+                        key={sp.id}
+                        type="button"
+                        className={`share-quick-chip ${focusJourneyId === sp.id ? 'active' : ''}`}
+                        style={{ textAlign: 'left', padding: '0.45rem 0.75rem', fontSize: '0.84rem' }}
+                        onClick={() => setFocusJourneyId(sp.id)}
+                      >
+                        {focusJourneyId === sp.id ? '✓ ' : ''}{sp.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {focusType === 'categories' && (
+                  <div className="share-quick-chips">
+                    {LEAGUE_CATEGORIES.map((cat) => {
+                      const active = focusCategories.includes(cat);
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          className={`share-quick-chip ${active ? 'active' : ''}`}
+                          onClick={() =>
+                            setFocusCategories((prev) =>
+                              prev.includes(cat) ? prev.filter((c) => c !== cat) : [...prev, cat]
+                            )
+                          }
+                        >
+                          {active ? '✓ ' : ''}{cat}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
               <button type="submit" className="btn btn-primary" disabled={creatingLeague}>
                 <Plus size={16} />
                 {creatingLeague ? 'A criar liga…' : 'Criar liga e gerar link'}
