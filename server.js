@@ -299,7 +299,7 @@ app.get('/api/config', async (_req, res) => {
     const snap = await db.collection('appConfig').doc('public').get();
     const stored = snap.exists ? snap.data() : {};
     return res.json({
-      adsenseClient: stored.adsenseClient || process.env.ADSENSE_CLIENT || '',
+      adsenseClient: stored.adsenseClient || process.env.ADSENSE_CLIENT || 'ca-pub-6640802829199496',
       adsenseSlot: stored.adsenseSlot || process.env.ADSENSE_SLOT || '',
       bicaUrl: stored.bicaUrl || process.env.BICA_URL || '',
       mbwayNote: stored.mbwayNote || process.env.MBWAY_NOTE || '',
@@ -311,7 +311,7 @@ app.get('/api/config', async (_req, res) => {
   } catch (err) {
     console.error('GET /api/config error:', err);
     return res.json({
-      adsenseClient: process.env.ADSENSE_CLIENT || '',
+      adsenseClient: process.env.ADSENSE_CLIENT || 'ca-pub-6640802829199496',
       adsenseSlot: process.env.ADSENSE_SLOT || '',
       bicaUrl: process.env.BICA_URL || '',
       mbwayNote: process.env.MBWAY_NOTE || '',

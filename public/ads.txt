@@ -1,3 +1,1 @@
-# Voltinha (voltinha.pt) — Google AdSense ads.txt
-# Quando a tua conta Google AdSense for aprovada, substitui a linha abaixo pelo teu Publisher ID real (remove o #):
-# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
+google.com, pub-6640802829199496, DIRECT, f08c47fec0942fa0
