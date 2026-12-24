@@ -13,6 +13,7 @@ import {
 import { ANIMAL_BY_ID, NO_MATCH_ANIMAL } from '../data/animals.js';
 import { apiFetch } from '../firebase.js';
 import { generatePostalCard, shareOrDownloadPostal } from '../utils/shareCard.js';
+import { trackEvent } from '../utils/analytics.js';
 
 function buildEmojiString(answers = []) {
   return answers
@@ -426,6 +427,7 @@ export function ViralSharePanel({
           href={getWhatsAppHref(shareText)}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() => trackEvent('whatsapp_share', { mode: journey?.id === 'natal-01' ? 'natal' : journey?.id === 'praias-01' ? 'praias' : 'today' })}
         >
           <MessageCircle size={17} />
           WhatsApp

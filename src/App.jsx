@@ -36,6 +36,7 @@ import {
   loadVisualTheme,
   saveVisualTheme,
 } from './utils/guestStorage.js';
+import { initGA4, sendTelemetryPing, trackPageView } from './utils/analytics.js';
 
 export default function App() {
   const [tab, setTab] = useState('today'); // 'today' | 'archive' | 'leagues' | 'live' | 'more' | 'privacy' | 'terms' | 'contact'
@@ -73,6 +74,32 @@ export default function App() {
     document.documentElement.setAttribute('data-theme', visualTheme || 'pixel');
     saveVisualTheme(visualTheme || 'pixel');
   }, [visualTheme]);
+
+  // Initialize Google Analytics 4 whenever a Measurement ID is configured
+  useEffect(() => {
+    if (appConfig?.ga4MeasurementId) {
+      initGA4(appConfig.ga4MeasurementId);
+    }
+  }, [appConfig?.ga4MeasurementId]);
+
+  // Track active tab + 90-second live presence heartbeat (while tab is visible)
+  useEffect(() => {
+    const activeMode =
+      tab === 'today' && activeArchiveJourney?.id === 'natal-01'
+        ? 'natal'
+        : tab === 'today' && activeArchiveJourney?.id === 'praias-01'
+          ? 'praias'
+          : tab === 'today' && activeArchiveJourney
+            ? 'archive'
+            : tab;
+    trackPageView(activeMode);
+    const iv = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        sendTelemetryPing({ mode: activeMode });
+      }
+    }, 90000);
+    return () => clearInterval(iv);
+  }, [tab, activeArchiveJourney?.id, user?.uid]);
 
   useEffect(() => {
     const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();

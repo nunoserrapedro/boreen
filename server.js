@@ -301,6 +301,7 @@ app.get('/api/config', async (_req, res) => {
     return res.json({
       adsenseClient: stored.adsenseClient || process.env.ADSENSE_CLIENT || 'ca-pub-6640802829199496',
       adsenseSlot: stored.adsenseSlot || process.env.ADSENSE_SLOT || '',
+      ga4MeasurementId: stored.ga4MeasurementId || process.env.GA4_MEASUREMENT_ID || '',
       bicaUrl: stored.bicaUrl || process.env.BICA_URL || '',
       mbwayNote: stored.mbwayNote || process.env.MBWAY_NOTE || '',
       sponsorName: stored.sponsorName || '',
@@ -313,6 +314,7 @@ app.get('/api/config', async (_req, res) => {
     return res.json({
       adsenseClient: process.env.ADSENSE_CLIENT || 'ca-pub-6640802829199496',
       adsenseSlot: process.env.ADSENSE_SLOT || '',
+      ga4MeasurementId: process.env.GA4_MEASUREMENT_ID || '',
       bicaUrl: process.env.BICA_URL || '',
       mbwayNote: process.env.MBWAY_NOTE || '',
       sponsorName: '',
@@ -1415,6 +1417,17 @@ app.post('/api/curator/config', requireAuth, requireAdmin, async (req, res) => {
       const s = String(v || '').trim().slice(0, 300);
       return s && (s.startsWith('https://') || s.startsWith('http://')) ? s : '';
     };
+    const rawGa4 = String(req.body?.ga4MeasurementId ?? '').trim().toUpperCase().slice(0, 32);
+    const cleanGa4 = rawGa4 && /^G-[A-Z0-9]{4,20}$/.test(rawGa4) ? rawGa4 : '';
+
+    if (req.body?.ga4Only) {
+      await db
+        .collection('appConfig')
+        .doc('public')
+        .set({ ga4MeasurementId: cleanGa4, updatedAt: new Date().toISOString() }, { merge: true });
+      return res.json({ ok: true, config: { ga4MeasurementId: cleanGa4 } });
+    }
+
     const next = {
       adsenseClient: String(req.body?.adsenseClient || '').trim().slice(0, 64),
       adsenseSlot: String(req.body?.adsenseSlot || '').trim().slice(0, 64),
@@ -1425,11 +1438,164 @@ app.post('/api/curator/config', requireAuth, requireAdmin, async (req, res) => {
       sponsorUrl: cleanUrl(req.body?.sponsorUrl),
       updatedAt: new Date().toISOString(),
     };
+    if (req.body?.ga4MeasurementId !== undefined) {
+      next.ga4MeasurementId = cleanGa4;
+    }
     await db.collection('appConfig').doc('public').set(next, { merge: true });
     return res.json({ ok: true, config: next });
   } catch (err) {
     console.error('POST /api/curator/config error:', err);
     return res.status(500).json({ error: 'Erro ao guardar configuração.' });
+  }
+});
+
+// Lightweight anonymous presence & game-event telemetry (no PII / no cookies)
+const ALLOWED_TELEMETRY_EVENTS = new Set([
+  'journey_started',
+  'journey_completed',
+  'family_started',
+  'whatsapp_share',
+  'duel_created',
+]);
+const ALLOWED_TELEMETRY_MODES = new Set([
+  'today',
+  'family',
+  'natal',
+  'praias',
+  'archive',
+  'live',
+  'leagues',
+  'more',
+]);
+
+app.post('/api/telemetry/ping', optionalAuth, async (req, res) => {
+  try {
+    const rawSid = String(req.body?.sessionId || '').trim();
+    if (!/^[a-zA-Z0-9_-]{8,64}$/.test(rawSid)) {
+      return res.status(400).json({ error: 'Invalid sessionId' });
+    }
+    const nowMs = Date.now();
+    const mode = ALLOWED_TELEMETRY_MODES.has(req.body?.mode) ? req.body.mode : 'today';
+    const device = req.body?.device === 'mobile' ? 'mobile' : 'desktop';
+    const eventType = ALLOWED_TELEMETRY_EVENTS.has(req.body?.event) ? req.body.event : null;
+    const isSignedIn = Boolean(req.user);
+
+    const sessionRef = db.collection('analyticsSessions').doc(rawSid);
+    await sessionRef.set(
+      {
+        sessionId: rawSid,
+        lastSeenMs: nowMs,
+        lastMode: mode,
+        device,
+        isSignedIn,
+        updatedAt: new Date(nowMs).toISOString(),
+      },
+      { merge: true }
+    );
+
+    if (eventType) {
+      await db.collection('analyticsEvents').add({
+        sessionId: rawSid,
+        type: eventType,
+        mode,
+        device,
+        isSignedIn,
+        atMs: nowMs,
+      });
+    }
+
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error('POST /api/telemetry/ping error:', err);
+    return res.status(500).json({ error: 'Telemetry error' });
+  }
+});
+
+// Admin-only live traffic & player analytics (Online now, 1h, 5h, 24h, 7d)
+app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => {
+  try {
+    const nowMs = Date.now();
+    const MS_5M = 5 * 60 * 1000;
+    const MS_1H = 60 * 60 * 1000;
+    const MS_5H = 5 * MS_1H;
+    const MS_24H = 24 * MS_1H;
+    const MS_7D = 7 * MS_24H;
+    const cutoff7d = nowMs - MS_7D;
+
+    const [sessSnap, evSnap] = await Promise.all([
+      db.collection('analyticsSessions').where('lastSeenMs', '>=', cutoff7d).get(),
+      db.collection('analyticsEvents').where('atMs', '>=', cutoff7d).get(),
+    ]);
+
+    const sessions = sessSnap.docs.map((d) => d.data());
+    const events = evSnap.docs.map((d) => d.data());
+
+    const buildWindow = (windowMs) => {
+      const since = nowMs - windowMs;
+      const winSessions = sessions.filter((s) => (s.lastSeenMs || 0) >= since);
+      const winEvents = events.filter((e) => (e.atMs || 0) >= since);
+      return {
+        visitors: winSessions.length,
+        signedIn: winSessions.filter((s) => s.isSignedIn).length,
+        journeysStarted: winEvents.filter((e) => e.type === 'journey_started').length,
+        journeysCompleted: winEvents.filter((e) => e.type === 'journey_completed').length,
+        familyGames: winEvents.filter((e) => e.type === 'family_started').length,
+        whatsappShares: winEvents.filter((e) => e.type === 'whatsapp_share').length,
+      };
+    };
+
+    const onlineSessions = sessions.filter((s) => (s.lastSeenMs || 0) >= nowMs - MS_5M);
+    const onlineByMode = {};
+    for (const s of onlineSessions) {
+      const m = s.lastMode || 'today';
+      onlineByMode[m] = (onlineByMode[m] || 0) + 1;
+    }
+
+    const last24Sessions = sessions.filter((s) => (s.lastSeenMs || 0) >= nowMs - MS_24H);
+    const modeBreakdown24h = {};
+    const deviceBreakdown24h = { mobile: 0, desktop: 0 };
+    for (const s of last24Sessions) {
+      const m = s.lastMode || 'today';
+      modeBreakdown24h[m] = (modeBreakdown24h[m] || 0) + 1;
+      if (s.device === 'mobile') deviceBreakdown24h.mobile += 1;
+      else deviceBreakdown24h.desktop += 1;
+    }
+
+    // 24-hour hourly buckets (oldest -> newest)
+    const hourly24h = [];
+    for (let i = 23; i >= 0; i--) {
+      const bucketEnd = nowMs - i * MS_1H;
+      const bucketStart = bucketEnd - MS_1H;
+      const d = new Date(bucketEnd);
+      const hourLabel = new Intl.DateTimeFormat('pt-PT', {
+        timeZone: 'Europe/Lisbon',
+        hour: '2-digit',
+      }).format(d) + 'h';
+      const vCount = sessions.filter((s) => s.lastSeenMs > bucketStart && s.lastSeenMs <= bucketEnd).length;
+      const eCount = events.filter((e) => e.atMs > bucketStart && e.atMs <= bucketEnd).length;
+      hourly24h.push({ hourLabel, visitors: vCount, events: eCount });
+    }
+
+    return res.json({
+      generatedAt: new Date(nowMs).toISOString(),
+      onlineNow: {
+        visitors: onlineSessions.length,
+        signedIn: onlineSessions.filter((s) => s.isSignedIn).length,
+        byMode: onlineByMode,
+      },
+      windows: {
+        h1: buildWindow(MS_1H),
+        h5: buildWindow(MS_5H),
+        h24: buildWindow(MS_24H),
+        d7: buildWindow(MS_7D),
+      },
+      modeBreakdown24h,
+      deviceBreakdown24h,
+      hourly24h,
+    });
+  } catch (err) {
+    console.error('GET /api/curator/traffic error:', err);
+    return res.status(500).json({ error: 'Erro ao carregar métricas de tráfego.' });
   }
 });
 

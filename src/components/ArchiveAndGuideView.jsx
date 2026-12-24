@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  BarChart3,
   BookOpen,
   Calendar,
   Check,
@@ -20,6 +21,7 @@ import { apiFetch } from '../firebase.js';
 import AzulejoDivider from './AzulejoDivider.jsx';
 import { AdSenseSlot, BicaSupportCard } from './MonetizationWidgets.jsx';
 import JourneyScheduler from './JourneyScheduler.jsx';
+import TrafficDashboard from './TrafficDashboard.jsx';
 import { VISUAL_THEMES } from '../utils/guestStorage.js';
 
 export function ArchiveView({ journeys, user, appConfig = {}, onRequireSignIn, onPlayArchive }) {
@@ -166,7 +168,7 @@ export function MoreView({
   onSaveSettings,
 }) {
   const [section, setSection] = useState('guide');
-  const [curatorSubtab, setCuratorSubtab] = useState('scheduler'); // 'scheduler' | 'reviews' | 'missed' | 'monetization'
+  const [curatorSubtab, setCuratorSubtab] = useState('traffic'); // 'traffic' | 'scheduler' | 'reviews' | 'missed' | 'monetization'
   const [importedSuggestion, setImportedSuggestion] = useState(null);
 
   // Suggest form
@@ -639,6 +641,13 @@ export function MoreView({
         <div className="stack-md">
           <div className="subtabs">
             <button
+              className={`subtab ${curatorSubtab === 'traffic' ? 'active' : ''}`}
+              onClick={() => setCuratorSubtab('traffic')}
+            >
+              <BarChart3 size={14} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
+              Tráfego & Jogadores
+            </button>
+            <button
               className={`subtab ${curatorSubtab === 'scheduler' ? 'active' : ''}`}
               onClick={() => setCuratorSubtab('scheduler')}
             >
@@ -664,6 +673,10 @@ export function MoreView({
               AdSense & Bica
             </button>
           </div>
+
+          {curatorSubtab === 'traffic' && (
+            <TrafficDashboard appConfig={appConfig} onConfigSaved={onConfigSaved} />
+          )}
 
           {curatorSubtab === 'scheduler' && (
             <JourneyScheduler

@@ -18,6 +18,7 @@ import { apiFetch } from '../firebase.js';
 import { playChime, playSoftReject } from '../utils/sound.js';
 import { CelebrationBurst } from './CelebrationBurst.jsx';
 import { getWhatsAppHref } from './ViralShareAndDuel.jsx';
+import { trackEvent } from '../utils/analytics.js';
 
 const PLAYER_COLORS = [
   '#c84b31',
@@ -178,6 +179,7 @@ export default function FamilyPartyView({
       setInput('');
       setLastTurnResult(null);
       setPlayedPackIds((prev) => (prev.includes(selectedJourneyId) ? prev : [...prev, selectedJourneyId]));
+      trackEvent('family_started', { mode: 'family', label: selectedJourneyId });
       setPhase('handoff');
     } catch (err) {
       setSetupError(err.message || 'Erro ao iniciar o modo família.');

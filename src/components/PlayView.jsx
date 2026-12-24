@@ -14,6 +14,7 @@ import { ANIMALS, ANIMAL_BY_ID, NO_MATCH_ANIMAL, getAnimalImage } from '../data/
 import { apiFetch } from '../firebase.js';
 import { playChime, playSoftReject } from '../utils/sound.js';
 import { saveGuestRun } from '../utils/guestStorage.js';
+import { trackEvent } from '../utils/analytics.js';
 import RoadTrack from './RoadTrack.jsx';
 import PortugalRouteMap from './PortugalRouteMap.jsx';
 import AzulejoDivider from './AzulejoDivider.jsx';
@@ -176,6 +177,15 @@ export default function PlayView({
     setLastRejectedText('');
     setAppealStatus('');
     setPhase('playing');
+    const mode =
+      journey?.id === 'natal-01'
+        ? 'natal'
+        : journey?.id === 'praias-01'
+          ? 'praias'
+          : isArchivePlay
+            ? 'archive'
+            : 'today';
+    trackEvent('journey_started', { mode, label: journey?.id });
   }
 
   function handleTimeout() {
@@ -296,6 +306,15 @@ export default function PlayView({
     const nextIdx = qIndex + 1;
     if (nextIdx >= journey.questions.length) {
       setPhase('summary');
+      const mode =
+        journey?.id === 'natal-01'
+          ? 'natal'
+          : journey?.id === 'praias-01'
+            ? 'praias'
+            : isArchivePlay
+              ? 'archive'
+              : 'today';
+      trackEvent('journey_completed', { mode, label: journey?.id });
       if (user && !savedToAccount) {
         await persistCompletedRun(answers, user);
       } else if (!user) {
