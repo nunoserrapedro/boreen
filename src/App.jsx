@@ -427,20 +427,6 @@ export default function App() {
           </nav>
 
           <div className="nav-actions">
-            <div className="skin-quick-switcher" role="group" aria-label="Estilo do jogo">
-              {VISUAL_THEMES.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  className={`skin-quick-btn ${visualTheme === t.id ? 'active' : ''}`}
-                  onClick={() => setVisualTheme(t.id)}
-                  title={`${t.name} — ${t.desc}`}
-                  aria-label={`Estilo ${t.name}`}
-                >
-                  {t.icon}
-                </button>
-              ))}
-            </div>
             <button
               type="button"
               className="skin-cycle-mobile-btn"
@@ -449,7 +435,7 @@ export default function App() {
                 const next = VISUAL_THEMES[(idx + 1) % VISUAL_THEMES.length];
                 setVisualTheme(next.id);
               }}
-              title="Mudar estilo visual"
+              title={`Estilo: ${(VISUAL_THEMES.find((t) => t.id === visualTheme) || VISUAL_THEMES[0]).name} (clica para mudar)`}
               aria-label="Mudar estilo visual"
             >
               {(VISUAL_THEMES.find((t) => t.id === visualTheme) || VISUAL_THEMES[0]).icon}

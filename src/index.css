@@ -3349,18 +3349,24 @@ body {
    ========================================================================= */
 
 .skin-cycle-mobile-btn {
-  display: none;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   border-radius: 999px;
   border: 1.5px solid rgba(255, 255, 255, 0.28);
   background: rgba(255, 255, 255, 0.14);
-  font-size: 0.95rem;
+  font-size: 0.98rem;
   cursor: pointer;
   flex-shrink: 0;
   padding: 0;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+
+.skin-cycle-mobile-btn:hover {
+  transform: scale(1.06);
+  background: rgba(255, 255, 255, 0.24);
 }
 
 [data-theme='board'] .skin-cycle-mobile-btn,
@@ -3744,6 +3750,157 @@ body {
   .explorer-word-chip {
     font-size: 0.79rem;
     padding: 0.22rem 0.48rem;
+  }
+}
+
+/* =========================================================================
+   CLEAN MINIMAL HOME INTRO & 3-STEP GAME OBJECTIVE
+   ========================================================================= */
+
+.hero-card-clean {
+  max-width: 720px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.hero-art.hero-art-compact {
+  height: 148px;
+}
+
+.hero-card-clean .hero-body {
+  padding: 1.15rem 1.25rem 1.25rem;
+}
+
+.intro-goal-box {
+  background: var(--bg-subtle);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.intro-goal-title {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.35;
+  text-align: center;
+}
+
+.intro-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.intro-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.52rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 0.68rem;
+}
+
+.intro-step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--azulejo);
+  color: #ffffff;
+  font-size: 0.76rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 0.08rem;
+}
+
+.intro-step strong {
+  display: block;
+  font-size: 0.84rem;
+  line-height: 1.25;
+  color: var(--ink);
+  margin-bottom: 0.16rem;
+}
+
+.intro-step span {
+  display: block;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--ink-muted);
+}
+
+.intro-step em {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--azulejo-dark, var(--azulejo));
+}
+
+.intro-quick-links {
+  max-width: 720px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.48rem;
+}
+
+.intro-quick-link-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.42rem 0.82rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease, transform 0.14s ease;
+}
+
+.intro-quick-link-pill:hover {
+  border-color: var(--azulejo);
+  color: var(--ink);
+  transform: translateY(-1px);
+}
+
+@media (max-width: 680px) {
+  .hero-art.hero-art-compact {
+    height: 112px;
+  }
+
+  .hero-card-clean .hero-body {
+    padding: 0.9rem 0.9rem 1rem;
+  }
+
+  .intro-goal-box {
+    padding: 0.75rem 0.78rem;
+    gap: 0.55rem;
+  }
+
+  .intro-goal-title {
+    font-size: 0.88rem;
+  }
+
+  .intro-steps-grid {
+    grid-template-columns: 1fr;
+    gap: 0.42rem;
+  }
+
+  .intro-step {
+    padding: 0.5rem 0.6rem;
+  }
+
+  .intro-quick-link-pill {
+    font-size: 0.78rem;
+    padding: 0.36rem 0.72rem;
   }
 }
 

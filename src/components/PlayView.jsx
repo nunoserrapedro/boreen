@@ -436,8 +436,8 @@ export default function PlayView({
           />
         )}
 
-        <div className="card hero-card">
-          <div className="hero-art">
+        <div className="card hero-card hero-card-clean">
+          <div className="hero-art hero-art-compact">
             {visualTheme === 'pop' ? (
               <PopSurfHeroSvg />
             ) : (
@@ -452,123 +452,90 @@ export default function PlayView({
           </div>
 
           <div className="hero-body stack-md">
-            <div className="intro-route-grid">
-              <div className="stack-md">
-                <div className="hero-cta-block">
-                  <button
-                    id="start-journey-btn"
-                    className="btn btn-terracotta btn-lg hero-play-btn"
-                    onClick={startJourney}
-                  >
-                    <Compass size={20} />
-                    {matchingChallenge
-                      ? 'Aceitar desafio e começar'
-                      : journey.isSpecial
-                        ? `Começar ${journey.badgeLabel || 'Edição Especial'}`
-                        : 'Começar a Voltinha de hoje'}
-                    <ArrowRight size={18} />
-                  </button>
-                  <span className="hero-play-meta">
-                    {timerEnabled ? '⏱️ 25s por pergunta' : '🌿 Modo sem temporizador'} · Gratuito e sem conta obrigatória
-                  </span>
+            <div className="hero-cta-block">
+              <button
+                id="start-journey-btn"
+                className="btn btn-terracotta btn-lg hero-play-btn"
+                onClick={startJourney}
+              >
+                <Compass size={20} />
+                {matchingChallenge
+                  ? 'Aceitar desafio e começar'
+                  : journey.isSpecial
+                    ? `Começar ${journey.badgeLabel || 'Edição Especial'}`
+                    : 'Jogar a Voltinha de hoje'}
+                <ArrowRight size={18} />
+              </button>
+              <span className="hero-play-meta">
+                {timerEnabled ? '⏱️ 25s por pergunta' : '🌿 Sem temporizador'} · Grátis e sem login
+              </span>
+            </div>
+
+            <div className="intro-goal-box" aria-label="Objetivo do jogo">
+              <div className="intro-goal-title">
+                🎯 Objetivo: pensa fora da caixa e faz o máximo de km por Portugal!
+              </div>
+              <div className="intro-steps-grid">
+                <div className="intro-step">
+                  <span className="intro-step-num">1</span>
+                  <div>
+                    <strong>7 perguntas sobre Portugal</strong>
+                    <span>Tens 25s para cada uma.</span>
+                  </div>
                 </div>
-
-                <p className="hero-description">
-                  7 perguntas sobre Portugal, 25s cada —{' '}
-                  <strong>quanto mais rara for a tua resposta, mais longe viajas!</strong>
-                </p>
-
-                <RoadTrack routeId={journey.routeId} km={0} visualTheme={visualTheme} compact />
+                <div className="intro-step">
+                  <span className="intro-step-num">2</span>
+                  <div>
+                    <strong>Evita o óbvio</strong>
+                    <span>Ex.: <em>Pastel de Nata</em> = 10 km · <em>Abade de Priscos</em> = 75 km!</span>
+                  </div>
+                </div>
+                <div className="intro-step">
+                  <span className="intro-step-num">3</span>
+                  <div>
+                    <strong>Viaja mais longe</strong>
+                    <span>Soma até 700 km e compara com amigos.</span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
         {!journey.isSpecial && (onOpenFamilyParty || onPlayNatal || onPlayPraias) && (
-          <div className="card compact-modes-card stack-sm">
-            <div className="row-between">
-              <strong style={{ fontSize: '0.96rem' }}>Mais formas de jogar</strong>
-              <span style={{ fontSize: '0.78rem', color: 'var(--ink-soft)' }}>Grátis e ilimitado</span>
-            </div>
-            <div className="compact-modes-grid">
-              {onOpenFamilyParty && (
-                <div className="family-tooltip-wrap" style={{ flex: '1 1 160px' }}>
-                  <button
-                    id="open-family-party-btn"
-                    type="button"
-                    className="btn btn-terracotta btn-sm"
-                    style={{ width: '100%' }}
-                    onClick={onOpenFamilyParty}
-                    aria-describedby="family-spotlight-tooltip"
-                  >
-                    <Users size={15} />
-                    🎄 Família (2–8)
-                  </button>
-                  <div id="family-spotlight-tooltip" className="family-tooltip-card above" role="tooltip">
-                    <strong>Como funciona o Modo Família?</strong>
-                    <p>
-                      2–8 pessoas no mesmo telemóvel à vez, sem repetir respostas — quem arranjar respostas mais raras vence o pódio! 🏆
-                    </p>
-                  </div>
-                </div>
-              )}
-              {onPlayNatal && (
-                <button
-                  id="play-natal-special-btn"
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  style={{ flex: '1 1 140px' }}
-                  onClick={onPlayNatal}
-                >
-                  <Sparkles size={15} />
-                  Especial Natal
-                </button>
-              )}
-              {onPlayPraias && (
-                <button
-                  id="play-praias-special-btn"
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  style={{ flex: '1 1 140px' }}
-                  onClick={onPlayPraias}
-                >
-                  <Waves size={15} />
-                  Especial Praias
-                </button>
-              )}
-            </div>
+          <div className="intro-quick-links">
+            {onOpenFamilyParty && (
+              <button
+                id="open-family-party-btn"
+                type="button"
+                className="intro-quick-link-pill"
+                onClick={onOpenFamilyParty}
+              >
+                🎄 Jogar em Família (2–8)
+              </button>
+            )}
+            {onPlayNatal && (
+              <button
+                id="play-natal-special-btn"
+                type="button"
+                className="intro-quick-link-pill"
+                onClick={onPlayNatal}
+              >
+                ✨ Especial Natal
+              </button>
+            )}
+            {onPlayPraias && (
+              <button
+                id="play-praias-special-btn"
+                type="button"
+                className="intro-quick-link-pill"
+                onClick={onPlayPraias}
+              >
+                🏖️ Especial Praias
+              </button>
+            )}
           </div>
         )}
-
-        <details className="card fauna-accordion">
-          <summary className="fauna-accordion-summary">
-            <span>🦉 Como funcionam os km e a fauna (10 a 100 km)</span>
-            <span style={{ fontSize: '0.78rem', color: 'var(--ink-soft)' }}>Ver escala ▾</span>
-          </summary>
-          <div className="grid-3" style={{ marginTop: '0.85rem' }}>
-            {ANIMALS.map((a) => {
-              const sprite = getAnimalImage(a, visualTheme);
-              return (
-                <div
-                  key={a.id}
-                  className="fauna-card-pt"
-                  style={{ '--pop-card-bg': a.popBg }}
-                >
-                  <img src={sprite} alt={a.name} className="fauna-thumb" />
-                  <div>
-                    <div style={{ fontWeight: 800, fontSize: '0.94rem' }}>{a.name}</div>
-                    <div style={{ fontSize: '0.8rem', color: visualTheme === 'pop' ? '#112233' : a.color, fontWeight: 800 }}>
-                      {a.km} km · {a.rarityLabel}
-                    </div>
-                    <div style={{ fontSize: '0.74rem', color: visualTheme === 'pop' ? '#243547' : 'var(--ink-soft)' }}>
-                      {a.odds}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </details>
       </div>
     );
   }
