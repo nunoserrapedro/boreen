@@ -365,7 +365,7 @@ export default function LeaguesView({
 
                   {period === 'today' && !lg.finishedToday && (
                     <div className="banner banner-blue" style={{ fontSize: '0.88rem' }}>
-                      Os km de hoje ficam ocultos até terminares a jornada de hoje — sem spoilers!
+                      Os km de hoje ficam ocultos até terminares a Voltinha de hoje — sem spoilers!
                     </div>
                   )}
 
@@ -575,7 +575,7 @@ export default function LeaguesView({
             <p style={{ color: 'var(--ink-muted)' }}>A carregar o Ranking Geral…</p>
           ) : sortedGlobal.length === 0 ? (
             <p style={{ color: 'var(--ink-muted)' }}>
-              Ainda ninguém concluiu a jornada de hoje no Ranking Geral — joga hoje para inaugurar o pódio de Portugal!
+              Ainda ninguém concluiu a Voltinha de hoje no Ranking Geral — joga hoje para inaugurar o pódio de Portugal!
             </p>
           ) : (
             <div className="table-wrap">

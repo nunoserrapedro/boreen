@@ -89,7 +89,7 @@ export function ArchiveView({ journeys, user, appConfig = {}, onRequireSignIn, o
   return (
     <div className="stack-lg">
       <div>
-        <h1 style={{ fontSize: '1.85rem' }}>Jornadas Anteriores & Especiais</h1>
+        <h1 style={{ fontSize: '1.85rem' }}>Voltinhas Anteriores & Especiais</h1>
         <p style={{ color: 'var(--ink-muted)', fontSize: '0.94rem' }}>
           Joga o Especial Praias gratuitamente, recupera qualquer dia que tenhas perdido (com conta Google) ou explora todas as respostas.
         </p>
@@ -371,7 +371,7 @@ export function MoreView({
           <div className="card stack-sm">
             <h2 style={{ fontSize: '1.3rem' }}>As regras em 30 segundos</h2>
             <p style={{ color: 'var(--ink-muted)' }}>
-              Todos os dias há uma nova jornada pela estrada portuguesa com <strong>7 perguntas</strong>, sempre pela mesma ordem:
+              Todos os dias há uma nova Voltinha pela estrada portuguesa com <strong>7 perguntas</strong>, sempre pela mesma ordem:
               <em> Vida Portuguesa, Geografia, Música & Entretenimento, História, Desporto, Cultura & Língua e Cultura Geral</em>.
             </p>
             <p style={{ color: 'var(--ink-muted)' }}>

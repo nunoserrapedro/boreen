@@ -393,7 +393,7 @@ export default function PlayView({
             )}
             <div className="hero-art-overlay">
               <span className="hero-kicker">
-                {journey.badgeLabel ? journey.badgeLabel : `Jornada #${numStr}`} · {journey.route?.dayLabel || 'Hoje'}
+                {journey.badgeLabel ? journey.badgeLabel : `Voltinha #${numStr}`} · {journey.route?.dayLabel || 'Hoje'}
               </span>
               <h1>{journey.theme || journey.route?.name}</h1>
             </div>
@@ -413,7 +413,7 @@ export default function PlayView({
                       ? 'Aceitar desafio e começar'
                       : journey.isSpecial
                         ? `Começar ${journey.badgeLabel || 'Edição Especial'}`
-                        : 'Começar a jornada de hoje'}
+                        : 'Começar a Voltinha de hoje'}
                     <ArrowRight size={18} />
                   </button>
                   <span className="hero-play-meta">
@@ -815,10 +815,10 @@ export default function PlayView({
       {isArchivePlay && (
         <div className="banner banner-blue">
           <span>
-            <strong>{journey.badgeLabel || `Jornada do Arquivo #${numStr}`}</strong> concluída!
+            <strong>{journey.badgeLabel || `Voltinha do Arquivo #${numStr}`}</strong> concluída!
           </span>
           <button className="btn btn-secondary btn-sm" onClick={onBackToToday}>
-            Voltar à jornada de hoje
+            Voltar à Voltinha de hoje
           </button>
         </div>
       )}

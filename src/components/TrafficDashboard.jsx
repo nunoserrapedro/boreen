@@ -15,7 +15,7 @@ import { apiFetch } from '../firebase.js';
 import { initGA4 } from '../utils/analytics.js';
 
 const MODE_LABELS = {
-  today: '🧭 Jornada de Hoje',
+  today: '🧭 Voltinha de Hoje',
   family: '🎄 Modo Família',
   natal: '✨ Especial Natal',
   praias: '🏖️ Especial Praias',

@@ -47,7 +47,7 @@ export function downloadDailyCalendarReminder({ hour = 20, minute = 0 } = {}) {
     `DTSTART;TZID=Europe/Lisbon:${fmtLocal(start)}`,
     `DTEND;TZID=Europe/Lisbon:${fmtLocal(end)}`,
     'RRULE:FREQ=DAILY',
-    'SUMMARY:🧭 Voltinha — Jornada Diária de Portugal',
+    'SUMMARY:🧭 Voltinha de Hoje — Trivia por Portugal',
     'DESCRIPTION:7 perguntas sobre Portugal\\, 25 segundos cada! Joga agora e mantém a tua série: https://voltinha.pt',
     'URL:https://voltinha.pt',
     'BEGIN:VALARM',

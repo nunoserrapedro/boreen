@@ -253,7 +253,7 @@ export async function generatePostalCard({
 
   ctx.fillStyle = pal.muted;
   ctx.font = '600 17px system-ui, -apple-system, sans-serif';
-  ctx.fillText('A JORNADA DIÁRIA DE TRIVIA POR PORTUGAL', innerX + 82, headerY + 54);
+  ctx.fillText('O JOGO DIÁRIO DE TRIVIA POR PORTUGAL', innerX + 82, headerY + 54);
 
   // Domain pill on top right
   const pillW = 196;
@@ -281,7 +281,7 @@ export async function generatePostalCard({
   ctx.textAlign = 'left';
   ctx.fillStyle = pal.accent;
   ctx.font = '700 20px system-ui, -apple-system, sans-serif';
-  const metaLine = `${journey?.badgeLabel ? journey.badgeLabel.toUpperCase() : `JORNADA #${numStr}`}${datePt ? `  ·  ${datePt.toUpperCase()}` : ''}${playerName ? `  ·  ${playerName.toUpperCase()}` : ''}`;
+  const metaLine = `${journey?.badgeLabel ? journey.badgeLabel.toUpperCase() : `VOLTINHA #${numStr}`}${datePt ? `  ·  ${datePt.toUpperCase()}` : ''}${playerName ? `  ·  ${playerName.toUpperCase()}` : ''}`;
   ctx.fillText(truncateText(ctx, metaLine, innerW), innerX, metaY);
 
   ctx.fillStyle = pal.ink;
