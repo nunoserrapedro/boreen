@@ -2,6 +2,7 @@ import { LAUNCH_WEEK_JOURNEYS } from './launchWeekJourneys.js';
 import { PRAIAS_SPECIAL_JOURNEY } from './praiasJourney.js';
 import { NATAL_SPECIAL_JOURNEY } from './natalJourney.js';
 import { VINHOS_SPECIAL_JOURNEY } from './vinhosJourney.js';
+import { applyAuditExpansions } from './auditExpansions.js';
 
 export const CATEGORIES = [
   'Vida Portuguesa',
@@ -13,7 +14,7 @@ export const CATEGORIES = [
   'Cultura Geral',
 ];
 
-export const SEED_JOURNEYS = [
+const RAW_SEED_JOURNEYS = [
   ...LAUNCH_WEEK_JOURNEYS,
   {
     id: '008',
@@ -2147,3 +2148,5 @@ export const SEED_JOURNEYS = [
   NATAL_SPECIAL_JOURNEY,
   VINHOS_SPECIAL_JOURNEY,
 ];
+
+export const SEED_JOURNEYS = applyAuditExpansions(RAW_SEED_JOURNEYS);
