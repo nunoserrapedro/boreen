@@ -1841,13 +1841,244 @@ app.post('/api/live-rooms/:code/answer', async (req, res) => {
   }
 });
 
-// Serve built Vite SPA
+// =========================================================================
+// 1v1 CHALLENGES ("Desafia um Amigo" · ?desafio=XXXX)
+// =========================================================================
+const VALID_KM_TIERS = new Set([0, 10, 25, 40, 55, 75, 100]);
+
+function escapeHtmlAttr(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+app.post('/api/challenges', optionalAuth, async (req, res) => {
+  try {
+    const { journeyId, challengerName, answers: rawAnswers, timerOff } = req.body || {};
+    if (!journeyId) {
+      return res.status(400).json({ error: 'Jornada em falta para criar desafio.' });
+    }
+
+    const { todayLisbonStr, byId } = await getLisbonPartition();
+    const journey = byId.get(String(journeyId));
+    if (!journey || journey.dateStr > todayLisbonStr) {
+      return res.status(404).json({ error: 'Jornada não disponível para desafio.' });
+    }
+
+    let finalName = String(challengerName || '').trim().slice(0, 28);
+    let sourceAnswers = Array.isArray(rawAnswers) ? rawAnswers : null;
+    let finalTimerOff = Boolean(timerOff);
+
+    // If signed in and a server-verified run exists, prefer it for anti-tamper accuracy
+    if (req.user) {
+      const [runSnap, profSnap] = await Promise.all([
+        db.collection('journeyRuns').doc(`${req.user.uid}_${journey.id}`).get(),
+        db.collection('userProfiles').doc(req.user.uid).get(),
+      ]);
+      if (!finalName) {
+        finalName = String(
+          profSnap.exists ? profSnap.data().nickname : req.user.name || ''
+        )
+          .trim()
+          .slice(0, 28);
+      }
+      if (runSnap.exists && Array.isArray(runSnap.data().answers) && runSnap.data().answers.length === 7) {
+        sourceAnswers = runSnap.data().answers;
+        finalTimerOff = Boolean(runSnap.data().timerOff);
+      }
+    }
+
+    if (!finalName) finalName = 'Um amigo';
+
+    if (!sourceAnswers || sourceAnswers.length !== journey.questions.length) {
+      return res.status(400).json({ error: 'Completa as 7 perguntas antes de criar um desafio.' });
+    }
+
+    // Validate each answer against the canonical journey answer list so guest scores cannot be forged
+    const validatedAnswers = journey.questions.map((q, idx) => {
+      const a = sourceAnswers[idx] || {};
+      const candidate = String(a.canonicalName || a.answerText || '').trim();
+      let matched = false;
+      let canonicalName = null;
+      let km = 0;
+
+      if (a.matched && candidate) {
+        const hit = (q.answers || []).find(
+          (opt) => normalizePt(opt.name) === normalizePt(candidate)
+        );
+        if (hit) {
+          matched = true;
+          canonicalName = hit.name;
+          km = Number(hit.km) || 0;
+        } else {
+          const m = matchAnswer(q, candidate);
+          if (m.status === 'matched') {
+            matched = true;
+            canonicalName = m.answer.name;
+            km = Number(m.answer.km) || 0;
+          }
+        }
+      }
+
+      if (!VALID_KM_TIERS.has(km)) km = 0;
+      const animal = matched ? getAnimalForKm(km) : { id: 'nenhum', emoji: '⬛', name: 'Sem resposta' };
+      return {
+        questionIndex: idx,
+        category: q.category,
+        prompt: q.prompt,
+        canonicalName,
+        km,
+        animalId: animal.id,
+        matched,
+      };
+    });
+
+    const totalKm = validatedAnswers.reduce((sum, a) => sum + (a.km || 0), 0);
+    const code = randomCode(7);
+    const route = getRouteById(journey.routeId);
+    const nowIso = new Date().toISOString();
+
+    const docData = {
+      code,
+      journeyId: journey.id,
+      journeyNumber: journey.number,
+      dateStr: journey.dateStr,
+      routeId: journey.routeId,
+      routeName: route.name,
+      theme: journey.theme || route.name,
+      challengerName: finalName,
+      challengerUid: req.user?.uid || '',
+      totalKm,
+      timerOff: finalTimerOff,
+      answers: validatedAnswers,
+      createdAt: nowIso,
+    };
+
+    await db.collection('challenges').doc(code).set(docData);
+
+    const animalEmojis = validatedAnswers
+      .map((a) => (a.matched ? getAnimalForKm(a.km).emoji : '⬛'))
+      .join('');
+
+    return res.json({
+      code,
+      challenge: {
+        code,
+        journeyId: docData.journeyId,
+        journeyNumber: docData.journeyNumber,
+        dateStr: docData.dateStr,
+        routeId: docData.routeId,
+        routeName: docData.routeName,
+        theme: docData.theme,
+        challengerName: docData.challengerName,
+        totalKm: docData.totalKm,
+        timerOff: docData.timerOff,
+        animalEmojis,
+        createdAt: docData.createdAt,
+      },
+    });
+  } catch (err) {
+    console.error('POST /api/challenges error:', err);
+    return res.status(500).json({ error: 'Erro ao criar link de desafio.' });
+  }
+});
+
+app.get('/api/challenges/:code', optionalAuth, async (req, res) => {
+  try {
+    const code = String(req.params.code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!code || code.length < 4 || code.length > 12) {
+      return res.status(404).json({ error: 'Desafio não encontrado.' });
+    }
+
+    const snap = await db.collection('challenges').doc(code).get();
+    if (!snap.exists) {
+      return res.status(404).json({ error: 'Este desafio não existe ou expirou.' });
+    }
+
+    const ch = snap.data();
+    const { todayLisbonStr } = await getLisbonPartition();
+    if (ch.dateStr && ch.dateStr > todayLisbonStr) {
+      return res.status(404).json({ error: 'Jornada ainda não disponível.' });
+    }
+
+    let canReveal = req.query.reveal === '1';
+    if (!canReveal && req.user) {
+      if (ch.challengerUid && ch.challengerUid === req.user.uid) {
+        canReveal = true;
+      } else {
+        const myRun = await db.collection('journeyRuns').doc(`${req.user.uid}_${ch.journeyId}`).get();
+        if (myRun.exists) canReveal = true;
+      }
+    }
+
+    const animalEmojis = (ch.answers || [])
+      .map((a) => (a.matched ? getAnimalForKm(a.km).emoji : '⬛'))
+      .join('');
+
+    return res.json({
+      challenge: {
+        code: ch.code,
+        journeyId: ch.journeyId,
+        journeyNumber: ch.journeyNumber,
+        dateStr: ch.dateStr,
+        routeId: ch.routeId,
+        routeName: ch.routeName,
+        theme: ch.theme,
+        challengerName: ch.challengerName,
+        totalKm: ch.totalKm,
+        timerOff: Boolean(ch.timerOff),
+        animalEmojis,
+        createdAt: ch.createdAt,
+        revealed: Boolean(canReveal),
+        answers: canReveal ? ch.answers : null,
+      },
+    });
+  } catch (err) {
+    console.error('GET /api/challenges/:code error:', err);
+    return res.status(500).json({ error: 'Erro ao carregar desafio.' });
+  }
+});
+
+// Serve built Vite SPA (with dynamic WhatsApp/OG preview for ?desafio= links)
 const distDir = path.join(__dirname, 'dist');
 if (fs.existsSync(distDir)) {
-  app.use(express.static(distDir));
-  app.get('*', (req, res, next) => {
+  const indexHtmlPath = path.join(distDir, 'index.html');
+  app.use(express.static(distDir, { index: false }));
+  app.get('*', async (req, res, next) => {
     if (req.path.startsWith('/api/')) return next();
-    return res.sendFile(path.join(distDir, 'index.html'));
+    const rawDesafio = typeof req.query.desafio === 'string' ? req.query.desafio.trim().toUpperCase().replace(/[^A-Z0-9]/g, '') : '';
+    if (rawDesafio && rawDesafio.length >= 4 && rawDesafio.length <= 12) {
+      try {
+        const snap = await db.collection('challenges').doc(rawDesafio).get();
+        if (snap.exists) {
+          const ch = snap.data();
+          const numStr = String(ch.journeyNumber || ch.journeyId).padStart(3, '0');
+          const ogTitle = escapeHtmlAttr(
+            `⚔️ ${ch.challengerName} fez ${ch.totalKm} km na Voltinha #${numStr}!`
+          );
+          const ogDesc = escapeHtmlAttr(
+            `Consegues bater os ${ch.totalKm} km de ${ch.challengerName} em "${ch.theme}"? 7 perguntas sobre Portugal em 3 minutos.`
+          );
+          let html = fs.readFileSync(indexHtmlPath, 'utf8');
+          html = html
+            .replace(/<title>[^<]*<\/title>/, `<title>${ogTitle}</title>`)
+            .replace(
+              /<meta property="og:title" content="[^"]*"\s*\/?>/,
+              `<meta property="og:title" content="${ogTitle}" />`
+            )
+            .replace(
+              /<meta[\s\S]*?property="og:description"[\s\S]*?content="[^"]*"[\s\S]*?\/>/,
+              `<meta property="og:description" content="${ogDesc}" />`
+            );
+          return res.type('html').send(html);
+        }
+      } catch (err) {
+        console.warn('OG challenge lookup failed:', err?.message);
+      }
+    }
+    return res.sendFile(indexHtmlPath);
   });
 }
 

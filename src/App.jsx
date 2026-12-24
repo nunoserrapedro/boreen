@@ -55,6 +55,8 @@ export default function App() {
   // Auth popup fallback banner
   const [authPopupError, setAuthPopupError] = useState('');
   const [initialLeagueCode, setInitialLeagueCode] = useState('');
+  const [activeChallenge, setActiveChallenge] = useState(null);
+  const [challengeNotice, setChallengeNotice] = useState('');
 
   useEffect(() => {
     const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
@@ -68,7 +70,46 @@ export default function App() {
       setInitialLeagueCode(liga.toUpperCase());
       setTab('leagues');
     }
+
+    const desafio = params.get('desafio');
+    if (desafio) {
+      const cleanCode = desafio.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (cleanCode) {
+        apiFetch(`/api/challenges/${cleanCode}`)
+          .then((res) => {
+            if (res?.challenge) {
+              setActiveChallenge(res.challenge);
+              setTab('today');
+            }
+          })
+          .catch((err) => {
+            setChallengeNotice(err.message || 'Não foi possível encontrar este desafio.');
+          });
+      }
+    }
   }, []);
+
+  // If the incoming 1v1 challenge targets an archive journey (not today's), open that exact journey automatically
+  useEffect(() => {
+    if (!activeChallenge || !todayJourney) return;
+    if (activeChallenge.journeyId === todayJourney.id) return;
+    if (activeArchiveJourney?.id === activeChallenge.journeyId) return;
+
+    apiFetch(`/api/journeys/${activeChallenge.journeyId}/play`)
+      .then((data) => {
+        setActiveArchiveJourney(data.journey);
+        setActiveArchiveRun(data.existingRun || null);
+      })
+      .catch(() => {});
+  }, [activeChallenge?.code, activeChallenge?.journeyId, todayJourney?.id, activeArchiveJourney?.id]);
+
+  function dismissChallenge() {
+    setActiveChallenge(null);
+    setChallengeNotice('');
+    if (window.location.search.includes('desafio=')) {
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }
 
   function navigateTab(nextTab) {
     setTab(nextTab);
@@ -354,6 +395,15 @@ export default function App() {
           </div>
         )}
 
+        {challengeNotice && (
+          <div className="banner banner-blue" style={{ marginBottom: '1rem' }}>
+            <span>{challengeNotice}</span>
+            <button className="btn btn-secondary btn-sm" onClick={dismissChallenge}>
+              Fechar
+            </button>
+          </div>
+        )}
+
         {tab === 'today' && (
           <PlayView
             journey={showingArchiveGame ? activeArchiveJourney : todayJourney}
@@ -363,6 +413,8 @@ export default function App() {
             user={user}
             profile={profile}
             appConfig={appConfig}
+            activeChallenge={activeChallenge}
+            onDismissChallenge={dismissChallenge}
             onRequireSignIn={handleSignIn}
             onRunSaved={(run, updatedProfile, wasArchive) => {
               if (updatedProfile) setProfile((p) => ({ ...p, ...updatedProfile }));

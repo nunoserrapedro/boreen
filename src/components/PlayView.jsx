@@ -1,12 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
-  Check,
   Clock,
   Compass,
   Flag,
   Search,
-  Share2,
   Sparkles,
 } from 'lucide-react';
 import { ANIMALS, ANIMAL_BY_ID, NO_MATCH_ANIMAL } from '../data/animals.js';
@@ -16,6 +14,11 @@ import RoadTrack from './RoadTrack.jsx';
 import PortugalRouteMap from './PortugalRouteMap.jsx';
 import AzulejoDivider from './AzulejoDivider.jsx';
 import { AdSenseSlot, BicaSupportCard } from './MonetizationWidgets.jsx';
+import {
+  ChallengeIntroBanner,
+  DuelComparisonCard,
+  ViralSharePanel,
+} from './ViralShareAndDuel.jsx';
 
 const QUESTION_SECONDS = 25;
 
@@ -35,12 +38,16 @@ export default function PlayView({
   user,
   profile,
   appConfig = {},
+  activeChallenge = null,
+  onDismissChallenge,
   onRequireSignIn,
   onRunSaved,
   onBackToToday,
 }) {
   const timerEnabled = profile?.timerEnabled ?? true;
   const soundEnabled = profile?.soundEnabled ?? true;
+  const matchingChallenge =
+    activeChallenge && activeChallenge.journeyId === journey?.id ? activeChallenge : null;
 
   const [phase, setPhase] = useState(existingRun ? 'summary' : 'intro');
   const [midnightSec, setMidnightSec] = useState(msUntilMidnight ? Math.round(msUntilMidnight / 1000) : null);
@@ -66,7 +73,6 @@ export default function PlayView({
   const [revealData, setRevealData] = useState(null);
   const [loadingReveal, setLoadingReveal] = useState(false);
   const [answerSearch, setAnswerSearch] = useState('');
-  const [copiedShare, setCopiedShare] = useState(false);
   const [savingRun, setSavingRun] = useState(false);
   const [savedToAccount, setSavedToAccount] = useState(Boolean(existingRun));
 
@@ -80,14 +86,17 @@ export default function PlayView({
     } else {
       setAnswers([]);
       setQIndex(0);
-      setPhase(isArchivePlay ? 'playing' : 'intro');
+      const hasChallengeForThisJourney = Boolean(
+        activeChallenge && activeChallenge.journeyId === journey?.id
+      );
+      setPhase(isArchivePlay && !hasChallengeForThisJourney ? 'playing' : 'intro');
       setSavedToAccount(false);
     }
     setRevealData(null);
     setFeedback(null);
     setInput('');
     setTimeLeft(QUESTION_SECONDS);
-  }, [journey?.id, existingRun?.completedAt, isArchivePlay]);
+  }, [journey?.id, existingRun?.completedAt, isArchivePlay, activeChallenge?.code]);
 
   useEffect(() => {
     if (phase !== 'playing' || !timerEnabled) return;
@@ -317,19 +326,6 @@ export default function PlayView({
     }
   }
 
-  function handleShare() {
-    const emojis = answers
-      .map((a) => (a?.matched ? ANIMAL_BY_ID[a.animalId]?.emoji || '🐦' : '⬛'))
-      .join('');
-    const numStr = String(journey.number).padStart(3, '0');
-    const url = window.location.origin;
-    const text = `🇵🇹 Voltinha #${numStr} · ${totalKm} km\n${journey.route?.name || ''}\n${emojis}\n${url}`;
-    navigator.clipboard?.writeText(text).then(() => {
-      setCopiedShare(true);
-      setTimeout(() => setCopiedShare(false), 2600);
-    });
-  }
-
   // ========================
   // INTRO SCREEN
   // ========================
@@ -337,6 +333,14 @@ export default function PlayView({
     const numStr = String(journey.number).padStart(3, '0');
     return (
       <div className="stack-lg">
+        {matchingChallenge && (
+          <ChallengeIntroBanner
+            challenge={matchingChallenge}
+            onAccept={startJourney}
+            onDismiss={onDismissChallenge}
+          />
+        )}
+
         <div className="card hero-card">
           <div className="hero-art">
             <img src="/images/voltinha-hero.jpg" alt="Estrada rural portuguesa rumo ao mar" />
@@ -365,7 +369,7 @@ export default function PlayView({
                     onClick={startJourney}
                   >
                     <Compass size={20} />
-                    Começar a jornada de hoje
+                    {matchingChallenge ? 'Aceitar desafio e começar' : 'Começar a jornada de hoje'}
                     <ArrowRight size={18} />
                   </button>
                 </div>
@@ -415,6 +419,11 @@ export default function PlayView({
 
     return (
       <div className="stack-md">
+        {matchingChallenge && (
+          <div className="duel-target-pill">
+            ⚔️ Meta do duelo: bater os {matchingChallenge.totalKm} km de {matchingChallenge.challengerName}
+          </div>
+        )}
         {isArchivePlay && (
           <div className="banner banner-blue">
             <span>
@@ -678,6 +687,15 @@ export default function PlayView({
         </div>
       )}
 
+      {matchingChallenge && (
+        <DuelComparisonCard
+          challenge={matchingChallenge}
+          myAnswers={answers}
+          myTotalKm={totalKm}
+          journey={journey}
+        />
+      )}
+
       <div className="card stack-md">
         <div className="row-between">
           <div>
@@ -692,13 +710,18 @@ export default function PlayView({
               </div>
             )}
           </div>
-          <div className="row">
-            <button id="share-results-btn" className="btn btn-terracotta" onClick={handleShare}>
-              {copiedShare ? <Check size={17} /> : <Share2 size={17} />}
-              {copiedShare ? 'Copiado!' : 'Partilhar resultado'}
-            </button>
-          </div>
         </div>
+
+        <ViralSharePanel
+          journey={journey}
+          answers={answers}
+          totalKm={totalKm}
+          streak={profile?.streak || 0}
+          timerOff={!timerEnabled}
+          user={user}
+          profile={profile}
+          activeChallenge={matchingChallenge}
+        />
 
         <div className="summary-route-grid">
           <div className="stack-md">
