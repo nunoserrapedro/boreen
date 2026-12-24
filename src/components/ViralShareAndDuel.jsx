@@ -265,6 +265,7 @@ export function ViralSharePanel({
 }) {
   const [copiedText, setCopiedText] = useState(false);
   const [customNote, setCustomNote] = useState('');
+  const [showComposer, setShowComposer] = useState(false);
 
   // Postal PNG state
   const [generatingPostal, setGeneratingPostal] = useState(false);
@@ -428,45 +429,7 @@ export function ViralSharePanel({
 
   return (
     <div className="viral-share-wrap stack-sm">
-      <div className="share-composer-box">
-        <label htmlFor="custom-share-note" className="share-composer-label">
-          ✍️ Escreve uma mensagem antes de partilhar (WhatsApp, Instagram, etc.)
-        </label>
-        <input
-          id="custom-share-note"
-          className="input share-composer-input"
-          type="text"
-          maxLength={140}
-          placeholder="Ex: Quem consegue bater os meus km hoje? 🔥"
-          value={customNote}
-          onChange={(e) => setCustomNote(e.target.value)}
-        />
-        <div className="share-quick-chips">
-          {quickNoteChips.map((chip) => (
-            <button
-              key={chip}
-              type="button"
-              className={`share-quick-chip ${customNote === chip ? 'active' : ''}`}
-              onClick={() => setCustomNote((prev) => (prev === chip ? '' : chip))}
-            >
-              {chip}
-            </button>
-          ))}
-        </div>
-      </div>
-
       <div className="viral-action-bar">
-        <button
-          id="open-postal-btn"
-          type="button"
-          className="btn btn-terracotta"
-          onClick={handleOpenPostal}
-          disabled={generatingPostal}
-        >
-          <ImageIcon size={17} />
-          {generatingPostal ? 'A gerar Postal…' : 'Postal (PNG)'}
-        </button>
-
         <a
           id="whatsapp-share-btn"
           className="btn btn-whatsapp"
@@ -475,9 +438,20 @@ export function ViralSharePanel({
           rel="noopener noreferrer"
           onClick={() => trackEvent('whatsapp_share', { mode: journey?.id === 'natal-01' ? 'natal' : journey?.id === 'praias-01' ? 'praias' : 'today' })}
         >
-          <MessageCircle size={17} />
+          <MessageCircle size={16} />
           WhatsApp
         </a>
+
+        <button
+          id="open-postal-btn"
+          type="button"
+          className="btn btn-terracotta"
+          onClick={handleOpenPostal}
+          disabled={generatingPostal}
+        >
+          <ImageIcon size={16} />
+          {generatingPostal ? 'A gerar…' : 'Postal (PNG)'}
+        </button>
 
         <button
           id="challenge-friend-btn"
@@ -485,8 +459,8 @@ export function ViralSharePanel({
           className={`btn ${showChallengeBox ? 'btn-primary' : 'btn-gold'}`}
           onClick={() => setShowChallengeBox((v) => !v)}
         >
-          <Swords size={17} />
-          Desafiar amigo (1v1)
+          <Swords size={16} />
+          Desafiar 1v1
         </button>
 
         <button
@@ -496,9 +470,58 @@ export function ViralSharePanel({
           onClick={handleCopyText}
         >
           {copiedText ? <Check size={16} /> : <Copy size={16} />}
-          {copiedText ? 'Copiado!' : 'Copiar texto'}
+          {copiedText ? 'Copiado!' : 'Copiar'}
         </button>
       </div>
+
+      {!showComposer ? (
+        <button
+          type="button"
+          className="share-composer-toggle"
+          onClick={() => setShowComposer(true)}
+        >
+          <span>
+            ✍️ {customNote ? `Mensagem: "${customNote}"` : 'Adicionar mensagem personalizada antes de partilhar'}
+          </span>
+        </button>
+      ) : (
+        <div className="share-composer-box">
+          <div className="row-between" style={{ gap: '0.4rem' }}>
+            <label htmlFor="custom-share-note" className="share-composer-label">
+              ✍️ Mensagem antes de partilhar
+            </label>
+            <button
+              type="button"
+              className="duel-dismiss-btn"
+              onClick={() => setShowComposer(false)}
+              aria-label="Fechar mensagem"
+            >
+              <X size={14} />
+            </button>
+          </div>
+          <input
+            id="custom-share-note"
+            className="input share-composer-input"
+            type="text"
+            maxLength={140}
+            placeholder="Ex: Quem consegue bater os meus km? 🔥"
+            value={customNote}
+            onChange={(e) => setCustomNote(e.target.value)}
+          />
+          <div className="share-quick-chips">
+            {quickNoteChips.map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                className={`share-quick-chip ${customNote === chip ? 'active' : ''}`}
+                onClick={() => setCustomNote((prev) => (prev === chip ? '' : chip))}
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {showChallengeBox && (
         <div className="duel-creator-box stack-sm" id="duel-creator-box">

@@ -431,47 +431,40 @@ export default function PlayView({
                 </div>
 
                 <p className="hero-description">
-                  Sete perguntas sobre Portugal, 25 segundos cada. Todas têm muitas respostas certas —{' '}
-                  <strong>quanto mais rara for a tua resposta, mais longe viajas</strong> pela estrada de hoje.
+                  7 perguntas sobre Portugal, 25s cada —{' '}
+                  <strong>quanto mais rara for a tua resposta, mais longe viajas!</strong>
                 </p>
 
                 <RoadTrack routeId={journey.routeId} km={0} visualTheme={visualTheme} compact />
               </div>
-
-              <PortugalRouteMap routeId={journey.routeId} km={0} />
             </div>
           </div>
         </div>
 
-        {!journey.isSpecial && (onOpenFamilyParty || onPlayNatal) && (
-          <div className="natal-spotlight">
-            <div style={{ maxWidth: '580px' }}>
-              <span className="natal-kicker">
-                🎄 ESPECIAL DE NATAL · SEM LIMITE DE RONDAS
-              </span>
-              <h3>Ceia de Natal em Família — Passa o Telemóvel!</h3>
-              <p>
-                À mesa com a família? Joguem <strong>2 a 8 pessoas no mesmo telemóvel</strong> sem poder repetir respostas — ou experimenta o Especial Natal a solo, grátis e ilimitado!
-              </p>
+        {!journey.isSpecial && (onOpenFamilyParty || onPlayNatal || onPlayPraias) && (
+          <div className="card compact-modes-card stack-sm">
+            <div className="row-between">
+              <strong style={{ fontSize: '0.96rem' }}>Mais formas de jogar</strong>
+              <span style={{ fontSize: '0.78rem', color: 'var(--ink-soft)' }}>Grátis e ilimitado</span>
             </div>
-            <div className="natal-cta-group">
+            <div className="compact-modes-grid">
               {onOpenFamilyParty && (
-                <div className="family-tooltip-wrap">
+                <div className="family-tooltip-wrap" style={{ flex: '1 1 160px' }}>
                   <button
                     id="open-family-party-btn"
                     type="button"
-                    className="btn natal-cta-primary"
+                    className="btn btn-terracotta btn-sm"
+                    style={{ width: '100%' }}
                     onClick={onOpenFamilyParty}
                     aria-describedby="family-spotlight-tooltip"
                   >
-                    <Users size={17} />
-                    Modo Família (2–8)
-                    <ArrowRight size={16} />
+                    <Users size={15} />
+                    🎄 Família (2–8)
                   </button>
                   <div id="family-spotlight-tooltip" className="family-tooltip-card above" role="tooltip">
                     <strong>Como funciona o Modo Família?</strong>
                     <p>
-                      1. Escrevam os nomes (2–8 jogadores) · 2. Passem o telemóvel à vez · 3. Sem repetir respostas — quem arranjar respostas mais raras vence o pódio! 🏆
+                      2–8 pessoas no mesmo telemóvel à vez, sem repetir respostas — quem arranjar respostas mais raras vence o pódio! 🏆
                     </p>
                   </div>
                 </div>
@@ -480,50 +473,36 @@ export default function PlayView({
                 <button
                   id="play-natal-special-btn"
                   type="button"
-                  className="btn natal-cta-secondary"
+                  className="btn btn-secondary btn-sm"
+                  style={{ flex: '1 1 140px' }}
                   onClick={onPlayNatal}
                 >
-                  <Sparkles size={16} />
-                  Especial Natal (Solo)
+                  <Sparkles size={15} />
+                  Especial Natal
+                </button>
+              )}
+              {onPlayPraias && (
+                <button
+                  id="play-praias-special-btn"
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  style={{ flex: '1 1 140px' }}
+                  onClick={onPlayPraias}
+                >
+                  <Waves size={15} />
+                  Especial Praias
                 </button>
               )}
             </div>
           </div>
         )}
 
-        {!journey.isSpecial && onPlayPraias && (
-          <div className="praias-spotlight">
-            <div style={{ maxWidth: '580px' }}>
-              <span className="praias-kicker">
-                <Waves size={14} />
-                EDIÇÃO ESPECIAL · CULTURA BALNEAR PORTUGUESA
-              </span>
-              <h3>Rota das Praias de Portugal</h3>
-              <p>
-                Algarve, picos de surf da Nazaré e Ericeira, Costa Vicentina, praias fluviais, ilhas e bolas de Berlim — testa o teu verão português em 7 perguntas!
-              </p>
-            </div>
-            <button
-              id="play-praias-special-btn"
-              type="button"
-              className="btn praias-cta-btn"
-              onClick={onPlayPraias}
-            >
-              <Waves size={17} />
-              Jogar Especial Praias
-              <ArrowRight size={16} />
-            </button>
-          </div>
-        )}
-
-        <AzulejoDivider label="Insígnias da fauna ibérica · 10 km a 100 km" />
-
-        <div className="card stack-md">
-          <div className="row-between">
-            <h2 style={{ fontSize: '1.22rem' }}>Cada resposta certa avista um animal de Portugal</h2>
-            <span style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>Máximo 700 km por dia</span>
-          </div>
-          <div className="grid-3">
+        <details className="card fauna-accordion">
+          <summary className="fauna-accordion-summary">
+            <span>🦉 Como funcionam os km e a fauna (10 a 100 km)</span>
+            <span style={{ fontSize: '0.78rem', color: 'var(--ink-soft)' }}>Ver escala ▾</span>
+          </summary>
+          <div className="grid-3" style={{ marginTop: '0.85rem' }}>
             {ANIMALS.map((a) => {
               const sprite = getAnimalImage(a, visualTheme);
               return (
@@ -546,7 +525,7 @@ export default function PlayView({
               );
             })}
           </div>
-        </div>
+        </details>
       </div>
     );
   }
@@ -849,15 +828,17 @@ export default function PlayView({
                 ? (journey.theme || journey.route?.name || journey.badgeLabel)
                 : `Voltinha #${numStr} · ${journey.theme || journey.route?.name}`}
             </span>
-            <h1 style={{ fontSize: '2.1rem', marginTop: '0.2rem' }}>{animatedTotalKm} km percorridos</h1>
+            <h1 className="summary-km-title">
+              {animatedTotalKm} km <span className="summary-km-sub">percorridos</span>
+            </h1>
             {!isArchivePlay && midnightSec !== null && (
-              <div style={{ fontSize: '0.84rem', color: 'var(--ink-muted)', marginTop: '0.15rem' }}>
-                <Clock size={14} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
-                Próxima Voltinha em <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{formatCountdown(midnightSec)}</strong> (meia-noite de Lisboa)
+              <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', marginTop: '0.15rem' }}>
+                <Clock size={13} style={{ verticalAlign: '-2px', marginRight: '0.28rem' }} />
+                Próxima em <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{formatCountdown(midnightSec)}</strong>
               </div>
             )}
           </div>
-          <div className="row" style={{ flexWrap: 'wrap' }}>
+          <div className="row" style={{ flexWrap: 'wrap', gap: '0.45rem' }}>
             {onOpenRanking && (
               <button
                 type="button"
@@ -865,7 +846,7 @@ export default function PlayView({
                 onClick={onOpenRanking}
               >
                 <Trophy size={15} />
-                Ranking Geral
+                Ranking
               </button>
             )}
             {onOpenFamilyParty && (
@@ -877,7 +858,7 @@ export default function PlayView({
                   aria-describedby="family-summary-tooltip"
                 >
                   <Users size={15} />
-                  🎄 Jogar em Família
+                  🎄 Família
                 </button>
                 <div id="family-summary-tooltip" className="family-tooltip-card below align-right" role="tooltip">
                   <strong>Passa o Telemóvel (2–8 jogadores)</strong>
@@ -900,8 +881,6 @@ export default function PlayView({
           profile={profile}
           activeChallenge={matchingChallenge}
         />
-
-        <DailyReminderCard appConfig={appConfig} compact />
 
         <div className="summary-route-grid">
           <div className="stack-md">
@@ -971,6 +950,8 @@ export default function PlayView({
             );
           })}
         </div>
+
+        <DailyReminderCard appConfig={appConfig} compact />
       </div>
 
       {/* Tasteful Support & Post-Game AdSense / Sponsor Slot */}

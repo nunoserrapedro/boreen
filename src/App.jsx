@@ -441,6 +441,19 @@ export default function App() {
                 </button>
               ))}
             </div>
+            <button
+              type="button"
+              className="skin-cycle-mobile-btn"
+              onClick={() => {
+                const idx = VISUAL_THEMES.findIndex((t) => t.id === visualTheme);
+                const next = VISUAL_THEMES[(idx + 1) % VISUAL_THEMES.length];
+                setVisualTheme(next.id);
+              }}
+              title="Mudar estilo visual"
+              aria-label="Mudar estilo visual"
+            >
+              {(VISUAL_THEMES.find((t) => t.id === visualTheme) || VISUAL_THEMES[0]).icon}
+            </button>
             {user && (profile?.streak || 0) > 0 && (
               <span className="streak-chip" title={`Melhor série: ${profile?.bestStreak || profile.streak} dias`}>
                 <Flame size={14} /> {profile.streak}
@@ -448,12 +461,14 @@ export default function App() {
             )}
             {user ? (
               <button
-                className="btn btn-secondary btn-sm"
+                className="btn btn-secondary btn-sm header-user-btn"
                 onClick={() => navigateTab('more')}
                 title={user.email || ''}
               >
-                <User size={15} />
-                {(profile?.nickname || user.displayName || 'Conta').split(' ')[0]}
+                <User size={14} style={{ flexShrink: 0 }} />
+                <span className="header-user-name">
+                  {(profile?.nickname || user.displayName || 'Conta').split(' ')[0]}
+                </span>
               </button>
             ) : (
               <button id="header-signin-btn" className="btn btn-primary btn-sm" onClick={handleSignIn}>
