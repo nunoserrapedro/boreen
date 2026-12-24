@@ -92,9 +92,176 @@ async function getAllJourneys() {
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
+const AUTOPILOT_CORE_CATEGORIES = [
+  'Vida Portuguesa',
+  'Geografia',
+  'Música & Entretenimento',
+  'História',
+  'Desporto',
+  'Cultura & Língua',
+  'Cultura Geral',
+];
+const autopilotLocks = new Map(); // dateStr -> Promise
+
+function deterministicHash(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function isSeasonalPrompt(prompt = '') {
+  const n = normalizePt(prompt);
+  return (
+    n.includes('natal') ||
+    n.includes('consoada') ||
+    n.includes('presepio') ||
+    n.includes('passagem de ano')
+  );
+}
+
+/**
+ * 100% curated Autopilot safety net:
+ * If no daily Voltinha is manually scheduled for todayLisbonStr, automatically assembles
+ * 7 distinct questions (1 per core category) EXCLUSIVELY from our audited SEED_JOURNEYS bank,
+ * prioritizing questions not used in the last 14 days (never invents unverified answers).
+ */
+async function ensureTodayJourneyAutopilot(allJourneys, todayLisbonStr) {
+  const hasExactToday = allJourneys.some((j) => !j.isSpecial && j.dateStr === todayLisbonStr);
+  if (hasExactToday) return null;
+
+  if (autopilotLocks.has(todayLisbonStr)) {
+    return autopilotLocks.get(todayLisbonStr);
+  }
+
+  const task = (async () => {
+    try {
+      // Re-check Firestore directly to stay safe across multiple Cloud Run instances
+      const existingTodaySnap = await db
+        .collection('journeys')
+        .where('dateStr', '==', todayLisbonStr)
+        .get();
+      const alreadyExists = existingTodaySnap.docs.some((d) => !d.data()?.isSpecial);
+      if (alreadyExists) return null;
+
+      const monthNum = Number(todayLisbonStr.slice(5, 7));
+      const allowSeasonal = monthNum === 12;
+
+      // Map each audited prompt -> last date it appeared in any daily journey
+      const lastUsedByPrompt = new Map();
+      const dailyJourneys = allJourneys
+        .filter((j) => !j.isSpecial && j.dateStr)
+        .sort((a, b) => (a.dateStr || '').localeCompare(b.dateStr || ''));
+      for (const j of dailyJourneys) {
+        for (const q of j.questions || []) {
+          const ph = computePromptHash(q.prompt || '');
+          if (ph) lastUsedByPrompt.set(ph, j.dateStr);
+        }
+      }
+
+      // Build curated candidate pool from audited SEED_JOURNEYS only
+      const poolByCategory = new Map(AUTOPILOT_CORE_CATEGORIES.map((c) => [c, []]));
+      const seenPrompts = new Set();
+      for (const sj of SEED_JOURNEYS) {
+        for (const q of sj.questions || []) {
+          const ph = computePromptHash(q.prompt || '');
+          if (!ph || seenPrompts.has(ph)) continue;
+          if (!allowSeasonal && isSeasonalPrompt(q.prompt)) continue;
+          const cat = AUTOPILOT_CORE_CATEGORIES.includes(q.category)
+            ? q.category
+            : q.category === 'Geografia & Território'
+              ? 'Geografia'
+              : q.category === 'Gastronomia'
+                ? 'Vida Portuguesa'
+                : 'Cultura Geral';
+          seenPrompts.add(ph);
+          poolByCategory.get(cat).push({
+            ...q,
+            category: cat,
+            topicTag: q.topicTag || inferTopicTag(q.prompt, cat),
+            _promptHash: ph,
+            _lastUsed: lastUsedByPrompt.get(ph) || '0000-00-00',
+          });
+        }
+      }
+
+      const chosenQuestions = [];
+      const usedPromptHashes = new Set();
+      for (let ci = 0; ci < AUTOPILOT_CORE_CATEGORIES.length; ci++) {
+        const cat = AUTOPILOT_CORE_CATEGORIES[ci];
+        const candidates = (poolByCategory.get(cat) || []).filter(
+          (c) => !usedPromptHashes.has(c._promptHash)
+        );
+        if (candidates.length === 0) continue;
+
+        // Sort oldest-used first, then deterministic date-seeded tie-break
+        candidates.sort((a, b) => {
+          const dCmp = a._lastUsed.localeCompare(b._lastUsed);
+          if (dCmp !== 0) return dCmp;
+          const ha = deterministicHash(`${todayLisbonStr}:${cat}:${a._promptHash}`);
+          const hb = deterministicHash(`${todayLisbonStr}:${cat}:${b._promptHash}`);
+          return ha - hb;
+        });
+
+        // Pick from the least-recently-used tier deterministically
+        const oldestDate = candidates[0]._lastUsed;
+        const freshTier = candidates.filter(
+          (c) => c._lastUsed === oldestDate || daysBetween(c._lastUsed, todayLisbonStr) >= 14
+        );
+        const pickPool = freshTier.length > 0 ? freshTier : candidates;
+        const pickIdx = deterministicHash(`${todayLisbonStr}:slot:${ci}`) % pickPool.length;
+        const picked = pickPool[pickIdx];
+        usedPromptHashes.add(picked._promptHash);
+        const { _promptHash, _lastUsed, ...cleanQ } = picked;
+        chosenQuestions.push(cleanQ);
+      }
+
+      if (chosenQuestions.length !== 7) return null;
+
+      const maxNum = dailyJourneys.reduce((m, j) => Math.max(m, Number(j.number) || 0), 15);
+      const nextNum = maxNum + 1;
+      const nextId = String(nextNum).padStart(3, '0');
+      const routeId = getSuggestedRouteForDate(todayLisbonStr);
+      const route = getRouteById(routeId);
+      const newJourney = {
+        id: nextId,
+        number: nextNum,
+        dateStr: todayLisbonStr,
+        routeId,
+        theme: route?.name ? `Voltinha por ${route.name}` : `Voltinha #${nextId}`,
+        questions: chosenQuestions,
+        autoGenerated: true,
+        seedVersion: SEED_VERSION,
+        answerCounts: {},
+        invalidCounts: {},
+        totalPlayers: 0,
+        createdAt: new Date().toISOString(),
+      };
+
+      await db.collection('journeys').doc(nextId).set(newJourney);
+      console.log(`Autopilot created curated daily Voltinha #${nextId} for ${todayLisbonStr} (route=${routeId}).`);
+      return newJourney;
+    } catch (err) {
+      console.error('Autopilot daily journey creation error:', err);
+      return null;
+    } finally {
+      autopilotLocks.delete(todayLisbonStr);
+    }
+  })();
+
+  autopilotLocks.set(todayLisbonStr, task);
+  return task;
+}
+
 async function getLisbonPartition() {
   const todayLisbonStr = getLisbonDateStr();
-  const all = await getAllJourneys();
+  let all = await getAllJourneys();
+  const autoCreated = await ensureTodayJourneyAutopilot(all, todayLisbonStr);
+  if (autoCreated) {
+    all = [...all, autoCreated];
+  }
   const part = partitionJourneysByLisbonDate(all, todayLisbonStr);
   return { todayLisbonStr, all, ...part };
 }
