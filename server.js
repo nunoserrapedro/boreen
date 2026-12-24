@@ -130,7 +130,7 @@ function randomCode(len = 5) {
 
 // Seed journeys into Firestore Enterprise (idempotent)
 let seededPromise = null;
-const SEED_VERSION = 2;
+const SEED_VERSION = 3;
 
 function mergeSeedQuestions(existingQuestions = [], seedQuestions = []) {
   return seedQuestions.map((sq, idx) => {

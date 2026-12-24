@@ -129,6 +129,13 @@ export const TOPIC_TAGS = [
   { id: 'natal:simbolos', category: 'Cultura & Língua', label: 'Presépio & Árvore de Natal' },
   { id: 'natal:bebidas-frutos', category: 'Vida Portuguesa', label: 'Bebidas & Frutos Secos de Natal' },
   { id: 'natal:tradicoes', category: 'Cultura & Língua', label: 'Tradições de Natal em PT' },
+  { id: 'cultura:castas-vinho', category: 'Cultura & Língua', label: 'Castas de Vinho Português' },
+  { id: 'vinhos:regioes', category: 'Cultura & Língua', label: 'Regiões Vitivinícolas & DOC' },
+  { id: 'vinhos:queijos', category: 'Cultura & Língua', label: 'Queijos Tradicionais' },
+  { id: 'vinhos:enchidos', category: 'Vida Portuguesa', label: 'Enchidos & Fumeiro' },
+  { id: 'vinhos:petiscos', category: 'Vida Portuguesa', label: 'Petiscos de Tasca' },
+  { id: 'vinhos:licores', category: 'Vida Portuguesa', label: 'Licores & Aguardentes' },
+  { id: 'vinhos:conventuais', category: 'Cultura & Língua', label: 'Doces Conventuais' },
 ];
 
 export const TOPIC_TAG_MAP = Object.fromEntries(TOPIC_TAGS.map((t) => [t.id, t]));

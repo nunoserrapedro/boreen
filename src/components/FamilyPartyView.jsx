@@ -83,6 +83,12 @@ export default function FamilyPartyView({
       subtitle: 'Doces, Ceia, Filmes, Músicas, Presépio e Tradições',
       badge: 'Recomendado',
     });
+    map.set('vinhos-01', {
+      id: 'vinhos-01',
+      title: '🍷 Especial Vinhos, Castas & Mesa',
+      subtitle: 'Castas de vinho, DOCs, Queijos, Enchidos, Petiscos e Licores',
+      badge: 'Novo',
+    });
     map.set('praias-01', {
       id: 'praias-01',
       title: '🏖️ Especial Praias de Portugal',
