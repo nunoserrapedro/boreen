@@ -130,7 +130,7 @@ function randomCode(len = 5) {
 
 // Seed journeys into Firestore Enterprise (idempotent)
 let seededPromise = null;
-const SEED_VERSION = 7;
+const SEED_VERSION = 8;
 const DYNAMIC_KM_THRESHOLD = 30; // Switch from curated km to live player-frequency km once a question has >= 30 recorded answers
 
 function computeDynamicKm(curatedKm, answerCount, qCounts = {}) {
@@ -151,7 +151,7 @@ function computeDynamicKm(curatedKm, answerCount, qCounts = {}) {
 function mergeSeedQuestions(existingQuestions = [], seedQuestions = []) {
   return seedQuestions.map((sq, idx) => {
     const eq = existingQuestions[idx];
-    if (!eq) return sq;
+    if (!eq || normalizePt(eq.prompt) !== normalizePt(sq.prompt)) return sq;
     const nearMissNorms = new Set((sq.nearMisses || []).map((nm) => normalizePt(nm.text)));
     const mergedAnswers = (eq.answers || []).filter((a) => !nearMissNorms.has(normalizePt(a.name)));
     const byNorm = new Map();

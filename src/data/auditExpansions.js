@@ -1,5 +1,6 @@
 import { normalizePt } from '../engine/matcher.js';
 import { EXPANSIONS_PART_2 } from './auditExpansionsPart2.js';
+import { LAUNCH_WEEK_QUESTION_REPLACEMENTS } from './launchWeekUpgrades.js';
 
 /**
  * Comprehensive Portuguese trivia audit expansions across Journeys #001–#015.
@@ -1197,7 +1198,16 @@ function deduplicateQuestionAliases(answers) {
 export function applyAuditExpansions(journeys) {
   return journeys.map((j) => {
     const questions = j.questions.map((q, qi) => {
-      const patch = EXPANSIONS[`${j.id}:${qi}`];
+      const slotKey = `${j.id}:${qi}`;
+      const replacement = LAUNCH_WEEK_QUESTION_REPLACEMENTS[slotKey];
+      if (replacement) {
+        return {
+          ...replacement,
+          answers: deduplicateQuestionAliases([...(replacement.answers || [])]),
+        };
+      }
+
+      const patch = EXPANSIONS[slotKey];
       let merged = [...(q.answers || [])];
 
       if (patch) {
