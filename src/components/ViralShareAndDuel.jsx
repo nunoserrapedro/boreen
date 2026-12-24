@@ -541,11 +541,13 @@ export function ViralSharePanel({
           onClick={() => setShowPostalModal(false)}
         >
           <div className="postal-modal-card stack-md" onClick={(e) => e.stopPropagation()}>
-            <div className="row-between">
-              <div>
-                <h3 style={{ fontSize: '1.2rem' }}>Postal da Voltinha #{numStr}</h3>
-                <p style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
-                  100% sem spoilers · Pronto para Instagram Stories e WhatsApp
+            <div className="postal-modal-head">
+              <div style={{ minWidth: 0 }}>
+                <h3 style={{ fontSize: '1.15rem', lineHeight: 1.2 }}>
+                  Postal da Voltinha {journey?.isSpecial ? `· ${journey.badgeLabel || 'Especial'}` : `#${numStr}`}
+                </h3>
+                <p style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', marginTop: '0.15rem' }}>
+                  100% sem spoilers · Pronto para Stories e WhatsApp
                 </p>
               </div>
               <button
@@ -553,6 +555,7 @@ export function ViralSharePanel({
                 className="duel-dismiss-btn"
                 onClick={() => setShowPostalModal(false)}
                 aria-label="Fechar pré-visualização"
+                style={{ flexShrink: 0 }}
               >
                 <X size={18} />
               </button>

@@ -327,7 +327,7 @@ export default function App() {
       const data = await apiFetch(`/api/journeys/${journeyId}/play`);
       setActiveArchiveJourney(data.journey);
       setActiveArchiveRun(data.existingRun || null);
-      setTab('today');
+      navigateTab('today');
     } catch (err) {
       alert(err.message);
     }
@@ -356,7 +356,7 @@ export default function App() {
             className="brand"
             onClick={() => {
               setActiveArchiveJourney(null);
-              setTab('today');
+              navigateTab('today');
             }}
           >
             <span className="brand-mark">V</span>
@@ -371,7 +371,7 @@ export default function App() {
               className={`nav-btn ${tab === 'today' ? 'active' : ''}`}
               onClick={() => {
                 setActiveArchiveJourney(null);
-                setTab('today');
+                navigateTab('today');
               }}
             >
               <Compass size={16} />
@@ -379,35 +379,35 @@ export default function App() {
             </button>
             <button
               className={`nav-btn ${tab === 'family' ? 'active' : ''}`}
-              onClick={() => setTab('family')}
+              onClick={() => navigateTab('family')}
             >
               <Users size={16} />
               Família 🎄
             </button>
             <button
               className={`nav-btn ${tab === 'leagues' ? 'active' : ''}`}
-              onClick={() => setTab('leagues')}
+              onClick={() => navigateTab('leagues')}
             >
               <Trophy size={16} />
               Ranking
             </button>
             <button
               className={`nav-btn ${tab === 'archive' ? 'active' : ''}`}
-              onClick={() => setTab('archive')}
+              onClick={() => navigateTab('archive')}
             >
               <Archive size={16} />
               Arquivo
             </button>
             <button
               className={`nav-btn ${tab === 'live' ? 'active' : ''}`}
-              onClick={() => setTab('live')}
+              onClick={() => navigateTab('live')}
             >
               <Radio size={16} />
               Ao Vivo
             </button>
             <button
               className={`nav-btn ${tab === 'more' ? 'active' : ''}`}
-              onClick={() => setTab('more')}
+              onClick={() => navigateTab('more')}
             >
               <BookOpen size={16} />
               Mais
@@ -437,7 +437,7 @@ export default function App() {
             {user ? (
               <button
                 className="btn btn-secondary btn-sm"
-                onClick={() => setTab('more')}
+                onClick={() => navigateTab('more')}
                 title={user.email || ''}
               >
                 <User size={15} />
@@ -445,7 +445,8 @@ export default function App() {
               </button>
             ) : (
               <button id="header-signin-btn" className="btn btn-primary btn-sm" onClick={handleSignIn}>
-                Entrar com Google
+                <span className="signin-desktop-label">Entrar com Google</span>
+                <span className="signin-mobile-label">Entrar</span>
               </button>
             )}
           </div>
@@ -656,7 +657,7 @@ export default function App() {
           className={`mobile-nav-btn ${tab === 'today' ? 'active' : ''}`}
           onClick={() => {
             setActiveArchiveJourney(null);
-            setTab('today');
+            navigateTab('today');
           }}
         >
           <Compass size={19} />
@@ -664,28 +665,28 @@ export default function App() {
         </button>
         <button
           className={`mobile-nav-btn ${tab === 'family' ? 'active' : ''}`}
-          onClick={() => setTab('family')}
+          onClick={() => navigateTab('family')}
         >
           <Users size={19} />
           Família
         </button>
         <button
           className={`mobile-nav-btn ${tab === 'leagues' ? 'active' : ''}`}
-          onClick={() => setTab('leagues')}
+          onClick={() => navigateTab('leagues')}
         >
           <Trophy size={19} />
           Ranking
         </button>
         <button
           className={`mobile-nav-btn ${tab === 'archive' ? 'active' : ''}`}
-          onClick={() => setTab('archive')}
+          onClick={() => navigateTab('archive')}
         >
           <Archive size={19} />
           Arquivo
         </button>
         <button
           className={`mobile-nav-btn ${tab === 'more' ? 'active' : ''}`}
-          onClick={() => setTab('more')}
+          onClick={() => navigateTab('more')}
         >
           <BookOpen size={19} />
           Mais

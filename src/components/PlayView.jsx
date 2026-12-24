@@ -633,7 +633,7 @@ export default function PlayView({
                     type="text"
                     autoComplete="off"
                     autoCorrect="off"
-                    placeholder="Escreve uma resposta rara…"
+                    placeholder="Escreve uma resposta…"
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     disabled={submitting}
@@ -826,7 +826,9 @@ export default function PlayView({
         <div className="row-between">
           <div>
             <span className="category-tag">
-              {journey.badgeLabel || `Voltinha #${numStr}`} · {journey.theme || journey.route?.name}
+              {journey.badgeLabel
+                ? (journey.theme || journey.route?.name || journey.badgeLabel)
+                : `Voltinha #${numStr} · ${journey.theme || journey.route?.name}`}
             </span>
             <h1 style={{ fontSize: '2.1rem', marginTop: '0.2rem' }}>{animatedTotalKm} km percorridos</h1>
             {!isArchivePlay && midnightSec !== null && (

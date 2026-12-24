@@ -3007,5 +3007,131 @@ body {
   }
 }
 
+/* =========================================================================
+   MOBILE AUDIT FIXES (360px - 430px PHONES)
+   ========================================================================= */
+
+.signin-mobile-label {
+  display: none;
+}
+
+.km-badge {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.postal-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 0.75rem;
+}
+
+.hero-art-overlay {
+  background: linear-gradient(
+    to top,
+    rgba(10, 22, 36, 0.9) 0%,
+    rgba(10, 22, 36, 0.52) 55%,
+    rgba(10, 22, 36, 0.14) 100%
+  );
+}
+
+.hero-art-overlay h1 {
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+}
+
+/* Ensure RoadTrack km bubble never overlaps the start endpoint label */
+.scenic-asphalt {
+  margin-top: 1.45rem;
+}
+
+.scenic-landmarks-row {
+  align-items: flex-start;
+}
+
+.scenic-landmark-item {
+  font-size: 0.7rem;
+  line-height: 1.2;
+}
+
+/* Ensure AzulejoDivider label wraps cleanly instead of clipping horizontally */
+.azulejo-divider {
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.azulejo-divider-label {
+  white-space: normal;
+  text-align: center;
+  line-height: 1.3;
+  max-width: 78%;
+}
+
+@media (max-width: 740px) {
+  .signin-desktop-label {
+    display: none;
+  }
+
+  .signin-mobile-label {
+    display: inline;
+  }
+
+  #header-signin-btn {
+    white-space: nowrap;
+    padding: 0.4rem 0.72rem;
+    font-size: 0.8rem;
+  }
+
+  /* Wrap segmented subtabs into clean rows with ZERO horizontal clipping or scrollbars */
+  .subtabs {
+    width: 100%;
+    flex-wrap: wrap;
+    overflow-x: visible;
+    gap: 0.35rem;
+  }
+
+  .subtab {
+    white-space: nowrap;
+    padding: 0.4rem 0.68rem;
+    font-size: 0.8rem;
+    flex-shrink: 0;
+  }
+
+  /* Keep reveal card compact so 'Próxima pergunta' clears the bottom mobile nav */
+  .reveal-card {
+    padding: 0.85rem 0.95rem;
+    gap: 0.65rem;
+  }
+
+  .fauna-reveal-img {
+    width: 64px;
+    height: 64px;
+  }
+
+  .postal-modal-backdrop {
+    padding: 0.75rem;
+    padding-bottom: 5rem;
+    align-items: center;
+  }
+
+  .postal-modal-card {
+    padding: 0.95rem 1rem;
+    max-height: calc(100dvh - 1.5rem);
+    overflow-y: auto;
+  }
+
+  .postal-preview-img {
+    max-height: 50vh;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+  }
+
+  .site-footer-links {
+    gap: 0.35rem 0.55rem;
+  }
+}
+
 
 
