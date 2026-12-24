@@ -298,7 +298,7 @@ function randomCode(len = 5) {
 
 // Seed journeys into Firestore Enterprise (idempotent)
 let seededPromise = null;
-const SEED_VERSION = 8;
+const SEED_VERSION = 9;
 const DYNAMIC_KM_THRESHOLD = 30; // Switch from curated km to live player-frequency km once a question has >= 30 recorded answers
 
 function computeDynamicKm(curatedKm, answerCount, qCounts = {}) {
