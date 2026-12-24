@@ -4,6 +4,7 @@ import { apiFetch } from '../firebase.js';
 import { DISTRICTS, DISTRICT_BY_ID, MACRO_REGIONS } from '../data/districts.js';
 import {
   getPersistentGuestId,
+  loadGuestRuns,
   loadSavedDistrict,
   saveSavedDistrict,
 } from '../utils/guestStorage.js';
@@ -65,13 +66,21 @@ export default function DistrictBattleCard({
     setSubmitting(true);
     setError('');
     try {
+      let effectiveAnswers = Array.isArray(answers) && answers.length > 0 ? answers : [];
+      if (!user && effectiveAnswers.length === 0) {
+        const guestRuns = Object.values(loadGuestRuns() || {});
+        const latestGuest = guestRuns
+          .filter((r) => Array.isArray(r?.answers) && r.answers.length > 0)
+          .sort((a, b) => String(b.completedAt || '').localeCompare(String(a.completedAt || '')))[0];
+        if (latestGuest) effectiveAnswers = latestGuest.answers;
+      }
       const res = await apiFetch('/api/districts/vote', {
         method: 'POST',
         body: JSON.stringify({
           districtId: dId,
           guestId: user ? undefined : getPersistentGuestId(),
           journeyId: journey?.id,
-          answers,
+          answers: effectiveAnswers,
         }),
       });
       saveSavedDistrict(dId);
@@ -289,6 +298,59 @@ export default function DistrictBattleCard({
         </a>
       </div>
 
+      {/* 1-click District Selector directly inside Ranking → Distritos */}
+      <div className="card-subtle stack-sm">
+        <div style={{ fontSize: '0.88rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+          <MapPin size={15} color="var(--terracotta)" />
+          {votedDistrict && myDistrictMeta
+            ? `A representar ${myDistrictMeta.name} hoje!`
+            : 'Escolhe o teu distrito para somar os teus km de hoje:'}
+        </div>
+        <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          <select
+            id="district-battle-full-select"
+            className="select"
+            value={selectedDistrict}
+            onChange={(e) => setSelectedDistrict(e.target.value)}
+            aria-label="Escolhe o teu distrito"
+            style={{ flex: '1 1 180px', padding: '0.48rem 0.7rem', fontSize: '0.88rem' }}
+          >
+            <option value="">Escolhe o teu distrito…</option>
+            {DISTRICTS_BY_REGION.map((grp) => (
+              <optgroup key={grp.id} label={`${grp.emoji} ${grp.name}`}>
+                {grp.items.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+          <button
+            id="district-battle-full-vote-btn"
+            type="button"
+            className={`btn btn-sm ${votedDistrict && votedDistrict === selectedDistrict ? 'btn-secondary' : 'btn-terracotta'}`}
+            onClick={() => handleVote()}
+            disabled={submitting || !selectedDistrict}
+          >
+            {submitting ? (
+              'A registar…'
+            ) : votedDistrict && votedDistrict === selectedDistrict ? (
+              <>
+                <Check size={14} /> Registado!
+              </>
+            ) : (
+              'Somar os meus km'
+            )}
+          </button>
+        </div>
+        {error && (
+          <div style={{ fontSize: '0.8rem', color: 'var(--terracotta)', fontWeight: 600 }}>
+            {error}
+          </div>
+        )}
+      </div>
+
       {/* Scope & Sort toggles */}
       <div className="row-between" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
         <div className="subtabs">
@@ -371,7 +433,7 @@ export default function DistrictBattleCard({
         <p style={{ color: 'var(--ink-muted)' }}>A carregar a Batalha dos Distritos…</p>
       ) : sortedDistricts.length === 0 ? (
         <p style={{ color: 'var(--ink-muted)' }}>
-          Ainda nenhum distrito pontuou {scope === 'today' ? 'hoje' : ''} — termina a Voltinha de hoje e escolhe o teu distrito para inaugurar o mapa!
+          Ainda nenhum distrito pontuou {scope === 'today' ? 'hoje' : ''} — termina a Voltinha de hoje e escolhe o teu distrito acima para inaugurar o mapa!
         </p>
       ) : (
         <div className="table-wrap">
@@ -381,8 +443,8 @@ export default function DistrictBattleCard({
                 <th>#</th>
                 <th>Distrito / Região</th>
                 <th>Total km</th>
-                <th>Média</th>
-                <th>Jogadores</th>
+                <th className="hide-mobile-col">Média</th>
+                <th className="hide-mobile-col">Jogadores</th>
               </tr>
             </thead>
             <tbody>
@@ -396,9 +458,9 @@ export default function DistrictBattleCard({
                       {d.name}
                       {isMine ? ' (o teu)' : ''}
                     </td>
-                    <td style={{ fontWeight: 800, color: 'var(--azulejo)' }}>{d.km} km</td>
-                    <td style={{ fontWeight: 700, color: 'var(--ink-muted)' }}>{d.avgKm} km</td>
-                    <td style={{ color: 'var(--ink-muted)' }}>{d.players}</td>
+                    <td style={{ fontWeight: 800, color: 'var(--azulejo)', whiteSpace: 'nowrap' }}>{d.km} km</td>
+                    <td className="hide-mobile-col" style={{ fontWeight: 700, color: 'var(--ink-muted)' }}>{d.avgKm} km</td>
+                    <td className="hide-mobile-col" style={{ color: 'var(--ink-muted)' }}>{d.players}</td>
                   </tr>
                 );
               })}
