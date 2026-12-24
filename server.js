@@ -1,0 +1,1859 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import express from 'express';
+import cors from 'cors';
+import { initializeApp, applicationDefault, getApps } from 'firebase-admin/app';
+import { getAuth as getAdminAuth } from 'firebase-admin/auth';
+import { getFirestore as getAdminFirestore } from 'firebase-admin/firestore';
+
+import { SEED_JOURNEYS } from './src/data/journeys.js';
+import { getAnimalForKm } from './src/data/animals.js';
+import { getRouteById } from './src/data/routes.js';
+import { matchAnswer, normalizePt } from './src/engine/matcher.js';
+import {
+  DEFAULT_COOLDOWN_DAYS,
+  addDaysToDateStr,
+  computePromptHash,
+  getSuggestedRouteForDate,
+  getTopicCooldownMap,
+  inferTopicTag,
+  partitionJourneysByLisbonDate,
+  validateCandidateJourney,
+} from './src/engine/scheduler.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const firebaseConfigPath = path.join(__dirname, 'firebase-applet-config.json');
+const firebaseConfig = JSON.parse(fs.readFileSync(firebaseConfigPath, 'utf8'));
+
+const adminApp = getApps().length
+  ? getApps()[0]
+  : initializeApp({
+      credential: applicationDefault(),
+      projectId: firebaseConfig.projectId,
+    });
+
+const adminAuth = getAdminAuth(adminApp);
+const db = getAdminFirestore(adminApp, firebaseConfig.firestoreDatabaseId);
+
+const ADMIN_EMAILS = new Set(['nunoserrapedro@gmail.com']);
+const TODAY_JOURNEY_ID = '008';
+const PERCENT_THRESHOLD = 30;
+
+// SSE subscribers per live room code
+const roomStreams = new Map();
+
+function broadcastRoom(roomCode, payload) {
+  const clients = roomStreams.get(roomCode);
+  if (!clients || clients.size === 0) return;
+  const data = `data: ${JSON.stringify(payload)}\n\n`;
+  for (const res of clients) {
+    try {
+      res.write(data);
+    } catch {
+      clients.delete(res);
+    }
+  }
+}
+
+// Date helpers (Europe/Lisbon)
+function getLisbonDateStr(date = new Date()) {
+  const fmt = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Lisbon',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+  return fmt.format(date);
+}
+
+function getMsUntilLisbonMidnight(now = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Lisbon',
+    hour12: false,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).formatToParts(now);
+  const h = Number(parts.find((p) => p.type === 'hour')?.value || 0) % 24;
+  const m = Number(parts.find((p) => p.type === 'minute')?.value || 0);
+  const s = Number(parts.find((p) => p.type === 'second')?.value || 0);
+  const elapsedSec = h * 3600 + m * 60 + s;
+  return Math.max(1000, (86400 - elapsedSec) * 1000);
+}
+
+async function getAllJourneys() {
+  await ensureSeeded();
+  const snap = await db.collection('journeys').get();
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
+async function getLisbonPartition() {
+  const todayLisbonStr = getLisbonDateStr();
+  const all = await getAllJourneys();
+  const part = partitionJourneysByLisbonDate(all, todayLisbonStr);
+  return { todayLisbonStr, all, ...part };
+}
+
+function getWeekKey(dateStr) {
+  const d = new Date(`${dateStr}T12:00:00Z`);
+  const day = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+}
+
+function getMonthKey(dateStr) {
+  return dateStr.slice(0, 7);
+}
+
+function daysBetween(dateA, dateB) {
+  if (!dateA || !dateB) return 999;
+  const a = new Date(`${dateA}T00:00:00Z`);
+  const b = new Date(`${dateB}T00:00:00Z`);
+  return Math.round((b - a) / 86400000);
+}
+
+function randomCode(len = 5) {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let out = '';
+  for (let i = 0; i < len; i++) {
+    out += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return out;
+}
+
+// Seed journeys into Firestore Enterprise (idempotent)
+let seededPromise = null;
+async function ensureSeeded() {
+  if (seededPromise) return seededPromise;
+  seededPromise = (async () => {
+    try {
+      const snap = await db.collection('journeys').limit(1).get();
+      if (!snap.empty) {
+        // Ensure every seed journey exists and migrate legacy Terriola seed themes to Voltinha
+        const existingSnap = await db.collection('journeys').select('number', 'theme').get();
+        const existingMap = new Map(existingSnap.docs.map((d) => [d.id, d.data()]));
+        const batch = db.batch();
+        let changed = 0;
+        for (const j of SEED_JOURNEYS) {
+          const cur = existingMap.get(j.id);
+          if (!cur) {
+            batch.set(db.collection('journeys').doc(j.id), {
+              ...j,
+              answerCounts: {},
+              invalidCounts: {},
+              totalPlayers: 0,
+              createdAt: new Date().toISOString(),
+            });
+            changed++;
+          } else if (typeof cur.theme === 'string' && cur.theme.includes('Terriola')) {
+            batch.update(db.collection('journeys').doc(j.id), {
+              theme: cur.theme.replaceAll('Terriola', 'Voltinha'),
+            });
+            changed++;
+          }
+        }
+        if (changed > 0) await batch.commit();
+        return;
+      }
+
+      const batch = db.batch();
+      for (const j of SEED_JOURNEYS) {
+        batch.set(db.collection('journeys').doc(j.id), {
+          ...j,
+          answerCounts: {},
+          invalidCounts: {},
+          totalPlayers: 0,
+          createdAt: new Date().toISOString(),
+        });
+      }
+      await batch.commit();
+      console.log(`Seeded ${SEED_JOURNEYS.length} Voltinha journeys to Firestore (${firebaseConfig.firestoreDatabaseId}).`);
+    } catch (err) {
+      seededPromise = null;
+      console.error('Failed to seed journeys:', err.message);
+      throw err;
+    }
+  })();
+  return seededPromise;
+}
+
+// Auth middleware
+async function optionalAuth(req, _res, next) {
+  const header = req.headers.authorization || '';
+  if (header.startsWith('Bearer ')) {
+    const token = header.slice(7).trim();
+    if (token) {
+      try {
+        req.user = await adminAuth.verifyIdToken(token);
+      } catch {
+        req.user = null;
+      }
+    }
+  }
+  next();
+}
+
+async function requireAuth(req, res, next) {
+  const header = req.headers.authorization || '';
+  if (!header.startsWith('Bearer ')) {
+    return res.status(401).json({ error: 'Autenticação necessária. Inicia sessão com a tua conta Google.' });
+  }
+  const token = header.slice(7).trim();
+  try {
+    req.user = await adminAuth.verifyIdToken(token);
+    return next();
+  } catch {
+    return res.status(401).json({ error: 'Sessão inválida ou expirada. Volta a iniciar sessão.' });
+  }
+}
+
+function requireAdmin(req, res, next) {
+  if (!req.user?.email || !ADMIN_EMAILS.has(req.user.email.toLowerCase())) {
+    return res.status(403).json({ error: 'Acesso reservado à curadoria da Voltinha.' });
+  }
+  return next();
+}
+
+function stripAnswers(journey) {
+  const route = getRouteById(journey.routeId);
+  return {
+    id: journey.id,
+    number: journey.number,
+    dateStr: journey.dateStr,
+    routeId: journey.routeId,
+    route,
+    theme: journey.theme || route.name,
+    isAbroad: Boolean(journey.isAbroad),
+    totalPlayers: journey.totalPlayers || 0,
+    questions: (journey.questions || []).map((q, index) => ({
+      index,
+      category: q.category,
+      prompt: q.prompt,
+      ruleNote: q.ruleNote,
+      answerCount: (q.answers || []).length,
+    })),
+  };
+}
+
+function buildPublicRoomState(room, journey) {
+  const route = getRouteById(room.routeId || journey?.routeId);
+  const qIndex = room.currentQuestionIndex ?? 0;
+  const q = journey?.questions?.[qIndex];
+  const playersArr = Object.entries(room.players || {}).map(([id, p]) => ({
+    id,
+    name: p.name,
+    totalKm: p.totalKm || 0,
+    currentAnswer: p.answers?.[String(qIndex)] || null,
+    answers: p.answers || {},
+  }));
+  playersArr.sort((a, b) => b.totalKm - a.totalKm || a.name.localeCompare(b.name, 'pt'));
+
+  return {
+    roomCode: room.roomCode,
+    journeyId: room.journeyId,
+    journeyTitle: room.journeyTitle,
+    routeId: room.routeId,
+    route,
+    status: room.status,
+    currentQuestionIndex: qIndex,
+    totalQuestions: journey?.questions?.length || 7,
+    questionStartedAt: room.questionStartedAt || null,
+    currentQuestion: q
+      ? {
+          index: qIndex,
+          category: q.category,
+          prompt: q.prompt,
+          ruleNote: q.ruleNote,
+          // Reveal top answers only in reveal/finished states
+          rarestExamples:
+            room.status === 'reveal' || room.status === 'finished'
+              ? (q.answers || [])
+                  .filter((a) => a.km >= 75)
+                  .slice(0, 6)
+                  .map((a) => ({ name: a.name, km: a.km }))
+              : undefined,
+        }
+      : null,
+    players: playersArr,
+  };
+}
+
+const app = express();
+app.use(cors());
+app.use(express.json({ limit: '1mb' }));
+
+app.get('/api/health', (_req, res) => {
+  res.json({ ok: true, service: 'voltinha', database: firebaseConfig.firestoreDatabaseId });
+});
+
+app.get('/api/config', async (_req, res) => {
+  try {
+    const snap = await db.collection('appConfig').doc('public').get();
+    const stored = snap.exists ? snap.data() : {};
+    return res.json({
+      adsenseClient: stored.adsenseClient || process.env.ADSENSE_CLIENT || '',
+      adsenseSlot: stored.adsenseSlot || process.env.ADSENSE_SLOT || '',
+      bicaUrl: stored.bicaUrl || process.env.BICA_URL || '',
+      mbwayNote: stored.mbwayNote || process.env.MBWAY_NOTE || '',
+      sponsorName: stored.sponsorName || '',
+      sponsorTagline: stored.sponsorTagline || '',
+      sponsorUrl: stored.sponsorUrl || '',
+      percentThreshold: PERCENT_THRESHOLD,
+    });
+  } catch (err) {
+    console.error('GET /api/config error:', err);
+    return res.json({
+      adsenseClient: process.env.ADSENSE_CLIENT || '',
+      adsenseSlot: process.env.ADSENSE_SLOT || '',
+      bicaUrl: process.env.BICA_URL || '',
+      mbwayNote: process.env.MBWAY_NOTE || '',
+      sponsorName: '',
+      sponsorTagline: '',
+      sponsorUrl: '',
+      percentThreshold: PERCENT_THRESHOLD,
+    });
+  }
+});
+
+// Get today's journey (strict Europe/Lisbon midnight rollover)
+app.get('/api/journeys/today', optionalAuth, async (req, res) => {
+  try {
+    const { todayLisbonStr, todayJourney, upcomingJourneys } = await getLisbonPartition();
+    if (!todayJourney) {
+      return res.status(404).json({ error: 'Nenhuma jornada disponível.' });
+    }
+    const journey = todayJourney;
+
+    let existingRun = null;
+    let newlyApprovedAppeals = [];
+    if (req.user) {
+      const runSnap = await db.collection('journeyRuns').doc(`${req.user.uid}_${journey.id}`).get();
+      if (runSnap.exists) {
+        existingRun = runSnap.data();
+      }
+      const appealsSnap = await db
+        .collection('answerAppeals')
+        .where('ownerId', '==', req.user.uid)
+        .where('status', '==', 'approved')
+        .where('notified', '==', false)
+        .limit(5)
+        .get();
+      newlyApprovedAppeals = appealsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    }
+
+    return res.json({
+      journey: stripAnswers(journey),
+      existingRun,
+      newlyApprovedAppeals,
+      todayLisbonStr,
+      msUntilLisbonMidnight: getMsUntilLisbonMidnight(),
+      upcomingScheduledCount: upcomingJourneys.length,
+      isAdmin: Boolean(req.user?.email && ADMIN_EMAILS.has(req.user.email.toLowerCase())),
+    });
+  } catch (err) {
+    console.error('GET /api/journeys/today error:', err);
+    return res.status(500).json({ error: 'Erro ao carregar a jornada de hoje.' });
+  }
+});
+
+// Mark approved appeals as notified
+app.post('/api/appeals/ack', requireAuth, async (req, res) => {
+  try {
+    const ids = Array.isArray(req.body?.ids) ? req.body.ids.slice(0, 10) : [];
+    const batch = db.batch();
+    for (const id of ids) {
+      const ref = db.collection('answerAppeals').doc(String(id));
+      const snap = await ref.get();
+      if (snap.exists && snap.data().ownerId === req.user.uid) {
+        batch.update(ref, { notified: true });
+      }
+    }
+    await batch.commit();
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error('POST /api/appeals/ack error:', err);
+    return res.status(500).json({ error: 'Erro ao atualizar notificações.' });
+  }
+});
+
+// List visible archive journeys (excludes future scheduled journeys until Lisbon midnight)
+app.get('/api/journeys', optionalAuth, async (req, res) => {
+  try {
+    const { todayJourney, allVisibleJourneys } = await getLisbonPartition();
+    const completedIds = new Set();
+    if (req.user) {
+      const runsSnap = await db.collection('journeyRuns').where('ownerId', '==', req.user.uid).get();
+      for (const r of runsSnap.docs) {
+        completedIds.add(r.data().journeyId);
+      }
+    }
+
+    const list = allVisibleJourneys.map((data) => {
+      const route = getRouteById(data.routeId);
+      return {
+        id: data.id,
+        number: data.number,
+        dateStr: data.dateStr,
+        routeId: data.routeId,
+        routeName: route.name,
+        theme: data.theme || route.name,
+        isAbroad: Boolean(data.isAbroad),
+        isToday: todayJourney ? data.id === todayJourney.id : false,
+        totalPlayers: data.totalPlayers || 0,
+        completed: completedIds.has(data.id),
+      };
+    });
+
+    return res.json({ journeys: list });
+  } catch (err) {
+    console.error('GET /api/journeys error:', err);
+    return res.status(500).json({ error: 'Erro ao carregar o arquivo.' });
+  }
+});
+
+// Load a specific archive journey to play (requires sign-in just like Boreen)
+app.get('/api/journeys/:id/play', requireAuth, async (req, res) => {
+  try {
+    const todayLisbonStr = getLisbonDateStr();
+    await ensureSeeded();
+    const ref = db.collection('journeys').doc(req.params.id);
+    const snap = await ref.get();
+    if (!snap.exists) {
+      return res.status(404).json({ error: 'Jornada não encontrada.' });
+    }
+    const journey = { id: snap.id, ...snap.data() };
+    if ((journey.dateStr || '') > todayLisbonStr) {
+      return res.status(403).json({ error: 'Esta jornada só abre à meia-noite de Lisboa na data agendada.' });
+    }
+    const runSnap = await db.collection('journeyRuns').doc(`${req.user.uid}_${journey.id}`).get();
+    return res.json({
+      journey: stripAnswers(journey),
+      existingRun: runSnap.exists ? runSnap.data() : null,
+    });
+  } catch (err) {
+    console.error('GET /api/journeys/:id/play error:', err);
+    return res.status(500).json({ error: 'Erro ao abrir jornada do arquivo.' });
+  }
+});
+
+// Validate a single answer server-side
+app.post('/api/journeys/:id/check', async (req, res) => {
+  try {
+    const todayLisbonStr = getLisbonDateStr();
+    await ensureSeeded();
+    const { questionIndex, answer } = req.body || {};
+    const qIdx = Number(questionIndex);
+    if (!Number.isInteger(qIdx) || qIdx < 0 || qIdx > 6) {
+      return res.status(400).json({ error: 'Índice de pergunta inválido.' });
+    }
+    if (typeof answer !== 'string' || !answer.trim()) {
+      return res.status(400).json({ error: 'Escreve uma resposta.' });
+    }
+
+    const ref = db.collection('journeys').doc(req.params.id);
+    const snap = await ref.get();
+    if (!snap.exists) {
+      return res.status(404).json({ error: 'Jornada não encontrada.' });
+    }
+    const journey = snap.data();
+    if ((journey.dateStr || '') > todayLisbonStr) {
+      return res.status(403).json({ error: 'Esta jornada ainda não abriu.' });
+    }
+    const question = journey.questions?.[qIdx];
+    if (!question) {
+      return res.status(404).json({ error: 'Pergunta não encontrada.' });
+    }
+
+    const result = matchAnswer(question, answer);
+
+    if (result.status === 'matched') {
+      const animal = getAnimalForKm(result.answer.km);
+      const counts = journey.answerCounts?.[String(qIdx)] || {};
+      const otherCount = counts[result.answer.name] || 0;
+      const totalPlayers = journey.totalPlayers || 0;
+      const percent =
+        totalPlayers >= PERCENT_THRESHOLD
+          ? Number((((otherCount + 1) / (totalPlayers + 1)) * 100).toFixed(1))
+          : null;
+      return res.json({
+        status: 'matched',
+        canonicalName: result.answer.name,
+        km: result.answer.km,
+        animal,
+        otherCount,
+        totalPlayers,
+        percent,
+        percentThreshold: PERCENT_THRESHOLD,
+      });
+    }
+
+    if (result.status === 'no_match') {
+      // Track invalid tries for "O que Portugal disse"
+      const normInvalid = answer.trim().slice(0, 60);
+      if (normInvalid.length >= 2) {
+        const key = normalizePt(normInvalid);
+        if (key) {
+          const invalidCounts = journey.invalidCounts || {};
+          const qInvalids = invalidCounts[String(qIdx)] || {};
+          qInvalids[normInvalid] = (qInvalids[normInvalid] || 0) + 1;
+          invalidCounts[String(qIdx)] = qInvalids;
+          ref.update({ invalidCounts }).catch(() => {});
+        }
+      }
+    }
+
+    return res.json(result);
+  } catch (err) {
+    console.error('POST /api/journeys/:id/check error:', err);
+    return res.status(500).json({ error: 'Erro ao validar resposta.' });
+  }
+});
+
+// Reveal full answer list + "O que Portugal disse"
+app.get('/api/journeys/:id/reveal', optionalAuth, async (req, res) => {
+  try {
+    const { todayLisbonStr, todayJourney } = await getLisbonPartition();
+    const latestId = todayJourney?.id || TODAY_JOURNEY_ID;
+
+    const snap = await db.collection('journeys').doc(req.params.id).get();
+    if (!snap.exists) {
+      return res.status(404).json({ error: 'Jornada não encontrada.' });
+    }
+    const journey = { id: snap.id, ...snap.data() };
+    if ((journey.dateStr || '') > todayLisbonStr) {
+      return res.status(403).json({ error: 'Esta jornada só abre à meia-noite de Lisboa na data agendada.' });
+    }
+
+    // Prevent spoiling today's answers unless finished
+    const isToday = journey.id === latestId;
+    if (isToday && req.query.finished !== '1') {
+      if (!req.user) {
+        return res.status(403).json({ error: 'Completa primeiro a jornada de hoje para ver as respostas!' });
+      }
+      const runSnap = await db.collection('journeyRuns').doc(`${req.user.uid}_${journey.id}`).get();
+      if (!runSnap.exists) {
+        return res.status(403).json({ error: 'Completa primeiro a jornada de hoje para ver as respostas!' });
+      }
+    }
+
+    const answerCounts = journey.answerCounts || {};
+    const invalidCounts = journey.invalidCounts || {};
+
+    let rarestSighting = null;
+    let mostPopular = null;
+    let mostTriedInvalid = null;
+
+    const questions = (journey.questions || []).map((q, qIdx) => {
+      const qCounts = answerCounts[String(qIdx)] || {};
+      const qInvalids = invalidCounts[String(qIdx)] || {};
+
+      for (const [txt, cnt] of Object.entries(qInvalids)) {
+        if (!mostTriedInvalid || cnt > mostTriedInvalid.count) {
+          mostTriedInvalid = { text: txt, count: cnt, questionIndex: qIdx, prompt: q.prompt };
+        }
+      }
+
+      const totalPlayers = journey.totalPlayers || 0;
+      const sortedAnswers = [...(q.answers || [])]
+        .map((a) => {
+          const count = qCounts[a.name] || 0;
+          const percent =
+            totalPlayers >= PERCENT_THRESHOLD
+              ? Number(((count / totalPlayers) * 100).toFixed(1))
+              : null;
+          if (count > 0) {
+            if (!mostPopular || count > mostPopular.count) {
+              mostPopular = { name: a.name, count, percent, km: a.km, questionIndex: qIdx, prompt: q.prompt };
+            }
+            if (!rarestSighting || a.km > rarestSighting.km || (a.km === rarestSighting.km && count < rarestSighting.count)) {
+              rarestSighting = { name: a.name, count, percent, km: a.km, questionIndex: qIdx, prompt: q.prompt };
+            }
+          }
+          return {
+            name: a.name,
+            aliases: a.aliases || [],
+            km: a.km,
+            animal: getAnimalForKm(a.km),
+            count,
+            percent,
+          };
+        })
+        .sort((a, b) => a.km - b.km || b.count - a.count || a.name.localeCompare(b.name, 'pt'));
+
+      return {
+        index: qIdx,
+        category: q.category,
+        prompt: q.prompt,
+        ruleNote: q.ruleNote,
+        answers: sortedAnswers,
+      };
+    });
+
+    return res.json({
+      journey: {
+        id: journey.id,
+        number: journey.number,
+        dateStr: journey.dateStr,
+        routeId: journey.routeId,
+        route: getRouteById(journey.routeId),
+        theme: journey.theme,
+        isAbroad: Boolean(journey.isAbroad),
+        totalPlayers: journey.totalPlayers || 0,
+        percentThreshold: PERCENT_THRESHOLD,
+      },
+      questions,
+      whatPortugalSaid: {
+        rarestSighting,
+        mostPopular,
+        mostTriedInvalid,
+      },
+    });
+  } catch (err) {
+    console.error('GET /api/journeys/:id/reveal error:', err);
+    return res.status(500).json({ error: 'Erro ao carregar respostas.' });
+  }
+});
+
+// Complete and persist a journey run (server-verified scores + streaks + rest days + leagues + global leaderboard)
+app.post('/api/journeys/:id/complete', requireAuth, async (req, res) => {
+  try {
+    const { todayLisbonStr, todayJourney } = await getLisbonPartition();
+    const uid = req.user.uid;
+    const journeyRef = db.collection('journeys').doc(req.params.id);
+    const journeySnap = await journeyRef.get();
+    if (!journeySnap.exists) {
+      return res.status(404).json({ error: 'Jornada não encontrada.' });
+    }
+    const journey = { id: journeySnap.id, ...journeySnap.data() };
+    if ((journey.dateStr || '') > todayLisbonStr) {
+      return res.status(403).json({ error: 'Esta jornada ainda não abriu.' });
+    }
+
+    const isDaily = todayJourney?.id === journey.id;
+
+    const runId = `${uid}_${journey.id}`;
+    const runRef = db.collection('journeyRuns').doc(runId);
+    const existingRun = await runRef.get();
+    if (existingRun.exists) {
+      return res.json({ run: existingRun.data(), alreadyCompleted: true });
+    }
+
+    const rawAnswers = Array.isArray(req.body?.answers) ? req.body.answers.slice(0, 7) : [];
+    const timerOff = Boolean(req.body?.timerOff);
+
+    // Re-validate every answer server-side to guarantee fair scoring
+    const verifiedAnswers = [];
+    let totalKm = 0;
+    const updatedAnswerCounts = { ...(journey.answerCounts || {}) };
+
+    for (let i = 0; i < journey.questions.length; i++) {
+      const q = journey.questions[i];
+      const submitted = rawAnswers[i];
+      const text = typeof submitted?.answerText === 'string' ? submitted.answerText : '';
+      const matched = text ? matchAnswer(q, text) : { status: 'no_match' };
+
+      if (matched.status === 'matched') {
+        const km = matched.answer.km;
+        const animal = getAnimalForKm(km);
+        totalKm += km;
+        verifiedAnswers.push({
+          questionIndex: i,
+          category: q.category,
+          prompt: q.prompt,
+          answerText: text,
+          canonicalName: matched.answer.name,
+          km,
+          animalId: animal.id,
+          matched: true,
+        });
+        const qMap = { ...(updatedAnswerCounts[String(i)] || {}) };
+        qMap[matched.answer.name] = (qMap[matched.answer.name] || 0) + 1;
+        updatedAnswerCounts[String(i)] = qMap;
+      } else {
+        verifiedAnswers.push({
+          questionIndex: i,
+          category: q.category,
+          prompt: q.prompt,
+          answerText: text,
+          canonicalName: null,
+          km: 0,
+          animalId: 'nenhum',
+          matched: false,
+        });
+      }
+    }
+
+    const todayStr = getLisbonDateStr();
+    const nowIso = new Date().toISOString();
+    const runData = {
+      ownerId: uid,
+      journeyId: journey.id,
+      journeyNumber: journey.number,
+      dateStr: journey.dateStr,
+      isDaily,
+      timerOff,
+      totalKm,
+      answers: verifiedAnswers,
+      completedAt: nowIso,
+    };
+
+    await runRef.set(runData);
+    await journeyRef.update({
+      answerCounts: updatedAnswerCounts,
+      totalPlayers: (journey.totalPlayers || 0) + 1,
+    });
+
+    // Update profile, streak, banked rest days, leagues, and global leaderboard
+    const profileRef = db.collection('userProfiles').doc(uid);
+    const profileSnap = await profileRef.get();
+    const defaultNick = (req.user.name || req.user.email?.split('@')[0] || 'Viajante').slice(0, 32);
+    const prev = profileSnap.exists
+      ? profileSnap.data()
+      : {
+          ownerId: uid,
+          nickname: defaultNick,
+          email: req.user.email || '',
+          district: '',
+          streak: 0,
+          bestStreak: 0,
+          consecutiveForRest: 0,
+          restDaysBanked: 0,
+          lastPlayedDate: '',
+          totalKm: 0,
+          journeysCompleted: 0,
+          textSize: 'standard',
+          timerEnabled: true,
+          soundEnabled: true,
+          leaderboardOptIn: false,
+        };
+
+    let streak = prev.streak || 0;
+    let bestStreak = prev.bestStreak || 0;
+    let consecutiveForRest = prev.consecutiveForRest || 0;
+    let restDaysBanked = prev.restDaysBanked || 0;
+    let lastPlayedDate = prev.lastPlayedDate || '';
+
+    if (isDaily) {
+      const gap = daysBetween(lastPlayedDate, todayStr);
+      if (lastPlayedDate !== todayStr) {
+        if (!lastPlayedDate || gap === 1) {
+          streak += 1;
+          consecutiveForRest += 1;
+          if (consecutiveForRest >= 7) {
+            restDaysBanked = Math.min(2, restDaysBanked + 1);
+            consecutiveForRest = 0;
+          }
+        } else if (gap === 2 && restDaysBanked >= 1) {
+          // Consume 1 banked rest day to keep streak alive (exact Boreen rule)
+          restDaysBanked -= 1;
+          streak += 1;
+          consecutiveForRest = 1;
+        } else if (gap === 3 && restDaysBanked >= 2) {
+          restDaysBanked -= 2;
+          streak += 1;
+          consecutiveForRest = 1;
+        } else {
+          streak = 1;
+          consecutiveForRest = 1;
+        }
+        bestStreak = Math.max(bestStreak, streak);
+        lastPlayedDate = todayStr;
+      }
+    }
+
+    const updatedProfile = {
+      ...prev,
+      ownerId: uid,
+      email: req.user.email || prev.email || '',
+      streak,
+      bestStreak,
+      consecutiveForRest,
+      restDaysBanked,
+      lastPlayedDate,
+      totalKm: (prev.totalKm || 0) + (isDaily ? totalKm : 0),
+      journeysCompleted: (prev.journeysCompleted || 0) + 1,
+      updatedAt: nowIso,
+    };
+    await profileRef.set(updatedProfile, { merge: true });
+
+    // Update global leaderboard & private leagues for daily journeys
+    if (isDaily) {
+      const weekKey = getWeekKey(todayStr);
+      const monthKey = getMonthKey(todayStr);
+      const timedKm = timerOff ? 0 : totalKm;
+
+      // Global leaderboard (if opted in)
+      if (updatedProfile.leaderboardOptIn) {
+        const lbRef = db.collection('leaderboardEntries').doc(uid);
+        const lbSnap = await lbRef.get();
+        const lb = lbSnap.exists ? lbSnap.data() : {};
+        await lbRef.set({
+          ownerId: uid,
+          nickname: updatedProfile.nickname,
+          optedIn: true,
+          streak,
+          bestStreak,
+          todayKm: timedKm,
+          todayDate: todayStr,
+          weekKm: (lb.weekKey === weekKey ? lb.weekKm || 0 : 0) + timedKm,
+          weekKey,
+          monthKm: (lb.monthKey === monthKey ? lb.monthKm || 0 : 0) + timedKm,
+          monthKey,
+          allTimeKm: (lb.allTimeKm || 0) + timedKm,
+          daysPlayed: (lb.daysPlayed || 0) + 1,
+          updatedAt: nowIso,
+        });
+      }
+
+      // Private leagues
+      const leaguesSnap = await db.collection('leagues').where('memberIds', 'array-contains', uid).get();
+      for (const lDoc of leaguesSnap.docs) {
+        const league = lDoc.data();
+        const memberRef = db.collection('leagueMembers').doc(`${lDoc.id}_${uid}`);
+        const mSnap = await memberRef.get();
+        const m = mSnap.exists ? mSnap.data() : { nickname: updatedProfile.nickname, joinedAt: nowIso };
+        const newWeekKm = (m.weekKey === weekKey ? m.weekKm || 0 : 0) + totalKm;
+        const newMonthKm = (m.monthKey === monthKey ? m.monthKm || 0 : 0) + totalKm;
+
+        await memberRef.set(
+          {
+            leagueId: lDoc.id,
+            ownerId: uid,
+            nickname: m.nickname || updatedProfile.nickname,
+            todayKm: totalKm,
+            todayDate: todayStr,
+            weekKm: newWeekKm,
+            weekKey,
+            lastWeekKm: m.weekKey && m.weekKey !== weekKey ? m.weekKm || 0 : m.lastWeekKm || 0,
+            lastWeekKey: m.weekKey && m.weekKey !== weekKey ? m.weekKey : m.lastWeekKey || '',
+            monthKm: newMonthKm,
+            monthKey,
+            allTimeKm: (m.allTimeKm || 0) + totalKm,
+            daysPlayed: (m.daysPlayed || 0) + 1,
+            daysWon: m.daysWon || 0,
+            lastPlayedDate: todayStr,
+            joinedAt: m.joinedAt || nowIso,
+          },
+          { merge: true }
+        );
+
+        // Recompute league streak if >= 2 active members played today
+        const membersSnap = await db.collection('leagueMembers').where('leagueId', '==', lDoc.id).get();
+        const activeMembers = membersSnap.docs
+          .map((d) => d.data())
+          .filter((mem) => {
+            const joinedGap = daysBetween(mem.joinedAt?.slice(0, 10), todayStr);
+            if (joinedGap < 1 && mem.todayDate !== todayStr) return false;
+            const inactiveGap = daysBetween(mem.lastPlayedDate, todayStr);
+            return !mem.lastPlayedDate || inactiveGap <= 7;
+          });
+
+        const allActiveFinishedToday =
+          activeMembers.length >= 2 && activeMembers.every((mem) => mem.todayDate === todayStr);
+
+        let leagueStreak = league.streakDays || 0;
+        let leagueBest = league.bestStreakDays || 0;
+        let lastStreakDate = league.lastStreakDate || '';
+
+        if (allActiveFinishedToday && lastStreakDate !== todayStr) {
+          const sGap = daysBetween(lastStreakDate, todayStr);
+          leagueStreak = sGap === 1 ? leagueStreak + 1 : 1;
+          leagueBest = Math.max(leagueBest, leagueStreak);
+          lastStreakDate = todayStr;
+        }
+
+        await lDoc.ref.update({
+          streakDays: leagueStreak,
+          bestStreakDays: leagueBest,
+          lastStreakDate,
+          totalTimedKm: (league.totalTimedKm || 0) + timedKm,
+        });
+      }
+    }
+
+    return res.json({ run: runData, profile: updatedProfile });
+  } catch (err) {
+    console.error('POST /api/journeys/:id/complete error:', err);
+    return res.status(500).json({ error: 'Erro ao guardar a tua jornada.' });
+  }
+});
+
+// Toggle opt-in for global Liga dos Jogadores
+app.post('/api/leaderboard/opt-in', requireAuth, async (req, res) => {
+  try {
+    const uid = req.user.uid;
+    const optedIn = Boolean(req.body?.optedIn);
+    const nickname = String(req.body?.nickname || '').trim().slice(0, 32);
+
+    const profileRef = db.collection('userProfiles').doc(uid);
+    const pSnap = await profileRef.get();
+    const profile = pSnap.exists ? pSnap.data() : { streak: 0, bestStreak: 0, totalKm: 0, journeysCompleted: 0 };
+    const finalNick = nickname || profile.nickname || req.user.name || 'Viajante';
+
+    await profileRef.set(
+      {
+        ownerId: uid,
+        nickname: finalNick,
+        leaderboardOptIn: optedIn,
+        updatedAt: new Date().toISOString(),
+      },
+      { merge: true }
+    );
+
+    const todayStr = getLisbonDateStr();
+    const lbRef = db.collection('leaderboardEntries').doc(uid);
+    const lbSnap = await lbRef.get();
+    const prevLb = lbSnap.exists ? lbSnap.data() : {};
+
+    await lbRef.set(
+      {
+        ownerId: uid,
+        nickname: finalNick,
+        optedIn,
+        streak: profile.streak || 0,
+        bestStreak: profile.bestStreak || 0,
+        todayKm: prevLb.todayDate === todayStr ? prevLb.todayKm || 0 : 0,
+        todayDate: todayStr,
+        weekKm: prevLb.weekKey === getWeekKey(todayStr) ? prevLb.weekKm || 0 : 0,
+        weekKey: getWeekKey(todayStr),
+        monthKm: prevLb.monthKey === getMonthKey(todayStr) ? prevLb.monthKm || 0 : 0,
+        monthKey: getMonthKey(todayStr),
+        allTimeKm: prevLb.allTimeKm || profile.totalKm || 0,
+        daysPlayed: prevLb.daysPlayed || profile.journeysCompleted || 0,
+        updatedAt: new Date().toISOString(),
+      },
+      { merge: true }
+    );
+
+    return res.json({ ok: true, optedIn, nickname: finalNick });
+  } catch (err) {
+    console.error('POST /api/leaderboard/opt-in error:', err);
+    return res.status(500).json({ error: 'Erro ao atualizar a Liga dos Jogadores.' });
+  }
+});
+
+// Global Liga dos Jogadores + Liga das Ligas
+app.get('/api/leagues/global', async (_req, res) => {
+  try {
+    const todayStr = getLisbonDateStr();
+    const weekKey = getWeekKey(todayStr);
+    const monthKey = getMonthKey(todayStr);
+
+    const lbSnap = await db.collection('leaderboardEntries').where('optedIn', '==', true).limit(100).get();
+    const players = lbSnap.docs.map((d) => {
+      const p = d.data();
+      return {
+        id: d.id,
+        nickname: p.nickname,
+        streak: p.streak || 0,
+        bestStreak: p.bestStreak || 0,
+        todayKm: p.todayDate === todayStr ? p.todayKm || 0 : 0,
+        weekKm: p.weekKey === weekKey ? p.weekKm || 0 : 0,
+        monthKm: p.monthKey === monthKey ? p.monthKm || 0 : 0,
+        allTimeKm: p.allTimeKm || 0,
+        daysPlayed: p.daysPlayed || 0,
+      };
+    });
+
+    const leaguesSnap = await db.collection('leagues').orderBy('streakDays', 'desc').limit(50).get();
+    const leagueOfLeagues = leaguesSnap.docs.map((d) => {
+      const l = d.data();
+      return {
+        id: d.id,
+        name: l.name,
+        memberCount: l.memberCount || (l.memberIds || []).length,
+        streakDays: l.streakDays || 0,
+        bestStreakDays: l.bestStreakDays || 0,
+        totalTimedKm: l.totalTimedKm || 0,
+      };
+    });
+
+    return res.json({ players, leagueOfLeagues });
+  } catch (err) {
+    console.error('GET /api/leagues/global error:', err);
+    return res.status(500).json({ error: 'Erro ao carregar tabelas globais.' });
+  }
+});
+
+// Create a private league
+app.post('/api/leagues', requireAuth, async (req, res) => {
+  try {
+    const uid = req.user.uid;
+    const name = String(req.body?.name || '').trim().slice(0, 60);
+    const nickname = String(req.body?.nickname || req.user.name || 'Viajante').trim().slice(0, 32);
+    if (name.length < 2) {
+      return res.status(400).json({ error: 'Dá um nome à tua liga (mínimo 2 letras).' });
+    }
+
+    const inviteCode = randomCode(6);
+    const nowIso = new Date().toISOString();
+    const todayStr = getLisbonDateStr();
+
+    const leagueRef = db.collection('leagues').doc();
+    const leagueData = {
+      ownerId: uid,
+      name,
+      inviteCode,
+      memberIds: [uid],
+      memberCount: 1,
+      streakDays: 0,
+      bestStreakDays: 0,
+      lastStreakDate: '',
+      totalTimedKm: 0,
+      createdAt: nowIso,
+    };
+    await leagueRef.set(leagueData);
+
+    // Pull today's run if user already finished today
+    const { todayJourney } = await getLisbonPartition();
+    const latestId = todayJourney?.id;
+    let todayKm = 0;
+    let playedToday = false;
+    if (latestId) {
+      const runSnap = await db.collection('journeyRuns').doc(`${uid}_${latestId}`).get();
+      if (runSnap.exists) {
+        todayKm = runSnap.data().totalKm || 0;
+        playedToday = true;
+      }
+    }
+
+    await db.collection('leagueMembers').doc(`${leagueRef.id}_${uid}`).set({
+      leagueId: leagueRef.id,
+      ownerId: uid,
+      nickname,
+      todayKm,
+      todayDate: playedToday ? todayStr : '',
+      weekKm: todayKm,
+      weekKey: getWeekKey(todayStr),
+      lastWeekKm: 0,
+      lastWeekKey: '',
+      monthKm: todayKm,
+      monthKey: getMonthKey(todayStr),
+      allTimeKm: todayKm,
+      daysPlayed: playedToday ? 1 : 0,
+      daysWon: 0,
+      lastPlayedDate: playedToday ? todayStr : '',
+      joinedAt: nowIso,
+    });
+
+    return res.json({ league: { id: leagueRef.id, ...leagueData } });
+  } catch (err) {
+    console.error('POST /api/leagues error:', err);
+    return res.status(500).json({ error: 'Erro ao criar liga.' });
+  }
+});
+
+// Join a private league by invite code
+app.post('/api/leagues/join', requireAuth, async (req, res) => {
+  try {
+    const uid = req.user.uid;
+    const inviteCode = String(req.body?.inviteCode || '').trim().toUpperCase();
+    const nickname = String(req.body?.nickname || req.user.name || 'Viajante').trim().slice(0, 32);
+
+    if (!inviteCode) {
+      return res.status(400).json({ error: 'Indica o código de convite da liga.' });
+    }
+
+    const snap = await db.collection('leagues').where('inviteCode', '==', inviteCode).limit(1).get();
+    if (snap.empty) {
+      return res.status(404).json({ error: 'Nenhuma liga encontrada com esse código.' });
+    }
+
+    const lDoc = snap.docs[0];
+    const league = lDoc.data();
+    const memberIds = league.memberIds || [];
+    if (memberIds.includes(uid)) {
+      return res.json({ league: { id: lDoc.id, ...league }, alreadyMember: true });
+    }
+    if (memberIds.length >= 250) {
+      return res.status(400).json({ error: 'Esta liga já atingiu o máximo de 250 membros.' });
+    }
+
+    const nowIso = new Date().toISOString();
+    const todayStr = getLisbonDateStr();
+    const { todayJourney } = await getLisbonPartition();
+    const latestId = todayJourney?.id;
+    let todayKm = 0;
+    let playedToday = false;
+    if (latestId) {
+      const runSnap = await db.collection('journeyRuns').doc(`${uid}_${latestId}`).get();
+      if (runSnap.exists) {
+        todayKm = runSnap.data().totalKm || 0;
+        playedToday = true;
+      }
+    }
+
+    const updatedMemberIds = [...memberIds, uid];
+    await lDoc.ref.update({
+      memberIds: updatedMemberIds,
+      memberCount: updatedMemberIds.length,
+    });
+
+    await db.collection('leagueMembers').doc(`${lDoc.id}_${uid}`).set({
+      leagueId: lDoc.id,
+      ownerId: uid,
+      nickname,
+      todayKm,
+      todayDate: playedToday ? todayStr : '',
+      weekKm: todayKm,
+      weekKey: getWeekKey(todayStr),
+      lastWeekKm: 0,
+      lastWeekKey: '',
+      monthKm: todayKm,
+      monthKey: getMonthKey(todayStr),
+      allTimeKm: todayKm,
+      daysPlayed: playedToday ? 1 : 0,
+      daysWon: 0,
+      lastPlayedDate: playedToday ? todayStr : '',
+      joinedAt: nowIso,
+    });
+
+    return res.json({ league: { id: lDoc.id, ...league, memberIds: updatedMemberIds, memberCount: updatedMemberIds.length } });
+  } catch (err) {
+    console.error('POST /api/leagues/join error:', err);
+    return res.status(500).json({ error: 'Erro ao entrar na liga.' });
+  }
+});
+
+// Get user's private leagues with standings
+app.get('/api/leagues/mine', requireAuth, async (req, res) => {
+  try {
+    const uid = req.user.uid;
+    const todayStr = getLisbonDateStr();
+    const weekKey = getWeekKey(todayStr);
+    const monthKey = getMonthKey(todayStr);
+
+    const { todayJourney } = await getLisbonPartition();
+    const latestId = todayJourney?.id;
+    const myTodayRun = latestId ? await db.collection('journeyRuns').doc(`${uid}_${latestId}`).get() : null;
+    const finishedToday = Boolean(myTodayRun?.exists);
+
+    const leaguesSnap = await db.collection('leagues').where('memberIds', 'array-contains', uid).get();
+    const leagues = [];
+
+    for (const lDoc of leaguesSnap.docs) {
+      const l = lDoc.data();
+      const memSnap = await db.collection('leagueMembers').where('leagueId', '==', lDoc.id).get();
+      const members = memSnap.docs.map((mDoc) => {
+        const m = mDoc.data();
+        const isToday = m.todayDate === todayStr;
+        return {
+          uid: m.ownerId,
+          nickname: m.nickname,
+          playedToday: isToday,
+          todayKm: finishedToday ? (isToday ? m.todayKm || 0 : 0) : null,
+          weekKm: m.weekKey === weekKey ? m.weekKm || 0 : 0,
+          lastWeekKm: m.lastWeekKm || 0,
+          monthKm: m.monthKey === monthKey ? m.monthKm || 0 : 0,
+          allTimeKm: m.allTimeKm || 0,
+          daysPlayed: m.daysPlayed || 0,
+          daysWon: m.daysWon || 0,
+        };
+      });
+
+      // Crown goes to highest lastWeekKm (or current week leader if >= 2 members have played)
+      let maxPrev = 0;
+      for (const mem of members) {
+        if (mem.lastWeekKm > maxPrev) maxPrev = mem.lastWeekKm;
+      }
+      const membersWithCrown = members.map((mem) => ({
+        ...mem,
+        hasCrown: members.length >= 2 && maxPrev > 0 && mem.lastWeekKm === maxPrev,
+      }));
+
+      leagues.push({
+        id: lDoc.id,
+        name: l.name,
+        inviteCode: l.inviteCode,
+        memberCount: l.memberCount || members.length,
+        streakDays: l.streakDays || 0,
+        bestStreakDays: l.bestStreakDays || 0,
+        finishedToday,
+        members: membersWithCrown,
+      });
+    }
+
+    return res.json({ leagues });
+  } catch (err) {
+    console.error('GET /api/leagues/mine error:', err);
+    return res.status(500).json({ error: 'Erro ao carregar as tuas ligas.' });
+  }
+});
+
+// Submit "Isso devia contar" appeal
+app.post('/api/appeals', requireAuth, async (req, res) => {
+  try {
+    const uid = req.user.uid;
+    const { journeyId, questionIndex, submittedText } = req.body || {};
+    const qIdx = Number(questionIndex);
+    const text = String(submittedText || '').trim().slice(0, 120);
+    if (!journeyId || !Number.isInteger(qIdx) || qIdx < 0 || qIdx > 6 || text.length < 2) {
+      return res.status(400).json({ error: 'Dados do pedido inválidos.' });
+    }
+
+    const journeySnap = await db.collection('journeys').doc(String(journeyId)).get();
+    if (!journeySnap.exists) {
+      return res.status(404).json({ error: 'Jornada não encontrada.' });
+    }
+    const journey = journeySnap.data();
+    const q = journey.questions?.[qIdx];
+    if (!q) {
+      return res.status(404).json({ error: 'Pergunta não encontrada.' });
+    }
+
+    // Instant check: if it actually matches now (e.g. recently approved by another player)
+    const instant = matchAnswer(q, text);
+    if (instant.status === 'matched') {
+      return res.json({
+        instantApproved: true,
+        message: `"${instant.answer.name}" já está na lista (${instant.answer.km} km)!`,
+        answer: instant.answer,
+      });
+    }
+
+    const appealRef = db.collection('answerAppeals').doc();
+    const appeal = {
+      ownerId: uid,
+      journeyId: String(journeyId),
+      journeyNumber: journey.number,
+      questionIndex: qIdx,
+      questionPrompt: q.prompt,
+      submittedText: text,
+      status: 'pending',
+      awardedKm: 0,
+      awardedAnimalId: '',
+      curatorNote: '',
+      notified: false,
+      createdAt: new Date().toISOString(),
+      reviewedAt: '',
+    };
+    await appealRef.set(appeal);
+    return res.json({ id: appealRef.id, appeal, message: 'Recebido! Vamos rever a tua resposta — se entrar na lista, recebes os km retroativamente.' });
+  } catch (err) {
+    console.error('POST /api/appeals error:', err);
+    return res.status(500).json({ error: 'Erro ao enviar pedido.' });
+  }
+});
+
+// Submit community UGC question suggestion
+app.post('/api/suggestions', requireAuth, async (req, res) => {
+  try {
+    const uid = req.user.uid;
+    const { category, prompt, ruleNote, exampleAnswers, authorName, district } = req.body || {};
+    const cleanPrompt = String(prompt || '').trim().slice(0, 200);
+    if (cleanPrompt.length < 6) {
+      return res.status(400).json({ error: 'Escreve uma pergunta com pelo menos 6 caracteres.' });
+    }
+
+    const ref = db.collection('questionSuggestions').doc();
+    const suggestion = {
+      ownerId: uid,
+      category: String(category || 'Vida Portuguesa').slice(0, 64),
+      prompt: cleanPrompt,
+      ruleNote: String(ruleNote || '').trim().slice(0, 200),
+      exampleAnswers: String(exampleAnswers || '').trim().slice(0, 500),
+      authorName: String(authorName || req.user.name || '').trim().slice(0, 40),
+      district: String(district || '').trim().slice(0, 60),
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+    };
+    await ref.set(suggestion);
+    return res.json({ id: ref.id, suggestion });
+  } catch (err) {
+    console.error('POST /api/suggestions error:', err);
+    return res.status(500).json({ error: 'Erro ao enviar sugestão.' });
+  }
+});
+
+// Curator / Admin endpoints
+app.get('/api/curator/overview', requireAuth, requireAdmin, async (_req, res) => {
+  try {
+    const appealsSnap = await db.collection('answerAppeals').orderBy('createdAt', 'desc').limit(50).get();
+    const suggestionsSnap = await db.collection('questionSuggestions').orderBy('createdAt', 'desc').limit(50).get();
+    return res.json({
+      appeals: appealsSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
+      suggestions: suggestionsSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
+    });
+  } catch (err) {
+    console.error('GET /api/curator/overview error:', err);
+    return res.status(500).json({ error: 'Erro ao carregar painel de curadoria.' });
+  }
+});
+
+app.post('/api/curator/appeals/:appealId/review', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const { decision, km, canonicalName, curatorNote } = req.body || {};
+    const appealRef = db.collection('answerAppeals').doc(req.params.appealId);
+    const appealSnap = await appealRef.get();
+    if (!appealSnap.exists) {
+      return res.status(404).json({ error: 'Pedido não encontrado.' });
+    }
+    const appeal = appealSnap.data();
+
+    if (decision === 'rejected') {
+      await appealRef.update({
+        status: 'rejected',
+        curatorNote: String(curatorNote || '').slice(0, 240),
+        reviewedAt: new Date().toISOString(),
+        notified: true,
+      });
+      return res.json({ ok: true, status: 'rejected' });
+    }
+
+    const validKm = [10, 25, 40, 55, 75, 100].includes(Number(km)) ? Number(km) : 75;
+    const finalName = String(canonicalName || appeal.submittedText).trim();
+    const animal = getAnimalForKm(validKm);
+
+    // 1. Add answer to the journey in Firestore
+    const journeyRef = db.collection('journeys').doc(appeal.journeyId);
+    const journeySnap = await journeyRef.get();
+    if (journeySnap.exists) {
+      const j = journeySnap.data();
+      const questions = [...(j.questions || [])];
+      const q = questions[appeal.questionIndex];
+      if (q) {
+        const exists = (q.answers || []).some((a) => normalizePt(a.name) === normalizePt(finalName));
+        if (!exists) {
+          q.answers = [...(q.answers || []), { name: finalName, aliases: [appeal.submittedText], km: validKm }];
+          await journeyRef.update({ questions });
+        }
+      }
+    }
+
+    // 2. Retroactively credit km to the player's run if it improves their score
+    const runRef = db.collection('journeyRuns').doc(`${appeal.ownerId}_${appeal.journeyId}`);
+    const runSnap = await runRef.get();
+    if (runSnap.exists) {
+      const run = runSnap.data();
+      const answers = [...(run.answers || [])];
+      const prevAns = answers[appeal.questionIndex];
+      const prevKm = prevAns?.km || 0;
+      if (validKm > prevKm) {
+        const delta = validKm - prevKm;
+        answers[appeal.questionIndex] = {
+          ...(prevAns || {}),
+          questionIndex: appeal.questionIndex,
+          canonicalName: finalName,
+          answerText: appeal.submittedText,
+          km: validKm,
+          animalId: animal.id,
+          matched: true,
+          retroactive: true,
+        };
+        await runRef.update({ answers, totalKm: (run.totalKm || 0) + delta });
+
+        const profileRef = db.collection('userProfiles').doc(appeal.ownerId);
+        const pSnap = await profileRef.get();
+        if (pSnap.exists) {
+          await profileRef.update({ totalKm: (pSnap.data().totalKm || 0) + delta });
+        }
+
+        const memSnap = await db.collection('leagueMembers').where('ownerId', '==', appeal.ownerId).get();
+        for (const mDoc of memSnap.docs) {
+          const m = mDoc.data();
+          await mDoc.ref.update({
+            allTimeKm: (m.allTimeKm || 0) + delta,
+            weekKm: (m.weekKm || 0) + delta,
+            monthKm: (m.monthKm || 0) + delta,
+            todayKm: m.todayDate === run.dateStr ? (m.todayKm || 0) + delta : m.todayKm || 0,
+          });
+        }
+      }
+    }
+
+    await appealRef.update({
+      status: 'approved',
+      awardedKm: validKm,
+      awardedAnimalId: animal.id,
+      curatorNote: String(curatorNote || '').slice(0, 240),
+      reviewedAt: new Date().toISOString(),
+      notified: false,
+    });
+
+    return res.json({ ok: true, status: 'approved', awardedKm: validKm });
+  } catch (err) {
+    console.error('POST /api/curator/appeals/:id/review error:', err);
+    return res.status(500).json({ error: 'Erro ao rever pedido.' });
+  }
+});
+
+app.post('/api/curator/suggestions/:suggestionId/status', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const status = ['pending', 'approved', 'scheduled', 'rejected'].includes(req.body?.status)
+      ? req.body.status
+      : 'approved';
+    await db.collection('questionSuggestions').doc(req.params.suggestionId).update({ status });
+    return res.json({ ok: true, status });
+  } catch (err) {
+    console.error('POST /api/curator/suggestions/:id/status error:', err);
+    return res.status(500).json({ error: 'Erro ao atualizar sugestão.' });
+  }
+});
+
+app.post('/api/curator/config', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const cleanUrl = (v) => {
+      const s = String(v || '').trim().slice(0, 300);
+      return s && (s.startsWith('https://') || s.startsWith('http://')) ? s : '';
+    };
+    const next = {
+      adsenseClient: String(req.body?.adsenseClient || '').trim().slice(0, 64),
+      adsenseSlot: String(req.body?.adsenseSlot || '').trim().slice(0, 64),
+      bicaUrl: cleanUrl(req.body?.bicaUrl),
+      mbwayNote: String(req.body?.mbwayNote || '').trim().slice(0, 64),
+      sponsorName: String(req.body?.sponsorName || '').trim().slice(0, 80),
+      sponsorTagline: String(req.body?.sponsorTagline || '').trim().slice(0, 160),
+      sponsorUrl: cleanUrl(req.body?.sponsorUrl),
+      updatedAt: new Date().toISOString(),
+    };
+    await db.collection('appConfig').doc('public').set(next, { merge: true });
+    return res.json({ ok: true, config: next });
+  } catch (err) {
+    console.error('POST /api/curator/config error:', err);
+    return res.status(500).json({ error: 'Erro ao guardar configuração.' });
+  }
+});
+
+// Curator Journey Scheduler: overview, cooldown radar, validate, schedule, delete upcoming draft
+app.get('/api/curator/schedule', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const cooldownDays = Math.max(1, Math.min(60, Number(req.query.cooldown) || DEFAULT_COOLDOWN_DAYS));
+    const { todayLisbonStr, all, todayJourney, pastJourneys, upcomingJourneys } = await getLisbonPartition();
+
+    // Find next unscheduled Lisbon date starting tomorrow
+    const usedDates = new Set(all.map((j) => j.dateStr));
+    let nextAvailableDate = addDaysToDateStr(todayLisbonStr, 1);
+    while (usedDates.has(nextAvailableDate)) {
+      nextAvailableDate = addDaysToDateStr(nextAvailableDate, 1);
+    }
+
+    const targetDate = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.date || ''))
+      ? String(req.query.date)
+      : nextAvailableDate;
+
+    const cooldownMap = getTopicCooldownMap(targetDate, all, cooldownDays);
+
+    const summarize = (j) => ({
+      id: j.id,
+      number: j.number,
+      dateStr: j.dateStr,
+      routeId: j.routeId,
+      routeName: getRouteById(j.routeId).name,
+      theme: j.theme || getRouteById(j.routeId).name,
+      isAbroad: Boolean(j.isAbroad),
+      totalPlayers: j.totalPlayers || 0,
+      questions: (j.questions || []).map((q, idx) => ({
+        index: idx,
+        category: q.category,
+        prompt: q.prompt,
+        topicTag: inferTopicTag(q),
+        answerCount: (q.answers || []).length,
+      })),
+    });
+
+    return res.json({
+      todayLisbonStr,
+      cooldownDays,
+      targetDate,
+      nextAvailableDate,
+      suggestedRouteId: getSuggestedRouteForDate(targetDate),
+      todayJourney: todayJourney ? summarize(todayJourney) : null,
+      upcomingJourneys: upcomingJourneys.map(summarize),
+      recentJourneys: pastJourneys.slice(0, 10).map(summarize),
+      cooldownMap,
+    });
+  } catch (err) {
+    console.error('GET /api/curator/schedule error:', err);
+    return res.status(500).json({ error: 'Erro ao carregar agenda de jornadas.' });
+  }
+});
+
+app.post('/api/curator/journeys/validate', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const { dateStr, questions, cooldownDays, allowCooldownOverride } = req.body || {};
+    const all = await getAllJourneys();
+    const result = validateCandidateJourney(
+      { dateStr, questions, allowCooldownOverride: Boolean(allowCooldownOverride) },
+      all,
+      Math.max(1, Math.min(60, Number(cooldownDays) || DEFAULT_COOLDOWN_DAYS))
+    );
+    const cooldownMap = getTopicCooldownMap(dateStr, all, Number(cooldownDays) || DEFAULT_COOLDOWN_DAYS);
+    return res.json({ ...result, cooldownMap });
+  } catch (err) {
+    console.error('POST /api/curator/journeys/validate error:', err);
+    return res.status(500).json({ error: 'Erro ao validar jornada.' });
+  }
+});
+
+app.post('/api/curator/journeys', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const { dateStr, routeId, theme, isAbroad, questions, cooldownDays, allowCooldownOverride } = req.body || {};
+    const all = await getAllJourneys();
+    const validation = validateCandidateJourney(
+      { dateStr, questions, allowCooldownOverride: Boolean(allowCooldownOverride) },
+      all,
+      Math.max(1, Math.min(60, Number(cooldownDays) || DEFAULT_COOLDOWN_DAYS))
+    );
+
+    if (!validation.valid) {
+      return res.status(400).json({
+        error: validation.errors[0] || 'Jornada inválida.',
+        errors: validation.errors,
+        warnings: validation.warnings,
+      });
+    }
+
+    const maxNum = all.reduce((m, j) => Math.max(m, Number(j.number) || 0), 0);
+    const nextNumber = maxNum + 1;
+    const id = String(nextNumber).padStart(3, '0');
+    const finalRouteId = routeId || getSuggestedRouteForDate(dateStr);
+
+    const sanitizedQuestions = questions.map((q) => ({
+      category: String(q.category || '').trim(),
+      prompt: String(q.prompt || '').trim().slice(0, 200),
+      promptHash: computePromptHash(q.prompt),
+      topicTag: inferTopicTag(q),
+      ruleNote: String(q.ruleNote || '').trim().slice(0, 220),
+      isPerson: Boolean(q.isPerson),
+      nearMisses: Array.isArray(q.nearMisses) ? q.nearMisses : [],
+      answers: (q.answers || []).map((a) => ({
+        name: String(a.name || '').trim().slice(0, 120),
+        aliases: Array.isArray(a.aliases) ? a.aliases.map((al) => String(al).trim()).filter(Boolean) : [],
+        km: Number(a.km),
+      })),
+    }));
+
+    const newJourney = {
+      id,
+      number: nextNumber,
+      dateStr,
+      routeId: finalRouteId,
+      theme: String(theme || getRouteById(finalRouteId).name).trim().slice(0, 120),
+      isAbroad: Boolean(isAbroad || finalRouteId === 'lusofonia'),
+      questions: sanitizedQuestions,
+      answerCounts: {},
+      invalidCounts: {},
+      totalPlayers: 0,
+      createdAt: new Date().toISOString(),
+      createdBy: req.user.email || req.user.uid,
+    };
+
+    await db.collection('journeys').doc(id).set(newJourney);
+    return res.json({
+      ok: true,
+      journey: {
+        id,
+        number: nextNumber,
+        dateStr,
+        routeId: finalRouteId,
+        theme: newJourney.theme,
+      },
+      warnings: validation.warnings,
+    });
+  } catch (err) {
+    console.error('POST /api/curator/journeys error:', err);
+    return res.status(500).json({ error: 'Erro ao agendar jornada.' });
+  }
+});
+
+app.delete('/api/curator/journeys/:id', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const todayLisbonStr = getLisbonDateStr();
+    const ref = db.collection('journeys').doc(req.params.id);
+    const snap = await ref.get();
+    if (!snap.exists) {
+      return res.status(404).json({ error: 'Jornada não encontrada.' });
+    }
+    const j = snap.data();
+    if ((j.dateStr || '') <= todayLisbonStr || (j.totalPlayers || 0) > 0) {
+      return res.status(400).json({ error: 'Só é possível remover jornadas futuras que ainda não abriram.' });
+    }
+    await ref.delete();
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error('DELETE /api/curator/journeys/:id error:', err);
+    return res.status(500).json({ error: 'Erro ao remover jornada agendada.' });
+  }
+});
+
+// ========================
+// LIVE MULTIPLAYER ROOMS ("Jogar ao Vivo")
+// ========================
+
+app.post('/api/live-rooms', requireAuth, async (req, res) => {
+  try {
+    const { todayLisbonStr, todayJourney, pastJourneys } = await getLisbonPartition();
+    const { journeyId } = req.body || {};
+
+    // Never allow today's or future scheduled journeys in live rooms so they aren't spoiled
+    let chosenId = String(journeyId || pastJourneys[0]?.id || '001');
+    if (todayJourney && chosenId === todayJourney.id) {
+      chosenId = pastJourneys[0]?.id || '001';
+    }
+    const jSnap = await db.collection('journeys').doc(chosenId).get();
+    if (!jSnap.exists) {
+      return res.status(404).json({ error: 'Jornada escolhida não encontrada.' });
+    }
+    const journey = { id: jSnap.id, ...jSnap.data() };
+    if ((journey.dateStr || '') > todayLisbonStr || (todayJourney && journey.id === todayJourney.id)) {
+      return res.status(403).json({ error: 'Escolhe uma jornada anterior do arquivo para jogar ao vivo.' });
+    }
+
+    const roomCode = randomCode(5);
+    const nowIso = new Date().toISOString();
+    const roomData = {
+      ownerId: req.user.uid,
+      roomCode,
+      journeyId: journey.id,
+      journeyTitle: `Voltinha #${String(journey.number).padStart(3, '0')} · ${journey.theme || getRouteById(journey.routeId).name}`,
+      routeId: journey.routeId,
+      status: 'lobby',
+      currentQuestionIndex: 0,
+      questionStartedAt: 0,
+      players: {},
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+
+    await db.collection('liveRooms').doc(roomCode).set(roomData);
+    return res.json({ room: buildPublicRoomState(roomData, journey) });
+  } catch (err) {
+    console.error('POST /api/live-rooms error:', err);
+    return res.status(500).json({ error: 'Erro ao criar sala ao vivo.' });
+  }
+});
+
+app.get('/api/live-rooms/:code', async (req, res) => {
+  try {
+    const code = String(req.params.code || '').toUpperCase();
+    const rSnap = await db.collection('liveRooms').doc(code).get();
+    if (!rSnap.exists) {
+      return res.status(404).json({ error: 'Sala não encontrada. Verifica o código de 5 letras.' });
+    }
+    const room = rSnap.data();
+    const jSnap = await db.collection('journeys').doc(room.journeyId).get();
+    const journey = jSnap.exists ? jSnap.data() : null;
+    return res.json({ room: buildPublicRoomState(room, journey) });
+  } catch (err) {
+    console.error('GET /api/live-rooms/:code error:', err);
+    return res.status(500).json({ error: 'Erro ao carregar sala.' });
+  }
+});
+
+app.get('/api/live-rooms/:code/stream', async (req, res) => {
+  const code = String(req.params.code || '').toUpperCase();
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.flushHeaders?.();
+
+  if (!roomStreams.has(code)) roomStreams.set(code, new Set());
+  roomStreams.get(code).add(res);
+
+  // Send immediate snapshot
+  try {
+    const rSnap = await db.collection('liveRooms').doc(code).get();
+    if (rSnap.exists) {
+      const room = rSnap.data();
+      const jSnap = await db.collection('journeys').doc(room.journeyId).get();
+      const state = buildPublicRoomState(room, jSnap.exists ? jSnap.data() : null);
+      res.write(`data: ${JSON.stringify(state)}\n\n`);
+    }
+  } catch {
+    // ignore initial write error
+  }
+
+  const keepAlive = setInterval(() => {
+    try {
+      res.write(': ping\n\n');
+    } catch {
+      clearInterval(keepAlive);
+    }
+  }, 20000);
+
+  req.on('close', () => {
+    clearInterval(keepAlive);
+    roomStreams.get(code)?.delete(res);
+  });
+});
+
+app.post('/api/live-rooms/:code/join', async (req, res) => {
+  try {
+    const code = String(req.params.code || '').toUpperCase();
+    const name = String(req.body?.name || '').trim().slice(0, 28);
+    if (name.length < 1) {
+      return res.status(400).json({ error: 'Escreve o teu nome para entrar na sala.' });
+    }
+
+    const rRef = db.collection('liveRooms').doc(code);
+    const rSnap = await rRef.get();
+    if (!rSnap.exists) {
+      return res.status(404).json({ error: 'Sala não encontrada.' });
+    }
+    const room = rSnap.data();
+    const playerId = String(req.body?.playerId || `p_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
+    const players = { ...(room.players || {}) };
+    if (!players[playerId]) {
+      players[playerId] = { name, totalKm: 0, answers: {} };
+    } else {
+      players[playerId].name = name;
+    }
+
+    const updated = { ...room, players, updatedAt: new Date().toISOString() };
+    await rRef.update({ players, updatedAt: updated.updatedAt });
+
+    const jSnap = await db.collection('journeys').doc(room.journeyId).get();
+    const state = buildPublicRoomState(updated, jSnap.exists ? jSnap.data() : null);
+    broadcastRoom(code, state);
+
+    return res.json({ playerId, room: state });
+  } catch (err) {
+    console.error('POST /api/live-rooms/:code/join error:', err);
+    return res.status(500).json({ error: 'Erro ao entrar na sala.' });
+  }
+});
+
+app.post('/api/live-rooms/:code/advance', requireAuth, async (req, res) => {
+  try {
+    const code = String(req.params.code || '').toUpperCase();
+    const { action } = req.body || {};
+    const rRef = db.collection('liveRooms').doc(code);
+    const rSnap = await rRef.get();
+    if (!rSnap.exists) {
+      return res.status(404).json({ error: 'Sala não encontrada.' });
+    }
+    const room = rSnap.data();
+    if (room.ownerId !== req.user.uid) {
+      return res.status(403).json({ error: 'Apenas o anfitrião pode controlar a sala.' });
+    }
+
+    const jSnap = await db.collection('journeys').doc(room.journeyId).get();
+    const journey = jSnap.exists ? jSnap.data() : null;
+    const totalQuestions = journey?.questions?.length || 7;
+
+    let status = room.status;
+    let currentQuestionIndex = room.currentQuestionIndex || 0;
+    let questionStartedAt = room.questionStartedAt || 0;
+
+    if (action === 'start') {
+      status = 'question';
+      currentQuestionIndex = 0;
+      questionStartedAt = Date.now();
+    } else if (action === 'reveal') {
+      status = 'reveal';
+    } else if (action === 'next') {
+      if (currentQuestionIndex + 1 >= totalQuestions) {
+        status = 'finished';
+      } else {
+        currentQuestionIndex += 1;
+        status = 'question';
+        questionStartedAt = Date.now();
+      }
+    }
+
+    const updated = {
+      ...room,
+      status,
+      currentQuestionIndex,
+      questionStartedAt,
+      updatedAt: new Date().toISOString(),
+    };
+    await rRef.update({ status, currentQuestionIndex, questionStartedAt, updatedAt: updated.updatedAt });
+
+    const state = buildPublicRoomState(updated, journey);
+    broadcastRoom(code, state);
+    return res.json({ room: state });
+  } catch (err) {
+    console.error('POST /api/live-rooms/:code/advance error:', err);
+    return res.status(500).json({ error: 'Erro ao avançar sala.' });
+  }
+});
+
+app.post('/api/live-rooms/:code/answer', async (req, res) => {
+  try {
+    const code = String(req.params.code || '').toUpperCase();
+    const { playerId, answer } = req.body || {};
+    if (!playerId || typeof answer !== 'string') {
+      return res.status(400).json({ error: 'Resposta inválida.' });
+    }
+
+    const rRef = db.collection('liveRooms').doc(code);
+    const rSnap = await rRef.get();
+    if (!rSnap.exists) {
+      return res.status(404).json({ error: 'Sala não encontrada.' });
+    }
+    const room = rSnap.data();
+    if (room.status !== 'question') {
+      return res.status(400).json({ error: 'A ronda atual já encerrou.' });
+    }
+
+    const players = { ...(room.players || {}) };
+    const player = players[playerId];
+    if (!player) {
+      return res.status(404).json({ error: 'Jogador não encontrado na sala.' });
+    }
+
+    const qIdx = room.currentQuestionIndex || 0;
+    if (player.answers?.[String(qIdx)]?.matched) {
+      return res.json({ status: 'already_answered', answer: player.answers[String(qIdx)] });
+    }
+
+    const jSnap = await db.collection('journeys').doc(room.journeyId).get();
+    const journey = jSnap.exists ? jSnap.data() : null;
+    const question = journey?.questions?.[qIdx];
+    if (!question) {
+      return res.status(404).json({ error: 'Pergunta não encontrada.' });
+    }
+
+    const match = matchAnswer(question, answer);
+    if (match.status !== 'matched') {
+      return res.json(match);
+    }
+
+    const animal = getAnimalForKm(match.answer.km);
+    const record = {
+      canonicalName: match.answer.name,
+      km: match.answer.km,
+      animalId: animal.id,
+      emoji: animal.emoji,
+      matched: true,
+    };
+
+    player.answers = { ...(player.answers || {}), [String(qIdx)]: record };
+    player.totalKm = Object.values(player.answers).reduce((sum, a) => sum + (a.km || 0), 0);
+    players[playerId] = player;
+
+    const updated = { ...room, players, updatedAt: new Date().toISOString() };
+    await rRef.update({ players, updatedAt: updated.updatedAt });
+
+    const state = buildPublicRoomState(updated, journey);
+    broadcastRoom(code, state);
+
+    return res.json({ status: 'matched', canonicalName: record.canonicalName, km: record.km, animal });
+  } catch (err) {
+    console.error('POST /api/live-rooms/:code/answer error:', err);
+    return res.status(500).json({ error: 'Erro ao validar resposta na sala.' });
+  }
+});
+
+// Serve built Vite SPA
+const distDir = path.join(__dirname, 'dist');
+if (fs.existsSync(distDir)) {
+  app.use(express.static(distDir));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api/')) return next();
+    return res.sendFile(path.join(distDir, 'index.html'));
+  });
+}
+
+const PORT = Number(process.env.PORT || 8080);
+const HOST = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
+
+app.listen(PORT, HOST, () => {
+  console.log(`Voltinha server listening at http://localhost:${PORT}`);
+});

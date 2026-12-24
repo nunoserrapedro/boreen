@@ -1,0 +1,906 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowRight,
+  Check,
+  Clock,
+  Compass,
+  Flag,
+  Search,
+  Share2,
+  Sparkles,
+} from 'lucide-react';
+import { ANIMALS, ANIMAL_BY_ID, NO_MATCH_ANIMAL } from '../data/animals.js';
+import { apiFetch } from '../firebase.js';
+import { playChime, playSoftReject } from '../utils/sound.js';
+import RoadTrack from './RoadTrack.jsx';
+import PortugalRouteMap from './PortugalRouteMap.jsx';
+import AzulejoDivider from './AzulejoDivider.jsx';
+import { AdSenseSlot, BicaSupportCard } from './MonetizationWidgets.jsx';
+
+const QUESTION_SECONDS = 25;
+
+function formatCountdown(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const h = String(Math.floor(s / 3600)).padStart(2, '0');
+  const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+  const r = String(s % 60).padStart(2, '0');
+  return `${h}:${m}:${r}`;
+}
+
+export default function PlayView({
+  journey,
+  existingRun,
+  isArchivePlay = false,
+  msUntilMidnight = null,
+  user,
+  profile,
+  appConfig = {},
+  onRequireSignIn,
+  onRunSaved,
+  onBackToToday,
+}) {
+  const timerEnabled = profile?.timerEnabled ?? true;
+  const soundEnabled = profile?.soundEnabled ?? true;
+
+  const [phase, setPhase] = useState(existingRun ? 'summary' : 'intro');
+  const [midnightSec, setMidnightSec] = useState(msUntilMidnight ? Math.round(msUntilMidnight / 1000) : null);
+
+  useEffect(() => {
+    if (!msUntilMidnight) return;
+    setMidnightSec(Math.round(msUntilMidnight / 1000));
+    const iv = setInterval(() => {
+      setMidnightSec((prev) => (prev !== null && prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(iv);
+  }, [msUntilMidnight]);
+  const [qIndex, setQIndex] = useState(0);
+  const [timeLeft, setTimeLeft] = useState(QUESTION_SECONDS);
+  const [input, setInput] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState(null);
+  const [lastRejectedText, setLastRejectedText] = useState('');
+  const [appealStatus, setAppealStatus] = useState('');
+  const [answers, setAnswers] = useState(existingRun?.answers || []);
+  const [currentReveal, setCurrentReveal] = useState(null);
+
+  const [revealData, setRevealData] = useState(null);
+  const [loadingReveal, setLoadingReveal] = useState(false);
+  const [answerSearch, setAnswerSearch] = useState('');
+  const [copiedShare, setCopiedShare] = useState(false);
+  const [savingRun, setSavingRun] = useState(false);
+  const [savedToAccount, setSavedToAccount] = useState(Boolean(existingRun));
+
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    if (existingRun) {
+      setAnswers(existingRun.answers || []);
+      setPhase('summary');
+      setSavedToAccount(true);
+    } else {
+      setAnswers([]);
+      setQIndex(0);
+      setPhase(isArchivePlay ? 'playing' : 'intro');
+      setSavedToAccount(false);
+    }
+    setRevealData(null);
+    setFeedback(null);
+    setInput('');
+    setTimeLeft(QUESTION_SECONDS);
+  }, [journey?.id, existingRun?.completedAt, isArchivePlay]);
+
+  useEffect(() => {
+    if (phase !== 'playing' || !timerEnabled) return;
+    if (timeLeft <= 0) {
+      handleTimeout();
+      return;
+    }
+    const id = setTimeout(() => setTimeLeft((t) => Math.max(0, Number((t - 0.25).toFixed(2)))), 250);
+    return () => clearTimeout(id);
+  }, [phase, timerEnabled, timeLeft]);
+
+  useEffect(() => {
+    if (phase === 'playing') {
+      setTimeout(() => inputRef.current?.focus(), 60);
+    }
+  }, [phase, qIndex]);
+
+  useEffect(() => {
+    if (phase !== 'summary' || !journey?.id) return;
+    let active = true;
+    setLoadingReveal(true);
+    apiFetch(`/api/journeys/${journey.id}/reveal?finished=1`)
+      .then((data) => {
+        if (active) setRevealData(data);
+      })
+      .catch((err) => console.error('Reveal error:', err))
+      .finally(() => {
+        if (active) setLoadingReveal(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [phase, journey?.id, savedToAccount]);
+
+  const totalKm = useMemo(
+    () => answers.reduce((sum, a) => sum + (a?.km || 0), 0),
+    [answers]
+  );
+
+  const lastEmoji = useMemo(() => {
+    for (let i = answers.length - 1; i >= 0; i--) {
+      if (answers[i]?.matched) {
+        return ANIMAL_BY_ID[answers[i].animalId]?.emoji || '🧭';
+      }
+    }
+    return '🧭';
+  }, [answers]);
+
+  if (!journey) {
+    return (
+      <div className="card" style={{ textAlign: 'center', padding: '2.5rem' }}>
+        <p style={{ color: 'var(--ink-muted)' }}>A preparar a estrada de hoje…</p>
+      </div>
+    );
+  }
+
+  const currentQuestion = journey.questions[qIndex];
+
+  function startJourney() {
+    setAnswers([]);
+    setQIndex(0);
+    setTimeLeft(QUESTION_SECONDS);
+    setInput('');
+    setFeedback(null);
+    setLastRejectedText('');
+    setAppealStatus('');
+    setPhase('playing');
+  }
+
+  function handleTimeout() {
+    if (phase !== 'playing') return;
+    playSoftReject(soundEnabled);
+    const missRecord = {
+      questionIndex: qIndex,
+      category: currentQuestion.category,
+      prompt: currentQuestion.prompt,
+      answerText: lastRejectedText || input.trim(),
+      canonicalName: null,
+      km: 0,
+      animalId: 'nenhum',
+      matched: false,
+    };
+    const nextAnswers = [...answers, missRecord];
+    setAnswers(nextAnswers);
+    setCurrentReveal({
+      matched: false,
+      animal: NO_MATCH_ANIMAL,
+      km: 0,
+      canonicalName: null,
+      submittedText: lastRejectedText || input.trim(),
+    });
+    setPhase('reveal_q');
+  }
+
+  async function submitGuess(rawText) {
+    const guess = (rawText ?? input).trim();
+    if (!guess || submitting || phase !== 'playing') return;
+    setSubmitting(true);
+    setFeedback(null);
+    setAppealStatus('');
+
+    try {
+      const res = await apiFetch(`/api/journeys/${journey.id}/check`, {
+        method: 'POST',
+        body: JSON.stringify({ questionIndex: qIndex, answer: guess }),
+      });
+
+      if (res.status === 'matched') {
+        playChime(res.km, soundEnabled);
+        const record = {
+          questionIndex: qIndex,
+          category: currentQuestion.category,
+          prompt: currentQuestion.prompt,
+          answerText: guess,
+          canonicalName: res.canonicalName,
+          km: res.km,
+          animalId: res.animal.id,
+          matched: true,
+        };
+        setAnswers((prev) => [...prev, record]);
+        setCurrentReveal({
+          matched: true,
+          animal: res.animal,
+          km: res.km,
+          canonicalName: res.canonicalName,
+          otherCount: res.otherCount || 0,
+          percent: res.percent ?? null,
+          totalPlayers: res.totalPlayers || 0,
+        });
+        setInput('');
+        setLastRejectedText('');
+        setPhase('reveal_q');
+      } else if (res.status === 'did_you_mean') {
+        playSoftReject(soundEnabled);
+        setLastRejectedText(guess);
+        setFeedback({
+          type: 'did_you_mean',
+          suggestions: res.suggestions || [],
+        });
+      } else if (res.status === 'near_miss' || res.status === 'disambiguate') {
+        playSoftReject(soundEnabled);
+        setLastRejectedText(guess);
+        setFeedback({
+          type: 'info',
+          message: res.message,
+        });
+      } else {
+        playSoftReject(soundEnabled);
+        setLastRejectedText(guess);
+        setFeedback({
+          type: 'no_match',
+          message: `"${guess}" não está na lista — tenta outra!`,
+        });
+        setInput('');
+        inputRef.current?.focus();
+      }
+    } catch (err) {
+      setFeedback({ type: 'info', message: err.message });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function persistCompletedRun(finalAnswers, currentUser) {
+    if (!currentUser) return;
+    setSavingRun(true);
+    try {
+      const res = await apiFetch(`/api/journeys/${journey.id}/complete`, {
+        method: 'POST',
+        body: JSON.stringify({
+          answers: finalAnswers,
+          timerOff: !timerEnabled,
+        }),
+      });
+      setSavedToAccount(true);
+      onRunSaved?.(res.run, res.profile, isArchivePlay);
+    } catch (err) {
+      console.error('Failed to persist run:', err);
+    } finally {
+      setSavingRun(false);
+    }
+  }
+
+  async function goNextQuestion() {
+    const nextIdx = qIndex + 1;
+    if (nextIdx >= journey.questions.length) {
+      setPhase('summary');
+      if (user && !savedToAccount) {
+        await persistCompletedRun(answers, user);
+      }
+    } else {
+      setQIndex(nextIdx);
+      setTimeLeft(QUESTION_SECONDS);
+      setInput('');
+      setFeedback(null);
+      setLastRejectedText('');
+      setAppealStatus('');
+      setCurrentReveal(null);
+      setPhase('playing');
+    }
+  }
+
+  async function handleSaveWithSignIn() {
+    const signedIn = await onRequireSignIn();
+    if (signedIn) {
+      await persistCompletedRun(answers, signedIn);
+    }
+  }
+
+  async function handleAppeal(textToAppeal, qIdxOverride = qIndex) {
+    const clean = String(textToAppeal || '').trim();
+    if (!clean) return;
+    const activeUser = user || (await onRequireSignIn());
+    if (!activeUser) return;
+    try {
+      const res = await apiFetch('/api/appeals', {
+        method: 'POST',
+        body: JSON.stringify({
+          journeyId: journey.id,
+          questionIndex: qIdxOverride,
+          submittedText: clean,
+        }),
+      });
+      setAppealStatus(res.message || 'Pedido enviado para curadoria!');
+    } catch (err) {
+      setAppealStatus(err.message);
+    }
+  }
+
+  function handleShare() {
+    const emojis = answers
+      .map((a) => (a?.matched ? ANIMAL_BY_ID[a.animalId]?.emoji || '🐦' : '⬛'))
+      .join('');
+    const numStr = String(journey.number).padStart(3, '0');
+    const url = window.location.origin;
+    const text = `🇵🇹 Voltinha #${numStr} · ${totalKm} km\n${journey.route?.name || ''}\n${emojis}\n${url}`;
+    navigator.clipboard?.writeText(text).then(() => {
+      setCopiedShare(true);
+      setTimeout(() => setCopiedShare(false), 2600);
+    });
+  }
+
+  // ========================
+  // INTRO SCREEN
+  // ========================
+  if (phase === 'intro') {
+    const numStr = String(journey.number).padStart(3, '0');
+    return (
+      <div className="stack-lg">
+        <div className="card hero-card">
+          <div className="hero-art">
+            <img src="/images/voltinha-hero.jpg" alt="Estrada rural portuguesa rumo ao mar" />
+            <div className="hero-art-overlay">
+              <span className="hero-kicker">
+                Jornada #{numStr} · {journey.route?.dayLabel || 'Hoje'}
+              </span>
+              <h1>{journey.theme || journey.route?.name}</h1>
+            </div>
+          </div>
+
+          <div className="hero-body stack-md">
+            <div className="intro-route-grid">
+              <div className="stack-md">
+                <p style={{ color: 'var(--ink-muted)', fontSize: '1.02rem' }}>
+                  Sete perguntas sobre Portugal, 25 segundos cada. Todas têm muitas respostas certas —{' '}
+                  <strong>quanto mais rara for a tua resposta, mais longe viajas</strong> pela estrada de hoje.
+                </p>
+
+                <RoadTrack routeId={journey.routeId} km={0} compact />
+
+                <div className="row">
+                  <button
+                    id="start-journey-btn"
+                    className="btn btn-terracotta btn-lg"
+                    onClick={startJourney}
+                  >
+                    <Compass size={20} />
+                    Começar a jornada de hoje
+                    <ArrowRight size={18} />
+                  </button>
+                </div>
+                <span style={{ fontSize: '0.84rem', color: 'var(--ink-soft)' }}>
+                  {timerEnabled ? '⏱️ 25s por pergunta' : '🌿 Modo sem temporizador'} · Gratuito e sem conta obrigatória
+                </span>
+              </div>
+
+              <PortugalRouteMap routeId={journey.routeId} km={0} />
+            </div>
+          </div>
+        </div>
+
+        <AzulejoDivider label="Fauna ibérica · 10 km a 100 km" />
+
+        <div className="card stack-md">
+          <div className="row-between">
+            <h2 style={{ fontSize: '1.22rem' }}>Cada resposta certa avista um animal de Portugal</h2>
+            <span style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>Máximo 700 km por dia</span>
+          </div>
+          <div className="grid-3">
+            {ANIMALS.map((a) => (
+              <div key={a.id} className="fauna-card-pt">
+                <img src={a.image} alt={a.name} className="fauna-thumb" />
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: '0.94rem' }}>{a.name}</div>
+                  <div style={{ fontSize: '0.8rem', color: a.color, fontWeight: 700 }}>
+                    {a.km} km · {a.rarityLabel}
+                  </div>
+                  <div style={{ fontSize: '0.74rem', color: 'var(--ink-soft)' }}>{a.odds}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ========================
+  // ACTIVE GAMEPLAY + REVEAL (strictly ad-free!)
+  // ========================
+  if (phase === 'playing' || phase === 'reveal_q') {
+    const pctTime = (timeLeft / QUESTION_SECONDS) * 100;
+    const timerClass = timeLeft <= 5 ? 'urgent' : timeLeft <= 10 ? 'warn' : '';
+    const revAnimal = currentReveal?.animal;
+
+    return (
+      <div className="stack-md">
+        {isArchivePlay && (
+          <div className="banner banner-blue">
+            <span>
+              <strong>Arquivo:</strong> Voltinha #{String(journey.number).padStart(3, '0')} (não conta para a série nem ligas)
+            </span>
+            <button className="btn btn-secondary btn-sm" onClick={onBackToToday}>
+              Voltar a hoje
+            </button>
+          </div>
+        )}
+
+        <RoadTrack routeId={journey.routeId} km={totalKm} travelerEmoji={lastEmoji} compact />
+
+        <div className="q-dots" aria-label="Progresso das 7 perguntas">
+          {journey.questions.map((q, idx) => {
+            const ans = answers[idx];
+            const isCur = idx === qIndex && phase === 'playing';
+            return (
+              <div
+                key={idx}
+                className={`q-dot-cell ${isCur ? 'current' : ''} ${ans ? 'done' : ''}`}
+              >
+                {ans ? (
+                  <span>
+                    {ans.matched ? ANIMAL_BY_ID[ans.animalId]?.emoji : '⬛'} {ans.km}
+                  </span>
+                ) : (
+                  <span>{idx + 1}</span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="card stack-md">
+          <div className="row-between">
+            <span className="category-tag">
+              Pergunta {qIndex + 1} de {journey.questions.length} · {currentQuestion.category}
+            </span>
+            {timerEnabled ? (
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                  fontWeight: 700,
+                  fontVariantNumeric: 'tabular-nums',
+                  color: timeLeft <= 5 ? 'var(--danger)' : 'var(--ink)',
+                }}
+              >
+                <Clock size={16} />
+                {Math.ceil(timeLeft)}s
+              </span>
+            ) : (
+              <span style={{ fontSize: '0.82rem', color: 'var(--olive)', fontWeight: 600 }}>
+                Sem temporizador
+              </span>
+            )}
+          </div>
+
+          {timerEnabled && phase === 'playing' && (
+            <div className="timer-bar-outer">
+              <div className={`timer-bar-inner ${timerClass}`} style={{ width: `${pctTime}%` }} />
+            </div>
+          )}
+
+          <h2 className="question-prompt">{currentQuestion.prompt}</h2>
+          <p className="question-rule">{currentQuestion.ruleNote}</p>
+
+          {phase === 'playing' ? (
+            <div className="stack-sm">
+              <form
+                className="answer-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  submitGuess(input);
+                }}
+              >
+                <input
+                  ref={inputRef}
+                  id="answer-input"
+                  className="input answer-input"
+                  type="text"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  placeholder="Escreve uma resposta rara…"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  disabled={submitting}
+                />
+                <button
+                  id="submit-answer-btn"
+                  type="submit"
+                  className="btn btn-primary btn-lg"
+                  disabled={submitting || !input.trim()}
+                >
+                  Enviar
+                </button>
+              </form>
+
+              <div className="row-between">
+                <span style={{ fontSize: '0.8rem', color: 'var(--ink-soft)' }}>
+                  Respostas erradas não penalizam — tenta até acertar!
+                </span>
+                {!timerEnabled && (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={handleTimeout}
+                  >
+                    Passar pergunta
+                  </button>
+                )}
+              </div>
+
+              {feedback && (
+                <div className={`feedback-box ${feedback.type === 'no_match' ? 'error' : 'info'}`}>
+                  {feedback.type === 'did_you_mean' ? (
+                    <div>
+                      <strong>Quis dizer…?</strong>
+                      <div className="suggestion-pills">
+                        {feedback.suggestions.map((sug) => (
+                          <button
+                            key={sug}
+                            type="button"
+                            className="suggestion-pill"
+                            onClick={() => submitGuess(sug)}
+                          >
+                            {sug}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="row-between">
+                      <span>{feedback.message}</span>
+                      {feedback.type === 'no_match' && lastRejectedText && (
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => handleAppeal(lastRejectedText)}
+                        >
+                          <Flag size={14} />
+                          Isso devia contar
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {appealStatus && (
+                    <div style={{ marginTop: '0.5rem', fontSize: '0.84rem', fontWeight: 600, color: 'var(--olive)' }}>
+                      {appealStatus}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div
+              className="reveal-card"
+              style={{
+                background: revAnimal?.bg || 'var(--bg-subtle)',
+                borderColor: revAnimal?.color || 'var(--border)',
+              }}
+            >
+              <div className="reveal-animal-head">
+                {revAnimal?.image ? (
+                  <img src={revAnimal.image} alt={revAnimal.name} className="fauna-reveal-img" />
+                ) : (
+                  <div className="reveal-emoji">{revAnimal?.emoji}</div>
+                )}
+                <div style={{ flex: 1 }}>
+                  <div className="row-between">
+                    <h3 style={{ fontSize: '1.35rem' }}>
+                      {currentReveal?.matched ? currentReveal.canonicalName : 'Tempo esgotado!'}
+                    </h3>
+                    <span
+                      className="km-badge"
+                      style={{
+                        background: revAnimal?.color,
+                        color: '#ffffff',
+                      }}
+                    >
+                      +{currentReveal?.km || 0} km
+                    </span>
+                  </div>
+                  <div style={{ fontWeight: 600, color: revAnimal?.color, fontSize: '0.92rem' }}>
+                    {revAnimal?.name}
+                    {revAnimal?.latin ? ` (${revAnimal.latin})` : ''} · {revAnimal?.rarityLabel}
+                  </div>
+                  <p style={{ fontSize: '0.88rem', color: 'var(--ink-muted)', marginTop: '0.25rem' }}>
+                    {revAnimal?.description}{' '}
+                    {currentReveal?.matched && currentReveal.percent !== null && currentReveal.percent !== undefined
+                      ? `(${currentReveal.percent.toLocaleString('pt-PT')}% dos jogadores deram esta resposta.)`
+                      : currentReveal?.matched
+                        ? `(Raridade estimada: ${revAnimal?.odds}.)`
+                        : ''}
+                  </p>
+                </div>
+              </div>
+
+              {!currentReveal?.matched && currentReveal?.submittedText && (
+                <div className="row-between" style={{ paddingTop: '0.35rem', borderTop: '1px solid var(--border)' }}>
+                  <span style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
+                    Tentaste: <strong>{currentReveal.submittedText}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => handleAppeal(currentReveal.submittedText)}
+                  >
+                    <Flag size={14} />
+                    Isso devia contar
+                  </button>
+                </div>
+              )}
+
+              {appealStatus && (
+                <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--olive)' }}>
+                  {appealStatus}
+                </div>
+              )}
+
+              <div className="row-between">
+                <span style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
+                  Total acumulado: <strong>{totalKm} km</strong>
+                </span>
+                <button
+                  id="next-question-btn"
+                  className="btn btn-primary"
+                  onClick={goNextQuestion}
+                >
+                  {qIndex + 1 < journey.questions.length ? 'Próxima pergunta' : 'Ver resultado final'}
+                  <ArrowRight size={17} />
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ========================
+  // SUMMARY & ANSWER EXPLORER (with Portugal map, thresholded %, Bica, and post-game AdSense slot)
+  // ========================
+  const numStr = String(journey.number).padStart(3, '0');
+  const searchNorm = answerSearch.trim().toLowerCase();
+  const hasRealPercents =
+    (revealData?.journey?.totalPlayers || 0) >= (revealData?.journey?.percentThreshold || 30);
+
+  return (
+    <div className="stack-lg">
+      {isArchivePlay && (
+        <div className="banner banner-blue">
+          <span>
+            <strong>Jornada do Arquivo #{numStr}</strong> concluída!
+          </span>
+          <button className="btn btn-secondary btn-sm" onClick={onBackToToday}>
+            Voltar à jornada de hoje
+          </button>
+        </div>
+      )}
+
+      <div className="card stack-md">
+        <div className="row-between">
+          <div>
+            <span className="category-tag">
+              Voltinha #{numStr} · {journey.theme || journey.route?.name}
+            </span>
+            <h1 style={{ fontSize: '2.1rem', marginTop: '0.2rem' }}>{totalKm} km percorridos</h1>
+            {!isArchivePlay && midnightSec !== null && (
+              <div style={{ fontSize: '0.84rem', color: 'var(--ink-muted)', marginTop: '0.15rem' }}>
+                <Clock size={14} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
+                Próxima Voltinha em <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{formatCountdown(midnightSec)}</strong> (meia-noite de Lisboa)
+              </div>
+            )}
+          </div>
+          <div className="row">
+            <button id="share-results-btn" className="btn btn-terracotta" onClick={handleShare}>
+              {copiedShare ? <Check size={17} /> : <Share2 size={17} />}
+              {copiedShare ? 'Copiado!' : 'Partilhar resultado'}
+            </button>
+          </div>
+        </div>
+
+        <div className="summary-route-grid">
+          <div className="stack-md">
+            <RoadTrack routeId={journey.routeId} km={totalKm} travelerEmoji={lastEmoji} />
+
+            {!user && (
+              <div className="banner banner-gold">
+                <div>
+                  <strong>Guarda o teu resultado, série diária e entra em ligas!</strong>
+                  <div style={{ fontSize: '0.86rem' }}>
+                    Inicia sessão com Google para sincronizar os teus {totalKm} km e acumular dias de descanso.
+                  </div>
+                </div>
+                <button
+                  id="save-run-signin-btn"
+                  className="btn btn-primary"
+                  onClick={handleSaveWithSignIn}
+                  disabled={savingRun}
+                >
+                  {savingRun ? 'A guardar…' : 'Guardar com Google'}
+                </button>
+              </div>
+            )}
+          </div>
+
+          <PortugalRouteMap routeId={journey.routeId} km={totalKm} />
+        </div>
+
+        <div className="stack-sm">
+          {answers.map((a, idx) => {
+            const animal = a?.matched ? ANIMAL_BY_ID[a.animalId] || NO_MATCH_ANIMAL : NO_MATCH_ANIMAL;
+            return (
+              <div
+                key={idx}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.75rem',
+                  padding: '0.65rem 0.85rem',
+                  borderRadius: '12px',
+                  background: animal.bg,
+                  border: '1px solid var(--border)',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                  {animal.image ? (
+                    <img src={animal.image} alt={animal.name} className="fauna-recap-img" />
+                  ) : (
+                    <span style={{ fontSize: '1.5rem', width: '46px', textAlign: 'center' }}>{animal.emoji}</span>
+                  )}
+                  <div>
+                    <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
+                      {idx + 1}. {a.category} — {a.prompt}
+                    </div>
+                    <div style={{ fontWeight: 700 }}>
+                      {a.matched ? a.canonicalName : 'Sem resposta certa'}
+                      {a.retroactive ? ' ✨ (crédito retroativo)' : ''}
+                    </div>
+                  </div>
+                </div>
+                <span className="km-badge" style={{ background: animal.color, color: '#fff' }}>
+                  +{a.km} km
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Tasteful Support & Post-Game AdSense / Sponsor Slot */}
+      <BicaSupportCard config={appConfig} compact />
+      <AdSenseSlot config={appConfig} placement="results" />
+
+      <AzulejoDivider label="O que Portugal disse" />
+
+      {revealData?.whatPortugalSaid && (
+        <div className="card stack-md">
+          <div className="row-between">
+            <div className="row">
+              <Sparkles size={19} color="var(--ochre)" />
+              <h2 style={{ fontSize: '1.3rem' }}>O que Portugal disse</h2>
+            </div>
+            <span style={{ fontSize: '0.8rem', color: 'var(--ink-soft)' }}>
+              {hasRealPercents
+                ? `${revealData.journey.totalPlayers} viajantes · % reais ativos`
+                : `Raridade pré-definida (% reais ativam a partir de ${revealData.journey.percentThreshold || 30} jogadores)`}
+            </span>
+          </div>
+          <div className="grid-3">
+            <div className="stat-tile">
+              <div className="stat-label">Avistamento mais raro</div>
+              <div className="stat-value" style={{ fontSize: '1.15rem', marginTop: '0.2rem' }}>
+                {revealData.whatPortugalSaid.rarestSighting
+                  ? `${revealData.whatPortugalSaid.rarestSighting.name} (${revealData.whatPortugalSaid.rarestSighting.km} km)`
+                  : 'Sê o primeiro a descobrir!'}
+              </div>
+              {revealData.whatPortugalSaid.rarestSighting && (
+                <div className="stat-label" style={{ marginTop: '0.2rem' }}>
+                  {revealData.whatPortugalSaid.rarestSighting.prompt}
+                </div>
+              )}
+            </div>
+            <div className="stat-tile">
+              <div className="stat-label">Resposta mais popular</div>
+              <div className="stat-value" style={{ fontSize: '1.15rem', marginTop: '0.2rem' }}>
+                {revealData.whatPortugalSaid.mostPopular
+                  ? `${revealData.whatPortugalSaid.mostPopular.name}${
+                      revealData.whatPortugalSaid.mostPopular.percent !== null &&
+                      revealData.whatPortugalSaid.mostPopular.percent !== undefined
+                        ? ` (${revealData.whatPortugalSaid.mostPopular.percent.toLocaleString('pt-PT')}%)`
+                        : ` (${revealData.whatPortugalSaid.mostPopular.count}×)`
+                    }`
+                  : 'Ainda a aquecer…'}
+              </div>
+              {revealData.whatPortugalSaid.mostPopular && (
+                <div className="stat-label" style={{ marginTop: '0.2rem' }}>
+                  {revealData.whatPortugalSaid.mostPopular.prompt}
+                </div>
+              )}
+            </div>
+            <div className="stat-tile">
+              <div className="stat-label">Mais tentada (fora da lista)</div>
+              <div className="stat-value" style={{ fontSize: '1.15rem', marginTop: '0.2rem' }}>
+                {revealData.whatPortugalSaid.mostTriedInvalid
+                  ? `"${revealData.whatPortugalSaid.mostTriedInvalid.text}" (${revealData.whatPortugalSaid.mostTriedInvalid.count}×)`
+                  : 'Nenhuma armadilha ainda'}
+              </div>
+              {revealData.whatPortugalSaid.mostTriedInvalid && (
+                <div className="stat-label" style={{ marginTop: '0.2rem' }}>
+                  {revealData.whatPortugalSaid.mostTriedInvalid.prompt}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Full Answer Explorer */}
+      <div className="card stack-md">
+        <div className="row-between">
+          <div>
+            <h2 style={{ fontSize: '1.3rem' }}>Todas as respostas que contavam</h2>
+            <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
+              Da mais comum (10 km) à mais rara (100 km). Pesquisa por nome ou alcunha!
+            </p>
+          </div>
+          <div style={{ position: 'relative', minWidth: '220px', flex: '0 1 280px' }}>
+            <Search
+              size={16}
+              style={{ position: 'absolute', left: '0.8rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-soft)' }}
+            />
+            <input
+              className="input"
+              style={{ paddingLeft: '2.25rem', paddingTop: '0.5rem', paddingBottom: '0.5rem' }}
+              placeholder="Pesquisar resposta…"
+              value={answerSearch}
+              onChange={(e) => setAnswerSearch(e.target.value)}
+            />
+          </div>
+        </div>
+
+        {loadingReveal ? (
+          <p style={{ color: 'var(--ink-muted)' }}>A carregar listas completas…</p>
+        ) : (
+          (revealData?.questions || []).map((q) => {
+            const myAnswerName = answers[q.index]?.canonicalName;
+            const filtered = searchNorm
+              ? q.answers.filter(
+                  (a) =>
+                    a.name.toLowerCase().includes(searchNorm) ||
+                    (a.aliases || []).some((al) => al.toLowerCase().includes(searchNorm))
+                )
+              : q.answers;
+
+            if (searchNorm && filtered.length === 0) return null;
+
+            return (
+              <div key={q.index} className="card-subtle stack-sm">
+                <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>
+                  {q.index + 1}. {q.prompt}
+                </div>
+                <div className="answer-tier-grid">
+                  {filtered.map((a) => (
+                    <span
+                      key={a.name}
+                      className={`answer-chip ${a.name === myAnswerName ? 'mine' : ''}`}
+                      title={`${a.animal.name} · ${a.km} km${a.percent !== null && a.percent !== undefined ? ` · ${a.percent}% dos jogadores` : ` · ${a.animal.odds}`}`}
+                    >
+                      <span>{a.animal.emoji}</span>
+                      <span>{a.name}</span>
+                      <span style={{ fontSize: '0.74rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
+                        {a.km} km{a.percent !== null && a.percent !== undefined ? ` · ${a.percent}%` : ''}
+                      </span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+}

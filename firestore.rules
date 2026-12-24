@@ -1,0 +1,195 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - userProfiles/{userId} (ID: auth uid) -> fields:
+//   ownerId: string (required, immutable, == userId, size <= 128),
+//   nickname: string (required, size 1..40),
+//   district: string (optional, size <= 60),
+//   textSize: string (optional, in ['standard', 'large', 'largest']),
+//   timerEnabled: bool (optional),
+//   soundEnabled: bool (optional),
+//   updatedAt: string (optional, size <= 40),
+//   email: string (optional, server-only immutable, size <= 160),
+//   streak: int (optional, server-only immutable, >= 0),
+//   bestStreak: int (optional, server-only immutable, >= 0),
+//   consecutiveForRest: int (optional, server-only immutable, 0..7),
+//   restDaysBanked: int (optional, server-only immutable, 0..2),
+//   lastPlayedDate: string (optional, server-only immutable, size <= 16),
+//   totalKm: int (optional, server-only immutable, >= 0),
+//   journeysCompleted: int (optional, server-only immutable, >= 0),
+//   leaderboardOptIn: bool (optional, server-only immutable).
+// - journeyRuns/{runId} (ID: {uid}_{journeyId}) -> server-written completed runs with ownerId: string.
+// - journeys/{journeyId}, leagues/{leagueId}, leagueMembers/{memberDocId},
+//   leaderboardEntries/{userId}, answerAppeals/{appealId},
+//   questionSuggestions/{suggestionId}, liveRooms/{roomCode} -> strictly server-owned via Firebase Admin SDK.
+//
+// Access Matrix:
+// - userProfiles/{userId}:
+//     get: owner only (contains private settings and email PII);
+//     list: denied (prevents PII enumeration);
+//     create: owner only (strictly preference fields; no client-forged stats/PII);
+//     update: owner only (mutable fields strictly limited to nickname, district, textSize, timerEnabled, soundEnabled, updatedAt);
+//     delete: denied.
+// - journeyRuns/{runId}:
+//     get, list: owner only (resource.data.ownerId == request.auth.uid);
+//     create, update, delete: denied (server-only via Firebase Admin SDK to prevent score tampering).
+// - journeys, leagues, leagueMembers, leaderboardEntries, answerAppeals, questionSuggestions, liveRooms:
+//     read, write: denied on client SDK (all reads/writes mediated by Express + Firebase Admin SDK with verifyIdToken and anti-spoiler checks).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidTextSize(val) {
+      return val is string && val in ['standard', 'large', 'largest'];
+    }
+
+    function isValidUserProfileCreate(data, userId) {
+      return data.keys().hasAll(['ownerId', 'nickname'])
+        && data.keys().hasOnly([
+          'ownerId',
+          'nickname',
+          'district',
+          'textSize',
+          'timerEnabled',
+          'soundEnabled',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.ownerId.size() <= 128
+        && data.nickname is string
+        && data.nickname.size() >= 1
+        && data.nickname.size() <= 40
+        && (!('district' in data) || (data.district is string && data.district.size() <= 60))
+        && (!('textSize' in data) || isValidTextSize(data.textSize))
+        && (!('timerEnabled' in data) || data.timerEnabled is bool)
+        && (!('soundEnabled' in data) || data.soundEnabled is bool)
+        && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 40));
+    }
+
+    function isValidUserProfileUpdate(data, userId) {
+      return data.keys().hasAll(['ownerId', 'nickname'])
+        && data.keys().hasOnly([
+          'ownerId',
+          'nickname',
+          'email',
+          'district',
+          'streak',
+          'bestStreak',
+          'consecutiveForRest',
+          'restDaysBanked',
+          'lastPlayedDate',
+          'totalKm',
+          'journeysCompleted',
+          'textSize',
+          'timerEnabled',
+          'soundEnabled',
+          'leaderboardOptIn',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId.size() <= 128
+        && data.nickname is string
+        && data.nickname.size() >= 1
+        && data.nickname.size() <= 40
+        && (!('district' in data) || (data.district is string && data.district.size() <= 60))
+        && (!('textSize' in data) || isValidTextSize(data.textSize))
+        && (!('timerEnabled' in data) || data.timerEnabled is bool)
+        && (!('soundEnabled' in data) || data.soundEnabled is bool)
+        && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 40))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && (!('streak' in data) || (data.streak is int && data.streak >= 0))
+        && (!('bestStreak' in data) || (data.bestStreak is int && data.bestStreak >= 0))
+        && (!('consecutiveForRest' in data) || (data.consecutiveForRest is int && data.consecutiveForRest >= 0 && data.consecutiveForRest <= 7))
+        && (!('restDaysBanked' in data) || (data.restDaysBanked is int && data.restDaysBanked >= 0 && data.restDaysBanked <= 2))
+        && (!('lastPlayedDate' in data) || (data.lastPlayedDate is string && data.lastPlayedDate.size() <= 16))
+        && (!('totalKm' in data) || (data.totalKm is int && data.totalKm >= 0))
+        && (!('journeysCompleted' in data) || (data.journeysCompleted is int && data.journeysCompleted >= 0))
+        && (!('leaderboardOptIn' in data) || data.leaderboardOptIn is bool);
+    }
+
+    match /userProfiles/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidUserProfileCreate(request.resource.data, userId);
+      allow update: if isOwner(userId)
+        && isValidUserProfileUpdate(request.resource.data, userId)
+        && areImmutableFieldsUnchanged([
+          'ownerId',
+          'email',
+          'streak',
+          'bestStreak',
+          'consecutiveForRest',
+          'restDaysBanked',
+          'lastPlayedDate',
+          'totalKm',
+          'journeysCompleted',
+          'leaderboardOptIn'
+        ])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'nickname',
+          'district',
+          'textSize',
+          'timerEnabled',
+          'soundEnabled',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /journeyRuns/{runId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    match /journeys/{journeyId} {
+      allow read, write: if false;
+    }
+
+    match /leagues/{leagueId} {
+      allow read, write: if false;
+    }
+
+    match /leagueMembers/{memberDocId} {
+      allow read, write: if false;
+    }
+
+    match /leaderboardEntries/{userId} {
+      allow read, write: if false;
+    }
+
+    match /answerAppeals/{appealId} {
+      allow read, write: if false;
+    }
+
+    match /questionSuggestions/{suggestionId} {
+      allow read, write: if false;
+    }
+
+    match /liveRooms/{roomCode} {
+      allow read, write: if false;
+    }
+
+    match /appConfig/{configId} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

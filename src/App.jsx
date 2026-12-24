@@ -1,0 +1,519 @@
+import React, { useEffect, useState } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
+import { collection, doc, onSnapshot, query, setDoc, where } from 'firebase/firestore';
+import {
+  Archive,
+  BookOpen,
+  Compass,
+  ExternalLink,
+  Flame,
+  Radio,
+  Trophy,
+  User,
+} from 'lucide-react';
+import {
+  OperationType,
+  apiFetch,
+  auth,
+  db,
+  getStandaloneBrowserUrl,
+  handleFirestoreError,
+  isEmbeddedPreview,
+  signInWithGoogle,
+  signOutUser,
+} from './firebase.js';
+import PlayView from './components/PlayView.jsx';
+import LeaguesView from './components/LeaguesView.jsx';
+import LiveRoomView from './components/LiveRoomView.jsx';
+import { ArchiveView, MoreView } from './components/ArchiveAndGuideView.jsx';
+import LegalPages from './components/LegalPages.jsx';
+
+export default function App() {
+  const [tab, setTab] = useState('today'); // 'today' | 'archive' | 'leagues' | 'live' | 'more' | 'privacy' | 'terms' | 'contact'
+  const [user, setUser] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [profile, setProfile] = useState({
+    textSize: 'standard',
+    timerEnabled: true,
+    soundEnabled: true,
+  });
+  const [myRunsCount, setMyRunsCount] = useState(0);
+  const [appConfig, setAppConfig] = useState({});
+
+  // Journey state
+  const [todayJourney, setTodayJourney] = useState(null);
+  const [todayRun, setTodayRun] = useState(null);
+  const [msUntilMidnight, setMsUntilMidnight] = useState(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [approvedAppeals, setApprovedAppeals] = useState([]);
+  const [archiveList, setArchiveList] = useState([]);
+
+  // Playing an archive journey
+  const [activeArchiveJourney, setActiveArchiveJourney] = useState(null);
+  const [activeArchiveRun, setActiveArchiveRun] = useState(null);
+
+  // Auth popup fallback banner
+  const [authPopupError, setAuthPopupError] = useState('');
+  const [initialLeagueCode, setInitialLeagueCode] = useState('');
+
+  useEffect(() => {
+    const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+    if (path === '/privacidade') setTab('privacy');
+    else if (path === '/termos') setTab('terms');
+    else if (path === '/contacto') setTab('contact');
+
+    const params = new URLSearchParams(window.location.search);
+    const liga = params.get('liga');
+    if (liga) {
+      setInitialLeagueCode(liga.toUpperCase());
+      setTab('leagues');
+    }
+  }, []);
+
+  function navigateTab(nextTab) {
+    setTab(nextTab);
+    const pathMap = {
+      privacy: '/privacidade',
+      terms: '/termos',
+      contact: '/contacto',
+    };
+    const nextPath = pathMap[nextTab] || '/';
+    if (window.location.pathname !== nextPath) {
+      window.history.replaceState({}, '', nextPath);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-text-size', profile?.textSize || 'standard');
+  }, [profile?.textSize]);
+
+  useEffect(() => {
+    let unsubProfile = null;
+    let unsubRuns = null;
+
+    const unsubAuth = onAuthStateChanged(auth, (u) => {
+      unsubProfile?.();
+      unsubRuns?.();
+      unsubProfile = null;
+      unsubRuns = null;
+
+      setUser(u);
+      setAuthReady(true);
+
+      if (u) {
+        const profileRef = doc(db, 'userProfiles', u.uid);
+        unsubProfile = onSnapshot(
+          profileRef,
+          (snap) => {
+            if (snap.exists()) {
+              setProfile((prev) => ({ ...prev, ...snap.data() }));
+            } else {
+              setProfile((prev) => ({
+                ...prev,
+                ownerId: u.uid,
+                nickname: u.displayName || u.email?.split('@')[0] || 'Viajante',
+              }));
+            }
+          },
+          (err) => handleFirestoreError(err, OperationType.GET, `userProfiles/${u.uid}`)
+        );
+
+        const runsQ = query(collection(db, 'journeyRuns'), where('ownerId', '==', u.uid));
+        unsubRuns = onSnapshot(
+          runsQ,
+          (snap) => {
+            setMyRunsCount(snap.size);
+          },
+          (err) => handleFirestoreError(err, OperationType.LIST, 'journeyRuns')
+        );
+      } else {
+        setIsAdmin(false);
+        setTodayRun(null);
+        setApprovedAppeals([]);
+        setMyRunsCount(0);
+      }
+    });
+
+    return () => {
+      unsubAuth();
+      unsubProfile?.();
+      unsubRuns?.();
+    };
+  }, []);
+
+  async function fetchGameData() {
+    try {
+      const [todayRes, listRes, cfgRes] = await Promise.all([
+        apiFetch('/api/journeys/today'),
+        apiFetch('/api/journeys'),
+        apiFetch('/api/config').catch(() => ({})),
+      ]);
+      setTodayJourney(todayRes.journey);
+      setTodayRun(todayRes.existingRun || null);
+      setMsUntilMidnight(todayRes.msUntilLisbonMidnight ?? null);
+      setIsAdmin(Boolean(todayRes.isAdmin));
+      setApprovedAppeals(todayRes.newlyApprovedAppeals || []);
+      setArchiveList(listRes.journeys || []);
+      setAppConfig(cfgRes || {});
+    } catch (err) {
+      console.error('Failed loading Terriola journeys:', err);
+    }
+  }
+
+  useEffect(() => {
+    if (!authReady) return;
+    fetchGameData();
+  }, [authReady, user?.uid]);
+
+  async function handleSignIn() {
+    setAuthPopupError('');
+    try {
+      const u = await signInWithGoogle();
+      return u;
+    } catch (err) {
+      const code = err?.code || '';
+      if (
+        isEmbeddedPreview() ||
+        code === 'auth/popup-blocked' ||
+        code === 'auth/popup-closed-by-user' ||
+        code === 'auth/cancelled-popup-request' ||
+        code === 'auth/unauthorized-domain'
+      ) {
+        setAuthPopupError(
+          'O início de sessão com Google requer uma janela de navegador dedicada (não bloqueada por pop-ups).'
+        );
+      } else {
+        setAuthPopupError(err?.message || 'Não foi possível iniciar sessão.');
+      }
+      return null;
+    }
+  }
+
+  async function handleSaveSettings(partial) {
+    const next = { ...profile, ...partial };
+    setProfile(next);
+
+    if (user) {
+      const profileRef = doc(db, 'userProfiles', user.uid);
+      try {
+        await setDoc(
+          profileRef,
+          {
+            ownerId: user.uid,
+            nickname: next.nickname || user.displayName || 'Viajante',
+            district: next.district || '',
+            textSize: next.textSize || 'standard',
+            timerEnabled: next.timerEnabled ?? true,
+            soundEnabled: next.soundEnabled ?? true,
+            updatedAt: new Date().toISOString(),
+          },
+          { merge: true }
+        );
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, `userProfiles/${user.uid}`);
+      }
+    }
+  }
+
+  async function handleOpenArchivePlay(journeyId) {
+    try {
+      const data = await apiFetch(`/api/journeys/${journeyId}/play`);
+      setActiveArchiveJourney(data.journey);
+      setActiveArchiveRun(data.existingRun || null);
+      setTab('today');
+    } catch (err) {
+      alert(err.message);
+    }
+  }
+
+  async function dismissApprovedAppeals() {
+    const ids = approvedAppeals.map((a) => a.id);
+    setApprovedAppeals([]);
+    if (ids.length > 0 && user) {
+      await apiFetch('/api/appeals/ack', {
+        method: 'POST',
+        body: JSON.stringify({ ids }),
+      }).catch(() => {});
+    }
+  }
+
+  const showingArchiveGame = tab === 'today' && Boolean(activeArchiveJourney);
+
+  return (
+    <div>
+      <div className="azulejo-strip" />
+
+      <header className="topbar">
+        <div className="topbar-inner">
+          <button
+            className="brand"
+            onClick={() => {
+              setActiveArchiveJourney(null);
+              setTab('today');
+            }}
+          >
+            <span className="brand-mark">V</span>
+            <span>
+              <span className="brand-title">Voltinha</span>
+              <span className="brand-sub">Trivia diária por Portugal</span>
+            </span>
+          </button>
+
+          <nav className="nav-tabs" aria-label="Navegação principal">
+            <button
+              className={`nav-btn ${tab === 'today' ? 'active' : ''}`}
+              onClick={() => {
+                setActiveArchiveJourney(null);
+                setTab('today');
+              }}
+            >
+              <Compass size={16} />
+              Hoje
+            </button>
+            <button
+              className={`nav-btn ${tab === 'archive' ? 'active' : ''}`}
+              onClick={() => setTab('archive')}
+            >
+              <Archive size={16} />
+              Arquivo
+            </button>
+            <button
+              className={`nav-btn ${tab === 'leagues' ? 'active' : ''}`}
+              onClick={() => setTab('leagues')}
+            >
+              <Trophy size={16} />
+              Ligas
+            </button>
+            <button
+              className={`nav-btn ${tab === 'live' ? 'active' : ''}`}
+              onClick={() => setTab('live')}
+            >
+              <Radio size={16} />
+              Ao Vivo
+            </button>
+            <button
+              className={`nav-btn ${tab === 'more' ? 'active' : ''}`}
+              onClick={() => setTab('more')}
+            >
+              <BookOpen size={16} />
+              Mais
+            </button>
+          </nav>
+
+          <div className="nav-actions">
+            {user && (profile?.streak || 0) > 0 && (
+              <span className="streak-chip" title={`Melhor série: ${profile?.bestStreak || profile.streak} dias`}>
+                <Flame size={14} /> {profile.streak}
+              </span>
+            )}
+            {user ? (
+              <button
+                className="btn btn-secondary btn-sm"
+                onClick={() => setTab('more')}
+                title={user.email || ''}
+              >
+                <User size={15} />
+                {(profile?.nickname || user.displayName || 'Conta').split(' ')[0]}
+              </button>
+            ) : (
+              <button id="header-signin-btn" className="btn btn-primary btn-sm" onClick={handleSignIn}>
+                Entrar com Google
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <main className={`container ${tab === 'leagues' || tab === 'live' ? 'container-wide' : ''}`}>
+        {authPopupError && (
+          <div className="banner banner-gold" style={{ marginBottom: '1rem' }} role="alert">
+            <span>{authPopupError}</span>
+            <a
+              className="btn btn-primary btn-sm"
+              href={getStandaloneBrowserUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <ExternalLink size={14} />
+              Open in Browser to Sign In
+            </a>
+          </div>
+        )}
+
+        {approvedAppeals.length > 0 && (
+          <div className="banner banner-gold" style={{ marginBottom: '1rem' }}>
+            <div>
+              <strong>Boas notícias!</strong> A tua resposta{' '}
+              {approvedAppeals.map((a) => `"${a.submittedText}" (+${a.awardedKm} km)`).join(', ')} foi
+              adicionada à lista e os teus quilómetros foram atualizados!
+            </div>
+            <button className="btn btn-secondary btn-sm" onClick={dismissApprovedAppeals}>
+              Fantástico!
+            </button>
+          </div>
+        )}
+
+        {tab === 'today' && (
+          <PlayView
+            journey={showingArchiveGame ? activeArchiveJourney : todayJourney}
+            existingRun={showingArchiveGame ? activeArchiveRun : todayRun}
+            isArchivePlay={showingArchiveGame}
+            msUntilMidnight={showingArchiveGame ? null : msUntilMidnight}
+            user={user}
+            profile={profile}
+            appConfig={appConfig}
+            onRequireSignIn={handleSignIn}
+            onRunSaved={(run, updatedProfile, wasArchive) => {
+              if (updatedProfile) setProfile((p) => ({ ...p, ...updatedProfile }));
+              if (wasArchive) {
+                setActiveArchiveRun(run);
+              } else {
+                setTodayRun(run);
+              }
+              fetchGameData();
+            }}
+            onBackToToday={() => setActiveArchiveJourney(null)}
+          />
+        )}
+
+        {tab === 'archive' && (
+          <ArchiveView
+            journeys={archiveList}
+            user={user}
+            appConfig={appConfig}
+            onRequireSignIn={handleSignIn}
+            onPlayArchive={handleOpenArchivePlay}
+          />
+        )}
+
+        {tab === 'leagues' && (
+          <LeaguesView
+            user={user}
+            profile={profile}
+            initialInviteCode={initialLeagueCode}
+            onRequireSignIn={handleSignIn}
+            onProfileRefresh={fetchGameData}
+          />
+        )}
+
+        {tab === 'live' && (
+          <LiveRoomView
+            user={user}
+            journeys={archiveList}
+            onRequireSignIn={handleSignIn}
+          />
+        )}
+
+        {tab === 'more' && (
+          <MoreView
+            user={user}
+            profile={{ ...profile, journeysCompleted: profile?.journeysCompleted || myRunsCount }}
+            isAdmin={isAdmin}
+            appConfig={appConfig}
+            onConfigSaved={(nextCfg) => setAppConfig((prev) => ({ ...prev, ...nextCfg }))}
+            onJourneyScheduled={fetchGameData}
+            onRequireSignIn={handleSignIn}
+            onSignOut={signOutUser}
+            onSaveSettings={handleSaveSettings}
+          />
+        )}
+        {(tab === 'privacy' || tab === 'terms' || tab === 'contact') && (
+          <LegalPages
+            page={tab}
+            onBack={() => navigateTab('today')}
+            onOpenSuggest={() => navigateTab('more')}
+          />
+        )}
+
+        <footer className="site-footer" aria-label="Informações legais">
+          <div className="site-footer-links">
+            <a
+              href="/privacidade"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTab('privacy');
+              }}
+            >
+              Privacidade & Cookies
+            </a>
+            <span>·</span>
+            <a
+              href="/termos"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTab('terms');
+              }}
+            >
+              Termos de Utilização
+            </a>
+            <span>·</span>
+            <a
+              href="/contacto"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTab('contact');
+              }}
+            >
+              Contacto
+            </a>
+            <span>·</span>
+            <a
+              href="/"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTab('more');
+              }}
+            >
+              Como jogar
+            </a>
+          </div>
+          <div style={{ fontSize: '0.78rem', color: 'var(--ink-soft)' }}>
+            © {new Date().getFullYear()} Voltinha · voltinha.pt · Feito em Portugal
+          </div>
+        </footer>
+      </main>
+
+      <nav className="mobile-nav" aria-label="Navegação móvel">
+        <button
+          className={`mobile-nav-btn ${tab === 'today' ? 'active' : ''}`}
+          onClick={() => {
+            setActiveArchiveJourney(null);
+            setTab('today');
+          }}
+        >
+          <Compass size={19} />
+          Hoje
+        </button>
+        <button
+          className={`mobile-nav-btn ${tab === 'archive' ? 'active' : ''}`}
+          onClick={() => setTab('archive')}
+        >
+          <Archive size={19} />
+          Arquivo
+        </button>
+        <button
+          className={`mobile-nav-btn ${tab === 'leagues' ? 'active' : ''}`}
+          onClick={() => setTab('leagues')}
+        >
+          <Trophy size={19} />
+          Ligas
+        </button>
+        <button
+          className={`mobile-nav-btn ${tab === 'live' ? 'active' : ''}`}
+          onClick={() => setTab('live')}
+        >
+          <Radio size={19} />
+          Ao Vivo
+        </button>
+        <button
+          className={`mobile-nav-btn ${tab === 'more' ? 'active' : ''}`}
+          onClick={() => setTab('more')}
+        >
+          <BookOpen size={19} />
+          Mais
+        </button>
+      </nav>
+    </div>
+  );
+}

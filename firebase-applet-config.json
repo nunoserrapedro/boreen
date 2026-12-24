@@ -1,0 +1,11 @@
+{
+  "apiKey": "AIzaSyAudmSJickMqNnPNAYXRkOvdVDMdPKS7yY",
+  "appId": "1:615665232716:web:96dfb20ffb23d48ea5bde9",
+  "authDomain": "terriola-pt-game.firebaseapp.com",
+  "messagingSenderId": "615665232716",
+  "projectId": "terriola-pt-game",
+  "projectNumber": "615665232716",
+  "storageBucket": "terriola-pt-game.firebasestorage.app",
+  "version": "2",
+  "firestoreDatabaseId": "terriola-eu-db"
+}

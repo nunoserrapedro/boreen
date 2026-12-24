@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "terriola-pt-game",
+    "production": "terriola-pt-game"
+  }
+}
