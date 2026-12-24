@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,6 +7,7 @@ import cors from 'cors';
 import { initializeApp, applicationDefault, getApps } from 'firebase-admin/app';
 import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 import { getFirestore as getAdminFirestore } from 'firebase-admin/firestore';
+import { getMessaging as getAdminMessaging } from 'firebase-admin/messaging';
 
 import { SEED_JOURNEYS } from './src/data/journeys.js';
 import { getAnimalForKm } from './src/data/animals.js';
@@ -302,6 +304,8 @@ app.get('/api/config', async (_req, res) => {
       adsenseClient: stored.adsenseClient || process.env.ADSENSE_CLIENT || 'ca-pub-6640802829199496',
       adsenseSlot: stored.adsenseSlot || process.env.ADSENSE_SLOT || '',
       ga4MeasurementId: stored.ga4MeasurementId || process.env.GA4_MEASUREMENT_ID || '',
+      fcmVapidKey: stored.fcmVapidKey || process.env.FCM_VAPID_KEY || '',
+      whatsappChannelUrl: stored.whatsappChannelUrl || process.env.WHATSAPP_CHANNEL_URL || '',
       bicaUrl: stored.bicaUrl || process.env.BICA_URL || '',
       mbwayNote: stored.mbwayNote || process.env.MBWAY_NOTE || '',
       sponsorName: stored.sponsorName || '',
@@ -315,6 +319,8 @@ app.get('/api/config', async (_req, res) => {
       adsenseClient: process.env.ADSENSE_CLIENT || 'ca-pub-6640802829199496',
       adsenseSlot: process.env.ADSENSE_SLOT || '',
       ga4MeasurementId: process.env.GA4_MEASUREMENT_ID || '',
+      fcmVapidKey: process.env.FCM_VAPID_KEY || '',
+      whatsappChannelUrl: process.env.WHATSAPP_CHANNEL_URL || '',
       bicaUrl: process.env.BICA_URL || '',
       mbwayNote: process.env.MBWAY_NOTE || '',
       sponsorName: '',
@@ -1428,6 +1434,26 @@ app.post('/api/curator/config', requireAuth, requireAdmin, async (req, res) => {
       return res.json({ ok: true, config: { ga4MeasurementId: cleanGa4 } });
     }
 
+    if (req.body?.remindersOnly) {
+      const cleanVapid = String(req.body?.fcmVapidKey || '').trim().slice(0, 180);
+      const cleanWaChannel = cleanUrl(req.body?.whatsappChannelUrl);
+      await db
+        .collection('appConfig')
+        .doc('public')
+        .set(
+          {
+            fcmVapidKey: cleanVapid,
+            whatsappChannelUrl: cleanWaChannel,
+            updatedAt: new Date().toISOString(),
+          },
+          { merge: true }
+        );
+      return res.json({
+        ok: true,
+        config: { fcmVapidKey: cleanVapid, whatsappChannelUrl: cleanWaChannel },
+      });
+    }
+
     const next = {
       adsenseClient: String(req.body?.adsenseClient || '').trim().slice(0, 64),
       adsenseSlot: String(req.body?.adsenseSlot || '').trim().slice(0, 64),
@@ -1441,11 +1467,159 @@ app.post('/api/curator/config', requireAuth, requireAdmin, async (req, res) => {
     if (req.body?.ga4MeasurementId !== undefined) {
       next.ga4MeasurementId = cleanGa4;
     }
+    if (req.body?.fcmVapidKey !== undefined) {
+      next.fcmVapidKey = String(req.body.fcmVapidKey || '').trim().slice(0, 180);
+    }
+    if (req.body?.whatsappChannelUrl !== undefined) {
+      next.whatsappChannelUrl = cleanUrl(req.body.whatsappChannelUrl);
+    }
     await db.collection('appConfig').doc('public').set(next, { merge: true });
     return res.json({ ok: true, config: next });
   } catch (err) {
     console.error('POST /api/curator/config error:', err);
     return res.status(500).json({ error: 'Erro ao guardar configuração.' });
+  }
+});
+
+// Subscribe to daily FCM Push reminders
+app.post('/api/reminders/subscribe', optionalAuth, async (req, res) => {
+  try {
+    const token = String(req.body?.token || '').trim();
+    if (!token || token.length < 20 || token.length > 512) {
+      return res.status(400).json({ error: 'Token de notificação inválido.' });
+    }
+    const preferredHour = [9, 13, 20].includes(Number(req.body?.preferredHour))
+      ? Number(req.body.preferredHour)
+      : 20;
+    const tokenId = crypto.createHash('sha256').update(token).digest('hex').slice(0, 32);
+
+    await db
+      .collection('pushSubscribers')
+      .doc(tokenId)
+      .set(
+        {
+          token,
+          ownerId: req.user?.uid || null,
+          preferredHour,
+          timezone: 'Europe/Lisbon',
+          active: true,
+          updatedAt: new Date().toISOString(),
+        },
+        { merge: true }
+      );
+
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error('POST /api/reminders/subscribe error:', err);
+    return res.status(500).json({ error: 'Erro ao guardar subscrição de notificações.' });
+  }
+});
+
+// Admin: push subscriber count
+app.get('/api/curator/reminders/stats', requireAuth, requireAdmin, async (_req, res) => {
+  try {
+    const snap = await db.collection('pushSubscribers').where('active', '==', true).get();
+    return res.json({ activeSubscribers: snap.size });
+  } catch (err) {
+    console.error('GET /api/curator/reminders/stats error:', err);
+    return res.status(500).json({ error: 'Erro ao carregar subscritores.' });
+  }
+});
+
+// Admin: send daily FCM push reminder to active subscribers who haven't played today yet
+app.post('/api/curator/reminders/send', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const { todayJourney } = await getLisbonPartition();
+    const numStr = String(todayJourney?.number || 1).padStart(3, '0');
+    const title =
+      String(req.body?.title || '').trim().slice(0, 80) ||
+      `🧭 Voltinha #${numStr} disponível!`;
+    const body =
+      String(req.body?.body || '').trim().slice(0, 180) ||
+      `${todayJourney?.theme || 'Nova estrada por Portugal'} — 7 perguntas, 25s cada. Mantém a tua série viva!`;
+
+    const subSnap = await db.collection('pushSubscribers').where('active', '==', true).get();
+    if (subSnap.empty) {
+      return res.json({ sent: 0, failed: 0, skippedAlreadyPlayed: 0, totalActive: 0 });
+    }
+
+    // Check which signed-in users already finished today's journey
+    const playedUids = new Set();
+    if (todayJourney?.id) {
+      const runsSnap = await db
+        .collection('journeyRuns')
+        .where('journeyId', '==', todayJourney.id)
+        .get();
+      for (const d of runsSnap.docs) {
+        const uid = d.data()?.ownerId;
+        if (uid) playedUids.add(uid);
+      }
+    }
+
+    const targets = [];
+    let skippedAlreadyPlayed = 0;
+    for (const docSnap of subSnap.docs) {
+      const sub = docSnap.data();
+      if (sub.ownerId && playedUids.has(sub.ownerId)) {
+        skippedAlreadyPlayed += 1;
+        continue;
+      }
+      if (sub.token) targets.push({ id: docSnap.id, token: sub.token });
+    }
+
+    if (targets.length === 0) {
+      return res.json({
+        sent: 0,
+        failed: 0,
+        skippedAlreadyPlayed,
+        totalActive: subSnap.size,
+      });
+    }
+
+    const messaging = getAdminMessaging();
+    let sent = 0;
+    let failed = 0;
+    const staleIds = [];
+
+    // Send in batches of 500 (FCM multicast limit)
+    for (let i = 0; i < targets.length; i += 500) {
+      const batch = targets.slice(i, i + 500);
+      const response = await messaging.sendEachForMulticast({
+        tokens: batch.map((b) => b.token),
+        notification: { title, body },
+        data: { url: 'https://voltinha.pt/' },
+        webpush: {
+          fcmOptions: { link: 'https://voltinha.pt/' },
+        },
+      });
+      sent += response.successCount;
+      failed += response.failureCount;
+      response.responses.forEach((r, idx) => {
+        if (
+          !r.success &&
+          ['messaging/registration-token-not-registered', 'messaging/invalid-registration-token'].includes(
+            r.error?.code
+          )
+        ) {
+          staleIds.push(batch[idx].id);
+        }
+      });
+    }
+
+    // Deactivate expired/unregistered tokens
+    for (const staleId of staleIds) {
+      await db.collection('pushSubscribers').doc(staleId).set({ active: false }, { merge: true }).catch(() => {});
+    }
+
+    return res.json({
+      sent,
+      failed,
+      skippedAlreadyPlayed,
+      totalActive: subSnap.size,
+    });
+  } catch (err) {
+    console.error('POST /api/curator/reminders/send error:', err);
+    return res.status(500).json({ error: err.message || 'Erro ao enviar notificações push.' });
   }
 });
 

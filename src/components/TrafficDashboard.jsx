@@ -2,9 +2,11 @@ import React, { useEffect, useState } from 'react';
 import {
   Activity,
   BarChart3,
+  Bell,
   Check,
   ExternalLink,
   RefreshCw,
+  Send,
   Smartphone,
   Monitor,
   Users,
@@ -32,16 +34,33 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
   const [ga4Saving, setGa4Saving] = useState(false);
   const [ga4Status, setGa4Status] = useState('');
 
+  // Reminders admin state (FCM VAPID key + WhatsApp Channel + Push broadcast)
+  const [vapidInput, setVapidInput] = useState(appConfig.fcmVapidKey || '');
+  const [waChannelInput, setWaChannelInput] = useState(appConfig.whatsappChannelUrl || '');
+  const [remSaving, setRemSaving] = useState(false);
+  const [remStatus, setRemStatus] = useState('');
+  const [pushCount, setPushCount] = useState(0);
+  const [pushTitle, setPushTitle] = useState('');
+  const [pushBody, setPushBody] = useState('');
+  const [pushSending, setPushSending] = useState(false);
+  const [pushSendResult, setPushSendResult] = useState('');
+
   useEffect(() => {
     setGa4Input(appConfig.ga4MeasurementId || '');
-  }, [appConfig.ga4MeasurementId]);
+    setVapidInput(appConfig.fcmVapidKey || '');
+    setWaChannelInput(appConfig.whatsappChannelUrl || '');
+  }, [appConfig.ga4MeasurementId, appConfig.fcmVapidKey, appConfig.whatsappChannelUrl]);
 
   async function loadTraffic(silent = false) {
     if (!silent) setLoading(true);
     setError('');
     try {
-      const res = await apiFetch('/api/curator/traffic');
+      const [res, remStats] = await Promise.all([
+        apiFetch('/api/curator/traffic'),
+        apiFetch('/api/curator/reminders/stats').catch(() => ({ activeSubscribers: 0 })),
+      ]);
       setData(res);
+      setPushCount(remStats.activeSubscribers || 0);
     } catch (err) {
       setError(err.message || 'Erro ao carregar tráfego.');
     } finally {
@@ -293,6 +312,144 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
           </div>
         )}
       </form>
+
+      {/* Daily Reminders Config (WhatsApp Channel + FCM Push Broadcast) */}
+      <div className="card stack-md">
+        <div className="row-between">
+          <div>
+            <h2 style={{ fontSize: '1.22rem' }}>
+              <Bell size={18} style={{ verticalAlign: '-3px', marginRight: '0.4rem' }} />
+              Lembretes Diários (Push FCM & Canal de WhatsApp)
+            </h2>
+            <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
+              Cola o link do teu Canal de WhatsApp e a Web Push VAPID key do Firebase para ativar lembretes diários sem precisar de novo deploy.
+            </p>
+          </div>
+          <span className="km-badge" style={{ background: 'var(--azulejo-soft)', color: 'var(--azulejo-dark)' }}>
+            {pushCount} {pushCount === 1 ? 'subscritor Push' : 'subscritores Push'}
+          </span>
+        </div>
+
+        <form
+          className="stack-sm"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setRemSaving(true);
+            setRemStatus('');
+            try {
+              const res = await apiFetch('/api/curator/config', {
+                method: 'POST',
+                body: JSON.stringify({
+                  remindersOnly: true,
+                  fcmVapidKey: vapidInput.trim(),
+                  whatsappChannelUrl: waChannelInput.trim(),
+                }),
+              });
+              if (res?.config) {
+                onConfigSaved?.(res.config);
+                setRemStatus('✅ Definições de lembretes guardadas e ativas!');
+              }
+            } catch (err) {
+              setRemStatus(err.message || 'Erro ao guardar lembretes.');
+            } finally {
+              setRemSaving(false);
+            }
+          }}
+        >
+          <div className="grid-2">
+            <label className="stack-sm">
+              <span style={{ fontWeight: 600, fontSize: '0.85rem' }}>Link do Canal de WhatsApp</span>
+              <input
+                className="input"
+                placeholder="https://whatsapp.com/channel/..."
+                value={waChannelInput}
+                onChange={(e) => setWaChannelInput(e.target.value)}
+              />
+            </label>
+            <label className="stack-sm">
+              <span style={{ fontWeight: 600, fontSize: '0.85rem' }}>Firebase Web Push VAPID Key</span>
+              <input
+                className="input"
+                placeholder="BEl62iUYgUivxIkv69yViEuiBIa..."
+                value={vapidInput}
+                onChange={(e) => setVapidInput(e.target.value)}
+              />
+            </label>
+          </div>
+          <div className="row" style={{ flexWrap: 'wrap' }}>
+            <button type="submit" className="btn btn-primary btn-sm" disabled={remSaving}>
+              <Check size={15} />
+              {remSaving ? 'A guardar…' : 'Guardar Lembretes'}
+            </button>
+            <a
+              className="btn btn-secondary btn-sm"
+              href="https://console.firebase.google.com/project/terriola-pt-game/settings/cloudmessaging"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <ExternalLink size={14} />
+              Obter VAPID Key no Firebase
+            </a>
+          </div>
+          {remStatus && (
+            <div style={{ fontSize: '0.85rem', fontWeight: 700, color: remStatus.startsWith('✅') ? 'var(--olive)' : 'var(--terracotta)' }}>
+              {remStatus}
+            </div>
+          )}
+        </form>
+
+        <form
+          className="card-subtle stack-sm"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setPushSending(true);
+            setPushSendResult('');
+            try {
+              const res = await apiFetch('/api/curator/reminders/send', {
+                method: 'POST',
+                body: JSON.stringify({ title: pushTitle, body: pushBody }),
+              });
+              setPushSendResult(
+                `✅ Enviado a ${res.sent} subscritores (ignorados ${res.skippedAlreadyPlayed} que já jogaram hoje${res.failed ? `, ${res.failed} falharam` : ''}).`
+              );
+              loadTraffic(true);
+            } catch (err) {
+              setPushSendResult(err.message || 'Erro ao enviar notificações.');
+            } finally {
+              setPushSending(false);
+            }
+          }}
+        >
+          <strong style={{ fontSize: '0.92rem' }}>Enviar Push de Lembrete Agora (só para quem ainda não jogou hoje)</strong>
+          <div className="grid-2">
+            <input
+              className="input"
+              placeholder="Título (opcional — usa o tema de hoje por defeito)"
+              value={pushTitle}
+              onChange={(e) => setPushTitle(e.target.value)}
+              maxLength={80}
+            />
+            <input
+              className="input"
+              placeholder="Mensagem (opcional)"
+              value={pushBody}
+              onChange={(e) => setPushBody(e.target.value)}
+              maxLength={180}
+            />
+          </div>
+          <div className="row">
+            <button type="submit" className="btn btn-terracotta btn-sm" disabled={pushSending || pushCount === 0}>
+              <Send size={14} />
+              {pushSending ? 'A enviar…' : `Enviar Push (${pushCount})`}
+            </button>
+          </div>
+          {pushSendResult && (
+            <div style={{ fontSize: '0.84rem', fontWeight: 700, color: pushSendResult.startsWith('✅') ? 'var(--olive)' : 'var(--terracotta)' }}>
+              {pushSendResult}
+            </div>
+          )}
+        </form>
+      </div>
     </div>
   );
 }

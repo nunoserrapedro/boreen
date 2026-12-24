@@ -3138,5 +3138,84 @@ body {
   }
 }
 
+/* =========================================================================
+   CUSTOM SHARE COMPOSER & DAILY REMINDERS CARD
+   ========================================================================= */
+
+.share-composer-box {
+  background: var(--bg-subtle);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.share-composer-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.share-composer-input {
+  font-size: 16px;
+  padding: 0.55rem 0.75rem;
+}
+
+.share-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.share-quick-chip {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-muted);
+  border-radius: 999px;
+  padding: 0.24rem 0.65rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.share-quick-chip.active,
+.share-quick-chip:hover {
+  border-color: var(--azulejo);
+  background: var(--azulejo-soft);
+  color: var(--azulejo-dark);
+}
+
+.reminder-card {
+  background: var(--surface-raised, var(--surface));
+  border: 1.5px solid var(--border);
+}
+
+.reminder-card.compact {
+  padding: 0.95rem 1.05rem;
+}
+
+.reminder-hour-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.reminder-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+@media (max-width: 600px) {
+  .reminder-actions-row > * {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}
+
 
 

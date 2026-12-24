@@ -22,6 +22,7 @@ import AzulejoDivider from './AzulejoDivider.jsx';
 import { AdSenseSlot, BicaSupportCard } from './MonetizationWidgets.jsx';
 import JourneyScheduler from './JourneyScheduler.jsx';
 import TrafficDashboard from './TrafficDashboard.jsx';
+import DailyReminderCard from './DailyReminderCard.jsx';
 import { VISUAL_THEMES } from '../utils/guestStorage.js';
 
 export function ArchiveView({ journeys, user, appConfig = {}, onRequireSignIn, onPlayArchive }) {
@@ -634,6 +635,8 @@ export function MoreView({
               </div>
             )}
           </div>
+
+          <DailyReminderCard appConfig={appConfig} />
         </div>
       )}
 

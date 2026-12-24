@@ -264,6 +264,7 @@ export function ViralSharePanel({
   activeChallenge = null,
 }) {
   const [copiedText, setCopiedText] = useState(false);
+  const [customNote, setCustomNote] = useState('');
 
   // Postal PNG state
   const [generatingPostal, setGeneratingPostal] = useState(false);
@@ -292,12 +293,18 @@ export function ViralSharePanel({
     setShowChallengeBox(false);
     setPostalNotice('');
     setChallengeError('');
+    setCustomNote('');
   }, [journey?.id, totalKm]);
 
   const numStr = String(journey?.number || 1).padStart(3, '0');
   const emojis = buildEmojiString(answers);
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://voltinha.pt';
-  const shareText = `🇵🇹 Voltinha #${numStr} · ${totalKm} km\n${journey?.theme || journey?.route?.name || ''}\n${emojis}\n${origin}`;
+  const titleLine = journey?.isSpecial
+    ? `🇵🇹 Voltinha · ${journey.badgeLabel || 'Especial'} · ${totalKm} km`
+    : `🇵🇹 Voltinha #${numStr} · ${totalKm} km`;
+  const trimmedNote = customNote.trim();
+  const baseShareText = `${titleLine}\n${journey?.theme || journey?.route?.name || ''}\n${emojis}\n${origin}`;
+  const shareText = trimmedNote ? `${trimmedNote}\n\n${baseShareText}` : baseShareText;
 
   let duelLabel = '';
   if (activeChallenge && activeChallenge.journeyId === journey?.id) {
@@ -407,8 +414,41 @@ export function ViralSharePanel({
     ? `⚔️ Fiz ${totalKm} km na Voltinha #${numStr} (${journey?.theme || journey?.route?.name || ''})!\n${emojis}\nConsegues bater o meu resultado?\n${createdChallenge.url}`
     : '';
 
+  const quickNoteChips = [
+    'Quem consegue bater isto? 🔥',
+    'Hoje foi difícil! 😅',
+    'Feliz Natal! 🎄',
+  ];
+
   return (
     <div className="viral-share-wrap stack-sm">
+      <div className="share-composer-box">
+        <label htmlFor="custom-share-note" className="share-composer-label">
+          ✍️ Escreve uma mensagem antes de partilhar (WhatsApp, Instagram, etc.)
+        </label>
+        <input
+          id="custom-share-note"
+          className="input share-composer-input"
+          type="text"
+          maxLength={140}
+          placeholder="Ex: Quem consegue bater os meus km hoje? 🔥"
+          value={customNote}
+          onChange={(e) => setCustomNote(e.target.value)}
+        />
+        <div className="share-quick-chips">
+          {quickNoteChips.map((chip) => (
+            <button
+              key={chip}
+              type="button"
+              className={`share-quick-chip ${customNote === chip ? 'active' : ''}`}
+              onClick={() => setCustomNote((prev) => (prev === chip ? '' : chip))}
+            >
+              {chip}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="viral-action-bar">
         <button
           id="open-postal-btn"

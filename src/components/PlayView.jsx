@@ -26,6 +26,7 @@ import {
   DuelComparisonCard,
   ViralSharePanel,
 } from './ViralShareAndDuel.jsx';
+import DailyReminderCard from './DailyReminderCard.jsx';
 
 const QUESTION_SECONDS = 25;
 
@@ -872,6 +873,8 @@ export default function PlayView({
           profile={profile}
           activeChallenge={matchingChallenge}
         />
+
+        <DailyReminderCard appConfig={appConfig} compact />
 
         <div className="summary-route-grid">
           <div className="stack-md">
