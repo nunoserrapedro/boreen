@@ -494,7 +494,7 @@ export function MoreView({
             <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
               Escolhe a paleta visual da tua Voltinha — aplica-se instantaneamente no jogo e no Postal PNG.
             </p>
-            <div className="grid-3">
+            <div className="grid-2">
               {VISUAL_THEMES.map((t) => (
                 <button
                   key={t.id}

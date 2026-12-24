@@ -41,38 +41,7 @@
   --text-scale: 1;
 }
 
-/* Alternate Theme 2: Lisboa Elétrico & Sol */
-[data-theme='eletrico'] {
-  --bg: #fcfaf4;
-  --bg-subtle: #f4efe2;
-  --surface: #ffffff;
-  --surface-raised: #ffffff;
-  --ink: #12243a;
-  --ink-muted: #526275;
-  --ink-soft: #7f8d9c;
-  --border: #e6dfd0;
-  --border-strong: #d0c5ae;
-
-  --azulejo: #14325c;
-  --azulejo-dark: #0c2240;
-  --azulejo-soft: #e7eef8;
-
-  --terracotta: #dc3e5a;
-  --terracotta-dark: #b82b44;
-  --terracotta-soft: #fdebf0;
-
-  --olive: #237a57;
-  --olive-soft: #e4f3ec;
-
-  --ochre: #e5a800;
-  --ochre-soft: #fff6d1;
-
-  --topbar-bg: rgba(252, 250, 244, 0.93);
-  --bg-glow-1: rgba(240, 180, 0, 0.12);
-  --bg-glow-2: rgba(220, 62, 90, 0.07);
-}
-
-/* Alternate Theme 3: Azulejo Clássico */
+/* Alternate Theme: Azulejo Clássico */
 [data-theme='azulejo'] {
   --bg: #faf6ee;
   --bg-subtle: #f3ecdf;

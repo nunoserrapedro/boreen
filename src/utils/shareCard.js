@@ -60,18 +60,6 @@ const POSTAL_THEMES = {
     ink: '#0F2537',
     muted: '#4B6477',
   },
-  eletrico: {
-    paper: '#FCFAF4',
-    tileBase: '#F6F1E2',
-    primary: '#14325C',
-    primaryDark: '#0C2140',
-    primarySoft: '#E7EEF8',
-    petal: '#27518A',
-    accent: '#DC3E5A',
-    gold: '#E5A800',
-    ink: '#12243A',
-    muted: '#526275',
-  },
   azulejo: {
     paper: '#FAF6EE',
     tileBase: '#F7F1E3',

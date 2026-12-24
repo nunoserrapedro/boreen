@@ -9,12 +9,6 @@ export const VISUAL_THEMES = [
     swatches: ['#0B727A', '#E65A37', '#EAA01C'],
   },
   {
-    id: 'eletrico',
-    name: 'Lisboa Elétrico',
-    desc: 'Azul Tejo profundo, amarelo elétrico e buganvília',
-    swatches: ['#14325C', '#E5A800', '#DC3E5A'],
-  },
-  {
     id: 'azulejo',
     name: 'Azulejo Clássico',
     desc: 'Azul cobalto tradicional e calcário quente',
