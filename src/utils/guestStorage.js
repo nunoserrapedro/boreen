@@ -1,20 +1,20 @@
 const GUEST_RUNS_KEY = 'voltinha_guest_runs_v1';
-const THEME_KEY = 'voltinha_game_skin_v2';
+const THEME_KEY = 'voltinha_game_skin_v3';
 
 export const VISUAL_THEMES = [
-  {
-    id: 'pixel',
-    icon: '🕹️',
-    name: 'Costa Pixel',
-    desc: '16-bit indie · praia em pixel art, carrinha animada e insígnias colecionáveis',
-    swatches: ['#0F5E63', '#D95A36', '#F4B942'],
-  },
   {
     id: 'board',
     icon: '🎲',
     name: 'Tabuleiro 3D',
     desc: 'Diorama isométrico da costa portuguesa, pins esmaltados e relevo tátil',
     swatches: ['#2E7D87', '#C95A35', '#D99E32'],
+  },
+  {
+    id: 'pixel',
+    icon: '🕹️',
+    name: 'Costa Pixel',
+    desc: '16-bit indie · praia em pixel art, carrinha animada e insígnias colecionáveis',
+    swatches: ['#0F5E63', '#D95A36', '#F4B942'],
   },
   {
     id: 'pop',
@@ -32,7 +32,7 @@ export function loadVisualTheme() {
   } catch {
     // ignore storage errors
   }
-  return 'pixel';
+  return 'board';
 }
 
 export function saveVisualTheme(themeId) {

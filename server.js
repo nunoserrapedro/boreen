@@ -298,7 +298,7 @@ function randomCode(len = 5) {
 
 // Seed journeys into Firestore Enterprise (idempotent)
 let seededPromise = null;
-const SEED_VERSION = 11;
+const SEED_VERSION = 12;
 const DYNAMIC_PRIOR_WEIGHT = 20; // Curated prior equivalent to 20 virtual responses; blends smoothly with live player answers from response #1
 const CURATED_KM_PRIOR_SHARE = {
   10: 0.28,
@@ -792,15 +792,67 @@ app.post('/api/journeys/:id/check', async (req, res) => {
     }
 
     if (result.status === 'no_match') {
-      // Track invalid tries for "O que Portugal disse"
+      // Track invalid tries for "O que Portugal disse" & auto-learn consensus answers (>= 5 tries)
       const normInvalid = answer.trim().slice(0, 60);
       if (normInvalid.length >= 2) {
         const key = normalizePt(normInvalid);
         if (key) {
           const invalidCounts = journey.invalidCounts || {};
-          const qInvalids = invalidCounts[String(qIdx)] || {};
+          const qInvalids = { ...(invalidCounts[String(qIdx)] || {}) };
           qInvalids[normInvalid] = (qInvalids[normInvalid] || 0) + 1;
           invalidCounts[String(qIdx)] = qInvalids;
+
+          // Sum tries across case/accent variants of the same normalized answer
+          let totalNormTries = 0;
+          for (const [k, cnt] of Object.entries(qInvalids)) {
+            if (normalizePt(k) === key) totalNormTries += Number(cnt) || 0;
+          }
+
+          const isCleanCandidate =
+            key.length >= 3 &&
+            key.length <= 48 &&
+            !/^\d+$/.test(key) &&
+            !/(.)\1{3,}/.test(key);
+
+          if (totalNormTries >= 5 && isCleanCandidate) {
+            const displayName = normInvalid
+              .split(/\s+/)
+              .map((w) => (w.length > 2 ? w[0].toUpperCase() + w.slice(1).toLowerCase() : w.toLowerCase()))
+              .join(' ');
+            const finalName = displayName.charAt(0).toUpperCase() + displayName.slice(1);
+            const promotedAnswer = {
+              name: finalName,
+              aliases: [key],
+              km: 55,
+              communityLearned: true,
+            };
+            const updatedQuestions = (journey.questions || []).map((qItem, idx) =>
+              idx === qIdx
+                ? { ...qItem, answers: [...(qItem.answers || []), promotedAnswer] }
+                : qItem
+            );
+            await ref.update({ questions: updatedQuestions, invalidCounts }).catch(() => {});
+
+            const counts = journey.answerCounts?.[String(qIdx)] || {};
+            const otherCount = counts[finalName] || 0;
+            const dyn = computeDynamicKm(promotedAnswer.km, otherCount, counts);
+            const animal = getAnimalForKm(dyn.km);
+            const totalPlayers = journey.totalPlayers || 0;
+            return res.json({
+              status: 'matched',
+              canonicalName: finalName,
+              km: dyn.km,
+              kmSeal: signKmSeal(req.params.id, qIdx, finalName, dyn.km),
+              isDynamicKm: dyn.isDynamic,
+              communityLearned: true,
+              animal,
+              otherCount,
+              totalPlayers,
+              percent: null,
+              percentThreshold: PERCENT_THRESHOLD,
+            });
+          }
+
           ref.update({ invalidCounts }).catch(() => {});
         }
       }
@@ -1914,23 +1966,79 @@ app.get('/api/leagues/mine', requireAuth, async (req, res) => {
 
     for (const lDoc of leaguesSnap.docs) {
       const l = lDoc.data();
+      const isSpecialLeague = l.focusType === 'special' && Boolean(l.focusJourneyId);
+      const targetJourneyId = isSpecialLeague ? l.focusJourneyId : latestId;
+
+      let finishedForLeague = finishedToday;
+      if (isSpecialLeague && targetJourneyId) {
+        const mySpecRun = await db.collection('journeyRuns').doc(`${uid}_${targetJourneyId}`).get();
+        finishedForLeague = Boolean(mySpecRun?.exists);
+      }
+
       const memSnap = await db.collection('leagueMembers').where('leagueId', '==', lDoc.id).get();
-      const members = memSnap.docs.map((mDoc) => {
-        const m = mDoc.data();
-        const isToday = m.todayDate === todayStr;
-        return {
-          uid: m.ownerId,
-          nickname: m.nickname,
-          playedToday: isToday,
-          todayKm: finishedToday ? (isToday ? m.todayKm || 0 : 0) : null,
-          weekKm: m.weekKey === weekKey ? m.weekKm || 0 : 0,
-          lastWeekKm: m.lastWeekKm || 0,
-          monthKm: m.monthKey === monthKey ? m.monthKm || 0 : 0,
-          allTimeKm: m.allTimeKm || 0,
-          daysPlayed: m.daysPlayed || 0,
-          daysWon: m.daysWon || 0,
-        };
-      });
+      const members = await Promise.all(
+        memSnap.docs.map(async (mDoc) => {
+          let m = mDoc.data();
+          let isToday = m.todayDate === todayStr;
+
+          // Auto-reconcile from journeyRuns if member finished target journey but leagueMembers missed it (e.g. guest sync race)
+          const needsHeal =
+            Boolean(targetJourneyId) &&
+            (isSpecialLeague ? (m.allTimeKm || 0) === 0 : !isToday || (m.todayKm || 0) === 0);
+
+          if (needsHeal) {
+            try {
+              const rSnap = await db.collection('journeyRuns').doc(`${m.ownerId}_${targetJourneyId}`).get();
+              if (rSnap.exists) {
+                const rd = rSnap.data();
+                const computed = computeLeagueRunKm(
+                  l,
+                  targetJourneyId,
+                  !isSpecialLeague,
+                  rd.answers || [],
+                  rd.totalKm || 0
+                );
+                if (computed !== null && (computed > (m.todayKm || 0) || !isToday)) {
+                  const prevToday = isToday ? m.todayKm || 0 : 0;
+                  const delta = Math.max(0, computed - prevToday);
+                  const healedWeekKm = (m.weekKey === weekKey ? m.weekKm || 0 : 0) + delta;
+                  const healedMonthKm = (m.monthKey === monthKey ? m.monthKm || 0 : 0) + delta;
+                  const healedAllTimeKm = Math.max(m.allTimeKm || 0, (m.allTimeKm || 0) + delta);
+                  const patch = {
+                    todayKm: computed,
+                    todayDate: todayStr,
+                    weekKm: healedWeekKm,
+                    weekKey,
+                    monthKm: healedMonthKm,
+                    monthKey,
+                    allTimeKm: healedAllTimeKm,
+                    daysPlayed: isToday ? Math.max(1, m.daysPlayed || 1) : (m.daysPlayed || 0) + 1,
+                    lastPlayedDate: todayStr,
+                  };
+                  m = { ...m, ...patch };
+                  isToday = true;
+                  mDoc.ref.set(patch, { merge: true }).catch(() => {});
+                }
+              }
+            } catch {
+              // ignore individual heal errors
+            }
+          }
+
+          return {
+            uid: m.ownerId,
+            nickname: m.nickname,
+            playedToday: isToday,
+            todayKm: finishedForLeague ? (isToday ? m.todayKm || 0 : 0) : null,
+            weekKm: m.weekKey === weekKey ? m.weekKm || 0 : 0,
+            lastWeekKm: m.lastWeekKm || 0,
+            monthKm: m.monthKey === monthKey ? m.monthKm || 0 : 0,
+            allTimeKm: m.allTimeKm || 0,
+            daysPlayed: m.daysPlayed || 0,
+            daysWon: m.daysWon || 0,
+          };
+        })
+      );
 
       // Crown goes to highest lastWeekKm (or current week leader if >= 2 members have played)
       let maxPrev = 0;
@@ -3541,6 +3649,75 @@ app.post('/api/sync-guest-runs', requireAuth, async (req, res) => {
         journeysCompleted: (profile.journeysCompleted || 0) + 1,
         updatedAt: nowIso,
       };
+
+      // Credit Global Ranking Geral & any private leagues this user already belongs to
+      const todayLisbon = getLisbonDateStr();
+      const weekKey = getWeekKey(runDateStr);
+      const monthKey = getMonthKey(runDateStr);
+      const timedKm = r.timerOff ? 0 : totalKm;
+
+      if (isDaily && runDateStr === todayLisbon && profile.leaderboardOptIn !== false && timedKm > 0) {
+        const lbRef = db.collection('leaderboardEntries').doc(uid);
+        const lbSnap = await lbRef.get();
+        const lb = lbSnap.exists ? lbSnap.data() : {};
+        if (lb.todayDate !== todayLisbon || (lb.todayKm || 0) === 0) {
+          await lbRef.set(
+            {
+              ownerId: uid,
+              nickname: profile.nickname || req.user.name || 'Viajante',
+              optedIn: true,
+              streak,
+              bestStreak,
+              todayKm: timedKm,
+              todayDate: todayLisbon,
+              weekKm: (lb.weekKey === weekKey ? lb.weekKm || 0 : 0) + timedKm,
+              weekKey,
+              monthKm: (lb.monthKey === monthKey ? lb.monthKm || 0 : 0) + timedKm,
+              monthKey,
+              allTimeKm: (lb.allTimeKm || 0) + timedKm,
+              daysPlayed: (lb.daysPlayed || 0) + 1,
+              updatedAt: nowIso,
+            },
+            { merge: true }
+          );
+        }
+      }
+
+      if (isDaily || journey.isSpecial) {
+        const leaguesSnap = await db.collection('leagues').where('memberIds', 'array-contains', uid).get();
+        for (const lDoc of leaguesSnap.docs) {
+          const league = lDoc.data();
+          const leagueKm = computeLeagueRunKm(league, journey.id, isDaily, validatedAnswers, totalKm);
+          if (leagueKm === null) continue;
+
+          const memberRef = db.collection('leagueMembers').doc(`${lDoc.id}_${uid}`);
+          const mSnap = await memberRef.get();
+          const m = mSnap.exists ? mSnap.data() : { nickname: profile.nickname || req.user.name || 'Viajante', joinedAt: nowIso };
+          if (m.todayDate === runDateStr && (m.todayKm || 0) >= leagueKm) continue;
+
+          const prevToday = m.todayDate === runDateStr ? m.todayKm || 0 : 0;
+          const delta = Math.max(0, leagueKm - prevToday);
+          await memberRef.set(
+            {
+              leagueId: lDoc.id,
+              ownerId: uid,
+              nickname: m.nickname || profile.nickname || req.user.name || 'Viajante',
+              todayKm: leagueKm,
+              todayDate: runDateStr,
+              weekKm: (m.weekKey === weekKey ? m.weekKm || 0 : 0) + delta,
+              weekKey,
+              monthKm: (m.monthKey === monthKey ? m.monthKm || 0 : 0) + delta,
+              monthKey,
+              allTimeKm: (m.allTimeKm || 0) + delta,
+              daysPlayed: m.todayDate === runDateStr ? Math.max(1, m.daysPlayed || 1) : (m.daysPlayed || 0) + 1,
+              lastPlayedDate: runDateStr,
+              joinedAt: m.joinedAt || nowIso,
+            },
+            { merge: true }
+          );
+        }
+      }
+
       syncedIds.push(journey.id);
     }
 

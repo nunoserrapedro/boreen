@@ -26,9 +26,9 @@ const THEME_COLORS = {
   pop: '#FFD21E',
 };
 
-export function updateFaviconForTheme(theme = 'pixel') {
+export function updateFaviconForTheme(theme = 'board') {
   if (typeof document === 'undefined') return;
-  const key = FAVICON_SVGS[theme] ? theme : 'pixel';
+  const key = FAVICON_SVGS[theme] ? theme : 'board';
   const svg = FAVICON_SVGS[key];
   const dataUri = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 

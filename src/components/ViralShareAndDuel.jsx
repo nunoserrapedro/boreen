@@ -18,8 +18,15 @@ import { trackEvent } from '../utils/analytics.js';
 export const VOLTINHA_SHARE_SLOGAN =
   'Quanto mais rara a resposta, mais longe viajas por Portugal! 🧭';
 
-export function buildEmojiString() {
-  return '';
+export function buildEmojiString(answers = []) {
+  if (!Array.isArray(answers) || answers.length === 0) return '';
+  return answers
+    .map((a) => {
+      if (!a?.matched) return '✖️';
+      const animal = ANIMAL_BY_ID[a.animalId];
+      return animal?.emoji || '🐦';
+    })
+    .join('');
 }
 
 export function getWhatsAppHref(text) {
@@ -310,7 +317,10 @@ export function ViralSharePanel({
     ? `🇵🇹 Voltinha · ${journey.badgeLabel || 'Especial'} · ${totalKm} km (${hits}/${totalQ} certas)`
     : `🇵🇹 Voltinha #${numStr} · ${totalKm} km (${hits}/${totalQ} certas)`;
   const trimmedNote = customNote.trim();
-  const baseShareText = `${titleLine}\n${VOLTINHA_SHARE_SLOGAN}\n${shareUrl}`;
+  const faunaLine = buildEmojiString(answers);
+  const baseShareText = faunaLine
+    ? `${titleLine}\n${faunaLine}\n${VOLTINHA_SHARE_SLOGAN}\n${shareUrl}`
+    : `${titleLine}\n${VOLTINHA_SHARE_SLOGAN}\n${shareUrl}`;
   const shareText = trimmedNote ? `${trimmedNote}\n\n${baseShareText}` : baseShareText;
 
   let duelLabel = '';
@@ -418,7 +428,7 @@ export function ViralSharePanel({
   }
 
   const challengeWhatsAppText = createdChallenge
-    ? `⚔️ Fiz ${totalKm} km (${hits}/${totalQ} certas) na Voltinha #${numStr}!\n${VOLTINHA_SHARE_SLOGAN}\nConsegues bater o meu resultado?\n${createdChallenge.url}`
+    ? `⚔️ Fiz ${totalKm} km (${hits}/${totalQ} certas) na Voltinha #${numStr}!\n${faunaLine ? `${faunaLine}\n` : ''}${VOLTINHA_SHARE_SLOGAN}\nConsegues bater o meu resultado?\n${createdChallenge.url}`
     : '';
 
   const quickNoteChips = [
@@ -433,13 +443,14 @@ export function ViralSharePanel({
         <a
           id="whatsapp-share-btn"
           className="btn btn-whatsapp btn-sm"
+          style={{ flex: '1 1 180px' }}
           href={getWhatsAppHref(shareText)}
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => trackEvent('whatsapp_share', { mode: journey?.id === 'natal-01' ? 'natal' : journey?.id === 'praias-01' ? 'praias' : 'today' })}
         >
-          <MessageCircle size={14} />
-          WhatsApp
+          <MessageCircle size={15} />
+          Partilhar no WhatsApp
         </a>
 
         <button

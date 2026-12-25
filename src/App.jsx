@@ -72,7 +72,7 @@ export default function App() {
   const [challengeNotice, setChallengeNotice] = useState('');
 
   useEffect(() => {
-    const active = visualTheme || 'pixel';
+    const active = visualTheme || 'board';
     document.documentElement.setAttribute('data-theme', active);
     saveVisualTheme(active);
     updateFaviconForTheme(active);
