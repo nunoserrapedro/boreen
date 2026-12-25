@@ -113,6 +113,68 @@ export function levenshtein(a, b) {
   return prev[b.length];
 }
 
+const PT_ORDINAL_TO_ROMAN = {
+  primeiro: 'i',
+  primeira: 'i',
+  '1': 'i',
+  '1o': 'i',
+  '1a': 'i',
+  segundo: 'ii',
+  segunda: 'ii',
+  '2': 'ii',
+  '2o': 'ii',
+  '2a': 'ii',
+  terceiro: 'iii',
+  terceira: 'iii',
+  '3': 'iii',
+  '3o': 'iii',
+  '3a': 'iii',
+  quarto: 'iv',
+  quarta: 'iv',
+  '4': 'iv',
+  '4o': 'iv',
+  '4a': 'iv',
+  quinto: 'v',
+  quinta: 'v',
+  '5': 'v',
+  '5o': 'v',
+  '5a': 'v',
+  sexto: 'vi',
+  sexta: 'vi',
+  '6': 'vi',
+  '6o': 'vi',
+  '6a': 'vi',
+  setimo: 'vii',
+  setima: 'vii',
+  '7': 'vii',
+  '7o': 'vii',
+  '7a': 'vii',
+  oitavo: 'viii',
+  oitava: 'viii',
+  '8': 'viii',
+  '8o': 'viii',
+  '8a': 'viii',
+  nono: 'ix',
+  nona: 'ix',
+  '9': 'ix',
+  '9o': 'ix',
+  '9a': 'ix',
+  decimo: 'x',
+  decima: 'x',
+  '10': 'x',
+  '10o': 'x',
+  '10a': 'x',
+};
+
+function replaceTrailingOrdinalPt(norm) {
+  const parts = norm.split(' ').filter(Boolean);
+  if (parts.length < 2) return '';
+  const last = parts[parts.length - 1].replace(/[ºª°]/g, '');
+  const roman = PT_ORDINAL_TO_ROMAN[last];
+  if (!roman) return '';
+  return [...parts.slice(0, -1), roman].join(' ');
+}
+
 function expandNormalizedVariants(rawText) {
   const set = new Set();
   if (!rawText) return set;
@@ -146,6 +208,12 @@ function expandNormalizedVariants(rawText) {
     const noRoyal = norm.replace(/^(?:rei|rainha)\s+(?:d\s+)?/, '').trim();
     if (noRoyal && noRoyal !== norm && noRoyal.length >= 4) {
       set.add(noRoyal);
+    }
+
+    // Portuguese ordinal words / numbers -> Roman numerals (e.g. "Dom Sancho Primeiro" -> "d sancho i", "D. Maria 2ª" -> "d maria ii")
+    for (const candidate of [norm, noRoyal].filter(Boolean)) {
+      const withRoman = replaceTrailingOrdinalPt(candidate);
+      if (withRoman) set.add(withRoman);
     }
   }
 
