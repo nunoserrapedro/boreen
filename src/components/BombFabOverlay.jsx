@@ -2,18 +2,18 @@ import React, { useState } from 'react';
 import { playChime } from '../utils/sound.js';
 
 const PIXEL_PARTICLES = [
-  { dx: '-58px', dy: '-44px', color: '#FFD21E', size: 8 },
-  { dx: '56px', dy: '-46px', color: '#FF5449', size: 9 },
-  { dx: '-64px', dy: '12px', color: '#FF8C1A', size: 7 },
-  { dx: '66px', dy: '14px', color: '#FFD21E', size: 8 },
-  { dx: '-36px', dy: '-66px', color: '#FF3B30', size: 8 },
-  { dx: '34px', dy: '-68px', color: '#FFF066', size: 7 },
-  { dx: '-44px', dy: '48px', color: '#FF5449', size: 7 },
-  { dx: '46px', dy: '46px', color: '#FF8C1A', size: 8 },
-  { dx: '0px', dy: '-74px', color: '#FFFFFF', size: 6 },
-  { dx: '-18px', dy: '62px', color: '#FFD21E', size: 7 },
-  { dx: '22px', dy: '60px', color: '#FF3B30', size: 6 },
-  { dx: '0px', dy: '0px', color: '#FFF066', size: 12 },
+  { dx: '-76px', dy: '-56px', color: '#FFD21E', size: 10 },
+  { dx: '74px', dy: '-58px', color: '#FF5449', size: 11 },
+  { dx: '-84px', dy: '14px', color: '#FF8C1A', size: 9 },
+  { dx: '86px', dy: '16px', color: '#FFD21E', size: 10 },
+  { dx: '-46px', dy: '-84px', color: '#FF3B30', size: 10 },
+  { dx: '44px', dy: '-86px', color: '#FFF066', size: 9 },
+  { dx: '-58px', dy: '62px', color: '#FF5449', size: 9 },
+  { dx: '60px', dy: '60px', color: '#FF8C1A', size: 10 },
+  { dx: '0px', dy: '-92px', color: '#FFFFFF', size: 8 },
+  { dx: '-24px', dy: '78px', color: '#FFD21E', size: 9 },
+  { dx: '28px', dy: '76px', color: '#FF3B30', size: 8 },
+  { dx: '0px', dy: '0px', color: '#FFF066', size: 15 },
 ];
 
 /**
@@ -45,8 +45,8 @@ export default function BombFabOverlay({ onLaunch, soundEnabled = true }) {
         {/* Pixel-art Bomb SVG */}
         <svg
           viewBox="0 0 24 24"
-          width="34"
-          height="34"
+          width="48"
+          height="48"
           shapeRendering="crispEdges"
           aria-hidden="true"
           className="bomb-pixel-svg"

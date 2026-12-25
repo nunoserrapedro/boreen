@@ -4958,28 +4958,28 @@ table th {
    ========================================================================= */
 .bomb-fab-wrap {
   position: fixed;
-  right: 16px;
-  bottom: 84px;
+  right: 12px;
+  top: 118px;
   z-index: 65;
 }
 
 @media (min-width: 760px) {
   .bomb-fab-wrap {
     right: 28px;
-    bottom: 28px;
+    top: 108px;
   }
 }
 
 .bomb-fab-btn {
   position: relative;
-  width: 62px;
-  height: 62px;
+  width: 82px;
+  height: 82px;
   border-radius: 999px;
-  border: 2.5px solid #111827;
+  border: 3px solid #111827;
   background: radial-gradient(circle at 30% 25%, #ffd21e 0%, #ff6b2b 58%, #e11d48 100%);
   box-shadow:
-    0 6px 20px rgba(225, 29, 72, 0.36),
-    0 0 0 4px rgba(255, 210, 30, 0.25);
+    0 10px 26px rgba(225, 29, 72, 0.42),
+    0 0 0 5px rgba(255, 210, 30, 0.28);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -4987,6 +4987,13 @@ table th {
   animation: bomb-float 2.2s ease-in-out infinite;
   transition: transform 0.14s ease;
   padding: 0;
+}
+
+@media (min-width: 760px) {
+  .bomb-fab-btn {
+    width: 92px;
+    height: 92px;
+  }
 }
 
 .bomb-fab-btn:hover {
@@ -5013,15 +5020,15 @@ table th {
 
 .bomb-fab-badge {
   position: absolute;
-  bottom: -6px;
+  bottom: -7px;
   left: 50%;
   transform: translateX(-50%);
   background: #111827;
   color: #ffd21e;
-  font-size: 0.62rem;
+  font-size: 0.68rem;
   font-weight: 900;
   letter-spacing: 0.08em;
-  padding: 0.1rem 0.42rem;
+  padding: 0.14rem 0.5rem;
   border-radius: 999px;
   border: 1.5px solid #ffd21e;
   line-height: 1.15;
@@ -5030,20 +5037,20 @@ table th {
 
 .bomb-shockwave {
   position: absolute;
-  inset: -6px;
+  inset: -8px;
   border-radius: 999px;
-  border: 4px solid #ffd21e;
-  box-shadow: 0 0 18px #ff5449;
+  border: 5px solid #ffd21e;
+  box-shadow: 0 0 22px #ff5449;
   animation: bomb-shockwave 0.44s ease-out forwards;
   pointer-events: none;
 }
 
 .bomb-boom-text {
   position: absolute;
-  top: -26px;
+  top: -30px;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 0.9rem;
+  font-size: 1.1rem;
   font-weight: 900;
   letter-spacing: 0.06em;
   color: #ffd21e;
