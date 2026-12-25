@@ -7302,6 +7302,198 @@ body {
   color: #e8502b;
 }
 
+/* =========================================================================
+   ANIMATED VOLTINHA BANNERS, FLAT ARCHIVE LIST, ROUND AVATARS & DARK MODE
+   ========================================================================= */
+.pt-png-banner-slot {
+  position: relative;
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+}
+
+.pt-png-banner-slim {
+  height: 82px;
+}
+
+.pt-png-banner-play {
+  height: 88px;
+}
+
+.pt-png-banner-hero {
+  height: 118px;
+}
+
+.pt-png-banner-img {
+  width: 108%;
+  height: 100%;
+  max-width: none;
+  display: block;
+  object-fit: cover;
+  object-position: center 82%;
+}
+
+.pt-banner-drift {
+  animation: ptBannerDrift 18s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes ptBannerDrift {
+  0% {
+    transform: translateX(0%) scale(1.02);
+  }
+  100% {
+    transform: translateX(-6.5%) scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pt-banner-drift {
+    animation: none !important;
+    transform: none !important;
+    width: 100%;
+  }
+}
+
+/* Simple flat Archive list with 1px dividers (no individual cards) */
+.archive-flat-list {
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+.archive-flat-row {
+  padding: 0.78rem 0.95rem;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.24rem;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.archive-flat-row:last-child {
+  border-bottom: none;
+}
+
+.archive-flat-row:hover {
+  background: var(--bg-subtle);
+}
+
+/* Round Bomba avatars with micro labels */
+.pt-avatar-tile-round {
+  padding: 0.28rem 0.1rem !important;
+  min-height: 50px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.14rem;
+  border-radius: 12px !important;
+  background: transparent !important;
+  border: 1.5px solid transparent !important;
+}
+
+.pt-avatar-tile-round.selected {
+  border-color: #e8502b !important;
+  background: rgba(232, 80, 43, 0.08) !important;
+}
+
+.pt-avatar-micro-label {
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  line-height: 1;
+}
+
+/* Clean Minimalist Dark Mode ([data-theme='dark']) matching Light Mode structure */
+[data-theme='dark'] {
+  --bg: #141418;
+  --bg-subtle: #1e1e24;
+  --surface: #1b1b21;
+  --ink: #f6f4ef;
+  --ink-muted: #a9a59d;
+  --ink-soft: #7f7b74;
+  --border: #2c2c34;
+  --border-strong: #3d3d47;
+  --terracotta: #e8502b;
+  --terracotta-dark: #f06543;
+  --terracotta-soft: rgba(232, 80, 43, 0.18);
+  --azulejo: #4da3ff;
+  --azulejo-soft: rgba(77, 163, 255, 0.15);
+  --ochre: #ffc22e;
+  --ochre-soft: rgba(255, 194, 46, 0.18);
+  --olive: #22b56e;
+  --olive-soft: rgba(34, 181, 110, 0.16);
+}
+
+[data-theme='dark'],
+[data-theme='dark'] body {
+  background: #141418 !important;
+  color: #f6f4ef !important;
+}
+
+[data-theme='dark'] .topbar,
+[data-theme='dark'] .mobile-nav {
+  background: #18181e !important;
+  border-color: #2c2c34 !important;
+}
+
+[data-theme='dark'] .card,
+[data-theme='dark'] .hoje-answer-row {
+  background: #1b1b21 !important;
+  border-color: #2c2c34 !important;
+  color: #f6f4ef !important;
+}
+
+[data-theme='dark'] .hoje-answer-row:hover {
+  background: #23232b !important;
+}
+
+[data-theme='dark'] .summary-hero-open .summary-km-title,
+[data-theme='dark'] .summary-rank-line,
+[data-theme='dark'] .hoje-answer-main,
+[data-theme='dark'] .voltinha-accordion-summary,
+[data-theme='dark'] .archive-compact-title,
+[data-theme='dark'] .hero-card h1 {
+  color: #f6f4ef !important;
+}
+
+[data-theme='dark'] .summary-countdown-line,
+[data-theme='dark'] .hoje-answer-sub,
+[data-theme='dark'] .viral-inline-link,
+[data-theme='dark'] .bomb-rules-link,
+[data-theme='dark'] .mobile-nav-btn {
+  color: #a9a59d !important;
+}
+
+[data-theme='dark'] .mobile-nav-btn.active {
+  color: #e8502b !important;
+}
+
+[data-theme='dark'] .pt-clean-progress-track {
+  background: #2c2c34;
+}
+
+[data-theme='dark'] .archive-answers-link {
+  color: #4da3ff;
+}
+
+[data-theme='dark'] .mode-toggle-bar {
+  background: #222229 !important;
+  border-color: #2c2c34 !important;
+}
+
+[data-theme='dark'] .mode-toggle-btn.active,
+[data-theme='dark'] .mode-toggle-btn.sub15.active,
+[data-theme='dark'] .subtab.active {
+  background: #e8502b !important;
+  color: #ffffff !important;
+  border-color: #e8502b !important;
+}
+
+
 
 
 

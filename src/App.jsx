@@ -688,6 +688,7 @@ export default function App() {
           />
         )}
 
+        {tab !== 'family' && (
         <footer className="site-footer" aria-label="Informações legais">
           <div className="site-footer-links">
             <a
@@ -734,6 +735,7 @@ export default function App() {
             © {new Date().getFullYear()} Voltinha · voltinha.pt · Feito em Portugal
           </div>
         </footer>
+        )}
       </main>
 
       <nav className="mobile-nav" aria-label="Navegação móvel">
@@ -886,6 +888,21 @@ export default function App() {
               >
                 <span>Guia completo e Definições</span>
                 <span className="menu-row-sub">Abrir</span>
+              </button>
+            </div>
+
+            <div className="stack-sm">
+              <div className="menu-section-label">Aparência</div>
+              <button
+                type="button"
+                className="menu-nav-row"
+                onClick={() => setVisualTheme(visualTheme === 'dark' ? 'board' : 'dark')}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+                  {visualTheme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+                  {visualTheme === 'dark' ? 'Mudar para Modo Claro' : 'Mudar para Modo Escuro'}
+                </span>
+                <span className="menu-row-sub">{visualTheme === 'dark' ? 'Escuro' : 'Claro'}</span>
               </button>
             </div>
           </div>

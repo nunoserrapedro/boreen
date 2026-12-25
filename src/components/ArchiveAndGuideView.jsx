@@ -89,24 +89,19 @@ export function ArchiveView({ journeys, user, appConfig = {}, onRequireSignIn, o
   }
 
   return (
-    <div className="stack-lg">
-      <LighthouseArchiveScene subtitle="Arquivo & Edições Especiais · Costa Nova" />
-      <div>
-        <h1 style={{ fontSize: '1.85rem' }}>Voltinhas Anteriores & Especiais</h1>
-        <p style={{ color: 'var(--ink-muted)', fontSize: '0.94rem' }}>
-          Joga o Especial Praias gratuitamente, recupera qualquer dia que tenhas perdido (com conta Google) ou explora todas as respostas.
-        </p>
-      </div>
+    <div className="stack-md">
+      <h1 style={{ fontSize: '1.45rem', margin: 0 }}>Arquivo</h1>
+      <LighthouseArchiveScene />
 
       {loadingInspect && <div className="card">A carregar respostas…</div>}
 
-      <div className="stack-sm">
+      <div className="card archive-flat-list">
         {(journeys || []).map((j) => {
           const editionPrefix = j.badgeLabel ? j.badgeLabel : `#${String(j.number).padStart(3, '0')}`;
           return (
             <div
               key={j.id}
-              className="card archive-compact-card"
+              className="archive-flat-row"
               role={!j.isToday ? 'button' : undefined}
               tabIndex={!j.isToday ? 0 : undefined}
               onClick={() => !j.isToday && handlePlay(j)}
@@ -129,7 +124,7 @@ export function ArchiveView({ journeys, user, appConfig = {}, onRequireSignIn, o
                 )}
               </div>
               <div className="archive-compact-foot">
-                <span style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
+                <span style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
                   {j.completed ? 'Concluída' : j.isToday ? 'Em curso hoje' : j.dateStr || j.routeName}
                   {' · '}
                   {j.totalPlayers} {j.totalPlayers === 1 ? 'viajante' : 'viajantes'}

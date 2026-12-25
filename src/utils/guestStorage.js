@@ -4,19 +4,31 @@ const THEME_KEY = 'voltinha_game_skin_v5';
 export const VISUAL_THEMES = [
   {
     id: 'board',
-    name: 'Voltinha',
-    desc: 'Tema claro minimalista português',
+    name: 'Claro',
+    desc: 'Branco quente minimalista português',
     swatches: ['#FFFBF4', '#16161D', '#E8502B'],
+  },
+  {
+    id: 'dark',
+    name: 'Escuro',
+    desc: 'Versão noturna limpa sobre carvão profundo',
+    swatches: ['#141418', '#F6F4EF', '#E8502B'],
   },
 ];
 
 export function loadVisualTheme() {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === 'dark' || saved === 'board') return saved;
+  } catch {
+    // ignore storage errors
+  }
   return 'board';
 }
 
-export function saveVisualTheme() {
+export function saveVisualTheme(themeId) {
   try {
-    localStorage.setItem(THEME_KEY, 'board');
+    localStorage.setItem(THEME_KEY, themeId === 'dark' ? 'dark' : 'board');
   } catch {
     // ignore storage errors
   }

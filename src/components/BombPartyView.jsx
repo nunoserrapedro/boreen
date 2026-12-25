@@ -616,17 +616,24 @@ export default function BombPartyView({ initialCode = '', profile }) {
           </div>
         )}
 
-        <div className="card stack-md" style={{ padding: '1.05rem' }}>
-          <input
-            id="bomb-nick-input"
-            className="input"
-            placeholder="O teu nome (máx. 10 letras)"
-            aria-label="O teu nome"
-            value={nickname}
-            onChange={(e) => setNickname(e.target.value.slice(0, 10))}
-            maxLength={10}
-            required
-          />
+        <div className="card stack-sm" style={{ padding: '0.9rem' }}>
+          <div className="stack-xs">
+            <label
+              htmlFor="bomb-nick-input"
+              style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--ink)' }}
+            >
+              O teu nome
+            </label>
+            <input
+              id="bomb-nick-input"
+              className="input"
+              placeholder="Alcunha (máx. 10 letras)"
+              value={nickname}
+              onChange={(e) => setNickname(e.target.value.slice(0, 10))}
+              maxLength={10}
+              required
+            />
+          </div>
 
           <div className="pt-avatar-grid pt-avatar-grid-compact" role="radiogroup" aria-label="Avatar português">
             {PT_AVATARS.map((a) => {
@@ -638,14 +645,15 @@ export default function BombPartyView({ initialCode = '', profile }) {
                   role="radio"
                   aria-checked={selected}
                   aria-label={a.label}
-                  className={`pt-avatar-tile pt-avatar-tile-compact ${selected ? 'selected' : ''}`}
+                  className={`pt-avatar-tile pt-avatar-tile-round ${selected ? 'selected' : ''}`}
                   onClick={() => {
                     setAvatar(a.icon);
                     saveAvatar(a.icon);
                   }}
                   title={a.label}
                 >
-                  <BombAvatarIcon avatar={a.icon} size={28} />
+                  <BombAvatarIcon avatar={a.icon} size={30} />
+                  <span className="pt-avatar-micro-label">{a.label}</span>
                 </button>
               );
             })}

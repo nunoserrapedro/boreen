@@ -13,7 +13,8 @@ function PngBannerSlot({ src, alt, className = '' }) {
       <img
         src={src}
         alt={alt}
-        className="pt-png-banner-img"
+        className="pt-png-banner-img pt-banner-drift"
+        loading="eager"
         onError={() => setMissing(true)}
       />
     </div>
@@ -28,8 +29,8 @@ export function PortugueseRoadScene({ km = 0, stepLabel = '', variant = 'play' }
   return (
     <div className="pt-png-road-wrap">
       <PngBannerSlot
-        src="/images/banners/hoje.png"
-        alt="Paisagem do percurso de hoje"
+        src="/images/banners/hoje.jpg"
+        alt="Estrada costeira portuguesa com lambreta e farol"
         className={isPlay ? 'pt-png-banner-play' : 'pt-png-banner-hero'}
       />
       {isPlay && (
@@ -49,13 +50,13 @@ export function PortugueseRoadScene({ km = 0, stepLabel = '', variant = 'play' }
 }
 
 export function BombRooftopScene() {
-  return <PngBannerSlot src="/images/banners/bomba.png" alt="Bomba Voltinha" className="pt-png-banner-slim" />;
+  return <PngBannerSlot src="/images/banners/bomba.jpg" alt="Telhados de Lisboa ao entardecer com elétrico amarelo" className="pt-png-banner-slim" />;
 }
 
 export function DouroRankingScene() {
-  return <PngBannerSlot src="/images/banners/ranking.png" alt="Ranking Voltinha" className="pt-png-banner-slim" />;
+  return <PngBannerSlot src="/images/banners/ranking.jpg" alt="Socalcos do Vale do Douro com barco Rabelo" className="pt-png-banner-slim" />;
 }
 
 export function LighthouseArchiveScene() {
-  return <PngBannerSlot src="/images/banners/arquivo.png" alt="Arquivo Voltinha" className="pt-png-banner-slim" />;
+  return <PngBannerSlot src="/images/banners/arquivo.jpg" alt="Costa portuguesa com duas casinhas às riscas" className="pt-png-banner-slim" />;
 }
