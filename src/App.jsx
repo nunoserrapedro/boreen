@@ -141,14 +141,15 @@ export default function App() {
       }
     }
 
-    const bomba = params.get('bomba');
-    if (bomba) {
-      const cleanBomb = bomba.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-      if (cleanBomb) {
-        setInitialBombCode(cleanBomb);
-        setGroupSubMode('bomb');
-        setTab('family');
+    if (params.has('bomba')) {
+      const rawBomb = String(params.get('bomba') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (rawBomb && rawBomb !== 'NOVO' && rawBomb !== '1' && rawBomb !== 'TRUE') {
+        setInitialBombCode(rawBomb);
+      } else {
+        setInitialBombCode('');
       }
+      setGroupSubMode('bomb');
+      setTab('family');
     }
 
     const desafio = params.get('desafio');
@@ -627,7 +628,14 @@ export default function App() {
             onDismissChallenge={dismissChallenge}
             onPlayPraias={() => handleOpenArchivePlay('praias-01')}
             onPlayNatal={() => handleOpenArchivePlay('natal-01')}
-            onOpenFamilyParty={() => navigateTab('family')}
+            onOpenFamilyParty={() => {
+              setGroupSubMode('table');
+              navigateTab('family');
+            }}
+            onOpenBomb={() => {
+              setGroupSubMode('bomb');
+              navigateTab('family');
+            }}
             onOpenRanking={() => navigateTab('leagues')}
             onRequireSignIn={handleSignIn}
             onRunSaved={(run, updatedProfile, wasArchive) => {

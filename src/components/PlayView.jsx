@@ -113,6 +113,7 @@ export default function PlayView({
   onPlayPraias,
   onPlayNatal,
   onOpenFamilyParty,
+  onOpenBomb,
   onOpenRanking,
   onRequireSignIn,
   onRunSaved,
@@ -666,8 +667,19 @@ export default function PlayView({
           </div>
         </div>
 
-        {!journey.isSpecial && (onOpenFamilyParty || onPlayNatal || onPlayPraias) && (
+        {!journey.isSpecial && (onOpenBomb || onOpenFamilyParty || onPlayNatal || onPlayPraias) && (
           <div className="intro-quick-links">
+            {onOpenBomb && (
+              <button
+                id="open-bomb-party-btn"
+                type="button"
+                className="intro-quick-link-pill"
+                onClick={onOpenBomb}
+                style={{ borderColor: '#fca5a5', background: '#fff5f5', color: '#b91c1c', fontWeight: 700 }}
+              >
+                💣 Bomba (2–10 amigos)
+              </button>
+            )}
             {onOpenFamilyParty && (
               <button
                 id="open-family-party-btn"
@@ -1248,6 +1260,25 @@ export default function PlayView({
 
         <DailyReminderCard appConfig={appConfig} compact />
       </div>
+
+      {/* Post-game Bomba Voltinha CTA — keeps players playing with friends after finishing today's journey */}
+      {onOpenBomb && (
+        <button
+          type="button"
+          className="district-battle-slim-cta"
+          onClick={onOpenBomb}
+          style={{
+            background: 'linear-gradient(135deg, #fff5f5 0%, #fffbeb 100%)',
+            borderColor: '#fca5a5',
+            color: '#991b1b',
+          }}
+        >
+          <span>
+            💣 <strong>Queres continuar?</strong> Joga a <strong>Bomba Voltinha</strong> com amigos (2–10 telemóveis)
+          </span>
+          <ArrowRight size={15} style={{ flexShrink: 0 }} />
+        </button>
+      )}
 
       {/* Tasteful Support & Post-Game AdSense / Sponsor Slot */}
       <BicaSupportCard config={appConfig} compact />
