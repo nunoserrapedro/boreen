@@ -14,6 +14,7 @@ import {
   Users,
 } from 'lucide-react';
 import { apiFetch } from '../firebase.js';
+import { SheepClassicIcon, SheepJovemIcon } from './ModeIcons.jsx';
 import { ANIMAL_BY_ID, NO_MATCH_ANIMAL } from '../data/animals.js';
 import {
   getPersistentGuestId,
@@ -473,7 +474,7 @@ export default function GroupRoomView({
                     if (classicPacks[0]) setSelectedJourneyId(classicPacks[0].id);
                   }}
                 >
-                  🧭 Clássico
+                  <SheepClassicIcon size={20} /> Clássico
                 </button>
                 <button
                   type="button"
@@ -486,7 +487,7 @@ export default function GroupRoomView({
                     if (sub15Packs[0]) setSelectedJourneyId(sub15Packs[0].id);
                   }}
                 >
-                  ⚡ Jovem
+                  <SheepJovemIcon size={20} /> Jovem
                 </button>
               </div>
               <div className="group-pack-list" style={{ maxHeight: showAllPacks ? '250px' : 'none' }}>
@@ -967,7 +968,7 @@ export default function GroupRoomView({
                 if (classicPacks[0]) setNextRoundJourneyId(classicPacks[0].id);
               }}
             >
-              🧭 Clássico
+              <SheepClassicIcon size={20} /> Clássico
             </button>
             <button
               type="button"
@@ -979,7 +980,7 @@ export default function GroupRoomView({
                 if (sub15Packs[0]) setNextRoundJourneyId(sub15Packs[0].id);
               }}
             >
-              ⚡ Jovem
+              <SheepJovemIcon size={20} /> Jovem
             </button>
           </div>
 

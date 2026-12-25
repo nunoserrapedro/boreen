@@ -24,6 +24,7 @@ import {
 } from '../utils/guestStorage.js';
 import { getAnonSessionId, trackEvent } from '../utils/analytics.js';
 import RoadTrack from './RoadTrack.jsx';
+import { SheepClassicIcon, SheepJovemIcon } from './ModeIcons.jsx';
 import PortugalRouteMap from './PortugalRouteMap.jsx';
 import AzulejoDivider from './AzulejoDivider.jsx';
 import { AdSenseSlot, BicaSupportCard } from './MonetizationWidgets.jsx';
@@ -578,7 +579,7 @@ export default function PlayView({
                   className={`mode-toggle-btn ${gameMode !== 'sub15' ? 'active' : ''}`}
                   onClick={() => onChangeGameMode('classic')}
                 >
-                  <Compass size={14} /> Clássico
+                  <SheepClassicIcon size={20} /> Clássico
                 </button>
                 <button
                   type="button"
@@ -587,7 +588,7 @@ export default function PlayView({
                   className={`mode-toggle-btn sub15 ${gameMode === 'sub15' ? 'active' : ''}`}
                   onClick={() => onChangeGameMode('sub15')}
                 >
-                  <Zap size={14} /> Jovem
+                  <SheepJovemIcon size={20} /> Jovem
                 </button>
               </div>
             )}

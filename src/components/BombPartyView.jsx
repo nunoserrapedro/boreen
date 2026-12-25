@@ -5,6 +5,7 @@ import { apiFetch } from '../firebase.js';
 import { playChime, playSoftReject } from '../utils/sound.js';
 import { loadGuestNickname, saveGuestNickname } from '../utils/guestStorage.js';
 import { trackEvent } from '../utils/analytics.js';
+import { SheepClassicIcon, SheepJovemIcon } from './ModeIcons.jsx';
 
 const STORAGE_KEY = 'voltinha_bomb_room_v1';
 
@@ -666,7 +667,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
                     className={`mode-toggle-btn sub15 ${division === 'sub15' ? 'active' : ''}`}
                     onClick={() => setDivision('sub15')}
                   >
-                    <Zap size={14} />
+                    <SheepJovemIcon size={20} />
                     Jovem
                   </button>
                   <button
@@ -674,7 +675,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
                     className={`mode-toggle-btn ${division === 'classic' ? 'active' : ''}`}
                     onClick={() => setDivision('classic')}
                   >
-                    <Compass size={14} />
+                    <SheepClassicIcon size={20} />
                     Clássico
                   </button>
                 </div>

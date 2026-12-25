@@ -16,6 +16,7 @@ import {
 import { apiFetch } from '../firebase.js';
 import { VOLTINHA_SHARE_SLOGAN, getWhatsAppHref } from './ViralShareAndDuel.jsx';
 import { trackEvent } from '../utils/analytics.js';
+import { SheepClassicIcon, SheepJovemIcon } from './ModeIcons.jsx';
 import {
   getPersistentGuestId,
   loadGuestNickname,
@@ -1053,7 +1054,7 @@ export default function LeaguesView({
               className={`mode-toggle-btn ${rankingDivision === 'classic' ? 'active' : ''}`}
               onClick={() => setRankingDivision('classic')}
             >
-              🧭 Ranking Clássico
+              <SheepClassicIcon size={20} /> Ranking Clássico
             </button>
             <button
               type="button"
@@ -1062,7 +1063,7 @@ export default function LeaguesView({
               className={`mode-toggle-btn sub15 ${rankingDivision === 'sub15' ? 'active' : ''}`}
               onClick={() => setRankingDivision('sub15')}
             >
-              ⚡ Ranking Jovem
+              <SheepJovemIcon size={20} /> Ranking Jovem
             </button>
           </div>
 
