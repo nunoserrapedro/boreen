@@ -97,7 +97,15 @@ export function ArchiveView({ journeys, user, appConfig = {}, onRequireSignIn, o
 
       <div className="card archive-flat-list">
         {(journeys || []).map((j) => {
-          const editionPrefix = j.badgeLabel ? j.badgeLabel : `#${String(j.number).padStart(3, '0')}`;
+          const rawPrefix = j.badgeLabel ? j.badgeLabel : `#${String(j.number).padStart(3, '0')}`;
+          const editionPrefix = String(rawPrefix)
+            .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
+            .replace(/Sub-?15/gi, 'Jovem')
+            .trim();
+          const cleanTitle = String(j.theme || j.routeName || '')
+            .replace(/\s*\(Sub-?15\)/gi, '')
+            .replace(/Sub-?15/gi, 'Jovem')
+            .trim();
           return (
             <div
               key={j.id}
@@ -115,7 +123,7 @@ export function ArchiveView({ journeys, user, appConfig = {}, onRequireSignIn, o
               <div className="archive-compact-top">
                 <h3 className="archive-compact-title">
                   <span className="archive-compact-num">{editionPrefix}</span>
-                  <span> · {j.theme || j.routeName}</span>
+                  <span> · {cleanTitle}</span>
                 </h3>
                 {j.isToday && (
                   <span className="km-badge" style={{ background: 'var(--terracotta-soft)', color: 'var(--terracotta)' }}>

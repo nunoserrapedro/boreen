@@ -7315,24 +7315,25 @@ body {
 }
 
 .pt-png-banner-slim {
-  height: 82px;
+  height: 98px;
 }
 
 .pt-png-banner-play {
-  height: 88px;
+  height: 104px;
 }
 
 .pt-png-banner-hero {
-  height: 118px;
+  height: 124px;
 }
 
 .pt-png-banner-img {
-  width: 108%;
+  width: 106%;
   height: 100%;
   max-width: none;
   display: block;
   object-fit: cover;
-  object-position: center 82%;
+  object-position: center bottom;
+  transform-origin: center bottom;
 }
 
 .pt-banner-drift {
@@ -7342,10 +7343,10 @@ body {
 
 @keyframes ptBannerDrift {
   0% {
-    transform: translateX(0%) scale(1.02);
+    transform: translateX(0%);
   }
   100% {
-    transform: translateX(-6.5%) scale(1.06);
+    transform: translateX(-5.5%);
   }
 }
 
