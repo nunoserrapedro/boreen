@@ -2349,7 +2349,7 @@ export const SUB15_JOURNEYS = [
           { name: 'Cruzamento', km: 40 },
           { name: 'Drible', aliases: ['finta', 'cueca'], km: 40 },
           { name: 'Remate', aliases: ['chuto'], km: 25 },
-          { name: 'Defesa', aliases: ['mancha'], km: 40 },
+          { name: 'Mancha', aliases: ['mancha do guarda-redes'], km: 55 },
           { name: 'Barreira', km: 55 },
           { name: 'Meio-campo', aliases: ['meio campo'], km: 40 },
           { name: 'Grande Área', aliases: ['grande area', 'pequena area'], km: 40 },

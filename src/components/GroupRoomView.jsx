@@ -424,7 +424,11 @@ export default function GroupRoomView({
               onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
               maxLength={8}
               required
-              style={{ letterSpacing: '0.14em', fontWeight: 800, textTransform: 'uppercase' }}
+              style={{
+                letterSpacing: joinCode ? '0.14em' : 'normal',
+                fontWeight: joinCode ? 800 : 500,
+                textTransform: joinCode ? 'uppercase' : 'none',
+              }}
             />
             <input
               className="input"
