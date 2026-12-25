@@ -610,7 +610,7 @@ app.get('/api/config', async (_req, res) => {
 // Get today's journey (strict Europe/Lisbon midnight rollover; supports ?mode=sub15)
 app.get('/api/journeys/today', optionalAuth, async (req, res) => {
   try {
-    const { todayLisbonStr, todayJourney, upcomingJourneys, allJourneys } = await getLisbonPartition();
+    const { todayLisbonStr, todayJourney, upcomingJourneys, all: allJourneys } = await getLisbonPartition();
     const isSub15Mode = String(req.query.mode || '').toLowerCase() === 'sub15';
     let journey = todayJourney;
 
@@ -2719,14 +2719,14 @@ async function ensureRankingAwardsUpToDate() {
     const datesToCheck = new Set([yesterdayStr]);
     if (todayStr > '2026-12-24') datesToCheck.add('2026-12-24');
 
-    const { allJourneys } = await getLisbonPartition();
+    const { all: allJourneys } = await getLisbonPartition();
     for (const dStr of datesToCheck) {
       if (!dStr || dStr >= todayStr) continue;
       const awardRef = db.collection('rankingAwards').doc(`day_${dStr}`);
       const awardSnap = await awardRef.get();
       if (awardSnap.exists) continue;
 
-      const dayJourney = allJourneys.find((j) => j.dateStr === dStr);
+      const dayJourney = (allJourneys || []).find((j) => !j.isSpecial && !j.isSub15 && j.dateStr === dStr);
       const scores = new Map();
 
       if (dayJourney?.id) {
