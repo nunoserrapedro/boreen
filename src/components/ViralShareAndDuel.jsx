@@ -507,7 +507,7 @@ export function ViralSharePanel({
             onClick={() => setShowComposer((v) => !v)}
             title={customNote ? `Mensagem: "${customNote}"` : 'Adicionar mensagem antes de partilhar'}
           >
-            ✍️ {customNote ? 'Nota ✓' : 'Nota'}
+            ✍️ {customNote ? 'Mensagem ✓' : 'Adicionar mensagem'}
           </button>
         </div>
       </div>
