@@ -299,8 +299,8 @@ function randomCode(len = 5) {
 
 // Seed journeys into Firestore Enterprise (idempotent)
 let seededPromise = null;
-const SEED_VERSION = 16;
-const DYNAMIC_PRIOR_WEIGHT = 20; // Curated prior equivalent to 20 virtual responses; blends smoothly with live player answers from response #1
+const SEED_VERSION = 17;
+const DYNAMIC_PRIOR_WEIGHT = 8; // Curated prior equivalent to 8 virtual responses; lets real Portuguese player rarity take over fast
 const CURATED_KM_PRIOR_SHARE = {
   10: 0.28,
   25: 0.16,
@@ -315,9 +315,10 @@ function computeDynamicKm(curatedKm, answerCount, qCounts = {}) {
   if (totalQResponses <= 0) {
     return { km: curatedKm, isDynamic: false, totalQResponses: 0 };
   }
+  const count = Number(answerCount) || 0;
   const priorShare = CURATED_KM_PRIOR_SHARE[curatedKm] ?? 0.042;
   const blendedShare =
-    (priorShare * DYNAMIC_PRIOR_WEIGHT + (Number(answerCount) || 0)) /
+    (priorShare * DYNAMIC_PRIOR_WEIGHT + count) /
     (DYNAMIC_PRIOR_WEIGHT + totalQResponses);
 
   let km = 100;
@@ -326,6 +327,17 @@ function computeDynamicKm(curatedKm, answerCount, qCounts = {}) {
   else if (blendedShare >= 0.06) km = 40;
   else if (blendedShare >= 0.03) km = 55;
   else if (blendedShare >= 0.01) km = 75;
+
+  // "First-to-Discover / Unique Answer" reward:
+  // Once >= 20 players have answered this question, a genuinely unique answer (0 prior hits)
+  // is rewarded as Lince (100 km) instead of being dragged down to 40-55 km by an old seed prior.
+  if (totalQResponses >= 20 && count === 0) {
+    if (curatedKm >= 25) km = 100;
+    else if (totalQResponses >= 35) km = Math.max(km, 75);
+  } else if (totalQResponses >= 30 && count === 1 && curatedKm >= 25) {
+    km = Math.max(km, 75);
+  }
+
   return { km, isDynamic: true, totalQResponses };
 }
 

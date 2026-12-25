@@ -4,6 +4,7 @@ import { NATAL_SPECIAL_JOURNEY } from './natalJourney.js';
 import { VINHOS_SPECIAL_JOURNEY } from './vinhosJourney.js';
 import { SUB15_JOURNEYS } from './sub15Journeys.js';
 import { applyAuditExpansions } from './auditExpansions.js';
+import { applyUpcomingEnrichments } from './upcomingEnrichments.js';
 
 export const CATEGORIES = [
   'Vida Portuguesa',
@@ -2151,4 +2152,4 @@ const RAW_SEED_JOURNEYS = [
   ...SUB15_JOURNEYS,
 ];
 
-export const SEED_JOURNEYS = applyAuditExpansions(RAW_SEED_JOURNEYS);
+export const SEED_JOURNEYS = applyUpcomingEnrichments(applyAuditExpansions(RAW_SEED_JOURNEYS));
