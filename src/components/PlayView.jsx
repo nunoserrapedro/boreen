@@ -1182,10 +1182,7 @@ export default function PlayView({
           </div>
         )}
 
-        <div className="summary-route-grid">
-          <div className="stack-md">
-            <RoadTrack routeId={journey.routeId} km={totalKm} visualTheme={visualTheme} avatarId={avatarId} />
-          </div>
+        <div style={{ maxWidth: '420px', margin: '0 auto', width: '100%' }}>
           <PortugalRouteMap routeId={journey.routeId} km={totalKm} />
         </div>
 
