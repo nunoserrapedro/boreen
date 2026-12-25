@@ -247,6 +247,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
   const [error, setError] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
   const [showRules, setShowRules] = useState(false);
+  const [entryTab, setEntryTab] = useState(normInitial ? 'join' : 'create');
   const [boomBlast, setBoomBlast] = useState(null);
 
   // Active gameplay state
@@ -516,42 +517,49 @@ export default function BombPartyView({ initialCode = '', profile }) {
   }
 
   // ==========================
-  // 1. CREATE / JOIN SCREEN
+  // 1. CREATE / JOIN SCREEN (Unified Apple-Minimalist Card)
   // ==========================
   if (!room) {
+    const activeTab = joinCode && normInitial ? 'join' : entryTab;
     return (
-      <div className="stack-md">
-        <div className="card stack-sm">
-          <div className="row-between" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
-            <span className="category-tag">💣 MODO ELIMINAÇÃO · 2–10 AMIGOS</span>
-            <button
-              type="button"
-              className="krillion-link-btn"
-              onClick={() => setShowRules((v) => !v)}
-            >
-              {showRules ? 'Fechar regras' : 'Como jogar'}
-            </button>
+      <div className="bomb-stage-wrap">
+        {/* Borderless top header */}
+        <div className="bomb-stage-hud" style={{ paddingTop: '0.15rem' }}>
+          <div>
+            <h2 style={{ fontSize: '1.12rem', margin: 0, letterSpacing: '-0.02em' }}>Bomba Voltinha</h2>
+            <div style={{ fontSize: '0.74rem', color: 'var(--ink-muted)', marginTop: '0.08rem' }}>
+              2–10 amigos · 3 ❤️ vidas · último sobrevivente
+            </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
-            <h2 style={{ fontSize: '1.18rem', margin: 0 }}>Bomba Voltinha</h2>
-            <span style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
-              3 ❤️ vidas · último sobrevivente ganha
-            </span>
-          </div>
-          {showRules && <BombRulesBox compact />}
+          <button
+            type="button"
+            className="krillion-link-btn"
+            onClick={() => setShowRules((v) => !v)}
+          >
+            {showRules ? 'Fechar' : 'Como jogar'}
+          </button>
         </div>
 
+        {showRules && <BombRulesBox compact />}
+
         {error && (
-          <div className="card" style={{ borderColor: 'var(--terracotta)', color: 'var(--terracotta-dark)', fontWeight: 600 }}>
+          <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--danger)', padding: '0 0.25rem' }}>
             {error}
           </div>
         )}
 
-        <div className="grid-2" style={{ alignItems: 'start' }}>
-          {/* CREATE BOMB ROOM */}
-          <form className="card stack-sm" onSubmit={handleCreate} style={{ order: joinCode ? 2 : 0 }}>
-            <h3 style={{ fontSize: '1.15rem', margin: 0 }}>💣 Criar Sala Bomba</h3>
+        {/* Single unified card */}
+        <div className="card stack-md" style={{ padding: '1rem' }}>
+          {/* Shared Nickname (asked ONCE) */}
+          <div className="stack-xs">
+            <label
+              htmlFor="bomb-nick-input"
+              style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--ink-soft)' }}
+            >
+              O teu nome
+            </label>
             <input
+              id="bomb-nick-input"
               className="input"
               placeholder="A tua alcunha (ex: Diogo)"
               value={nickname}
@@ -559,70 +567,98 @@ export default function BombPartyView({ initialCode = '', profile }) {
               maxLength={24}
               required
             />
-            <div className="mode-toggle-bar" role="tablist" aria-label="Temas da Bomba">
-              <button
-                type="button"
-                className={`mode-toggle-btn sub15 ${division === 'sub15' ? 'active' : ''}`}
-                onClick={() => setDivision('sub15')}
-              >
-                🎒 Jovem <span className="mode-toggle-tag">Sub-15</span>
-              </button>
-              <button
-                type="button"
-                className={`mode-toggle-btn ${division === 'classic' ? 'active' : ''}`}
-                onClick={() => setDivision('classic')}
-              >
-                🧭 Clássico
-              </button>
-            </div>
-            <div className="row" style={{ gap: '0.4rem' }}>
-              {[15, 20].map((sec) => (
-                <button
-                  key={sec}
-                  type="button"
-                  className={`btn btn-sm ${baseSeconds === sec ? 'btn-primary' : 'btn-secondary'}`}
-                  onClick={() => setBaseSeconds(sec)}
-                  style={{ flex: 1 }}
-                >
-                  ⏱️ {sec}s por jogada
-                </button>
-              ))}
-            </div>
-            <button type="submit" className="btn btn-terracotta" disabled={busy}>
-              <Play size={16} />
-              {busy ? 'A criar sala…' : 'Criar Sala Bomba'}
-            </button>
-          </form>
+          </div>
 
-          {/* JOIN BOMB ROOM */}
-          <form className="card stack-sm" onSubmit={handleJoin} style={{ order: joinCode ? -1 : 1 }}>
-            <h3 style={{ fontSize: '1.15rem', margin: 0 }}>🔑 Entrar com Código</h3>
-            <input
-              className="input"
-              placeholder="Código da Bomba (ex: BM4K9P)"
-              value={joinCode}
-              onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-              maxLength={8}
-              required
-              style={{
-                letterSpacing: joinCode ? '0.14em' : 'normal',
-                fontWeight: joinCode ? 800 : 500,
-                textTransform: joinCode ? 'uppercase' : 'none',
-              }}
-            />
-            <input
-              className="input"
-              placeholder="A tua alcunha (ex: Inês)"
-              value={nickname}
-              onChange={(e) => setNickname(e.target.value)}
-              maxLength={24}
-              required
-            />
-            <button type="submit" className="btn btn-primary" disabled={busy}>
-              <Users size={16} />
-              {busy ? 'A entrar…' : 'Entrar na Bomba'}
+          {/* Clean segmented switcher: Criar | Entrar */}
+          <div className="mode-toggle-bar" role="tablist" aria-label="Criar ou Entrar na Bomba">
+            <button
+              type="button"
+              className={`mode-toggle-btn ${activeTab === 'create' ? 'active' : ''}`}
+              onClick={() => setEntryTab('create')}
+            >
+              Criar Sala
             </button>
-          </form>
+            <button
+              type="button"
+              className={`mode-toggle-btn ${activeTab === 'join' ? 'active' : ''}`}
+              onClick={() => setEntryTab('join')}
+            >
+              Entrar com Código
+            </button>
+          </div>
+
+          {activeTab === 'create' ? (
+            <form className="stack-sm" onSubmit={handleCreate}>
+              <div className="stack-xs">
+                <div style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--ink-soft)' }}>
+                  Temas & Tempo
+                </div>
+                <div className="mode-toggle-bar" role="tablist" aria-label="Temas da Bomba">
+                  <button
+                    type="button"
+                    className={`mode-toggle-btn sub15 ${division === 'sub15' ? 'active' : ''}`}
+                    onClick={() => setDivision('sub15')}
+                  >
+                    Jovem <span className="mode-toggle-tag">Sub-15</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`mode-toggle-btn ${division === 'classic' ? 'active' : ''}`}
+                    onClick={() => setDivision('classic')}
+                  >
+                    Clássico
+                  </button>
+                </div>
+                <div className="mode-toggle-bar" role="tablist" aria-label="Segundos por jogada">
+                  {[15, 20].map((sec) => (
+                    <button
+                      key={sec}
+                      type="button"
+                      className={`mode-toggle-btn ${baseSeconds === sec ? 'active' : ''}`}
+                      onClick={() => setBaseSeconds(sec)}
+                    >
+                      {sec}s por jogada
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <button type="submit" className="btn btn-terracotta btn-lg" disabled={busy} style={{ marginTop: '0.2rem' }}>
+                <Play size={15} />
+                {busy ? 'A criar sala…' : 'Criar Sala'}
+              </button>
+            </form>
+          ) : (
+            <form className="stack-sm" onSubmit={handleJoin}>
+              <div className="stack-xs">
+                <label
+                  htmlFor="bomb-code-input"
+                  style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--ink-soft)' }}
+                >
+                  Código da sala
+                </label>
+                <input
+                  id="bomb-code-input"
+                  className="input"
+                  placeholder="ex: BM4K9P"
+                  value={joinCode}
+                  onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                  maxLength={8}
+                  required
+                  style={{
+                    letterSpacing: joinCode ? '0.16em' : 'normal',
+                    fontWeight: joinCode ? 800 : 500,
+                    textTransform: joinCode ? 'uppercase' : 'none',
+                    textAlign: 'center',
+                  }}
+                />
+              </div>
+              <button type="submit" className="btn btn-terracotta btn-lg" disabled={busy} style={{ marginTop: '0.2rem' }}>
+                <Users size={15} />
+                {busy ? 'A entrar…' : 'Entrar na Sala'}
+              </button>
+            </form>
+          )}
         </div>
       </div>
     );
