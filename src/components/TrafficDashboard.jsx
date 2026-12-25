@@ -29,6 +29,22 @@ const MODE_LABELS = {
   more: '⚙️ Mais',
 };
 
+const SOURCE_LABELS = {
+  whatsapp: '💬 WhatsApp (?src=wa)',
+  grupo: '👥 Sala de Grupo (?grupo=)',
+  desafio: '⚔️ Duelo 1v1 (?desafio=)',
+  liga: '🏆 Liga Privada (?liga=)',
+  reddit: '👽 Reddit',
+  instagram: '📸 Instagram',
+  twitter: '🐦 X / Twitter',
+  facebook: '📘 Facebook',
+  tiktok: '🎵 TikTok',
+  linkedin: '💼 LinkedIn',
+  google: '🔍 Pesquisa Google / Web',
+  direct: '🔗 Acesso Direto',
+  other: '🌐 Outro site',
+};
+
 function formatShortAt(iso) {
   if (!iso) return '—';
   try {
@@ -49,9 +65,10 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Interactive chart & recent players filter state
+  // Interactive chart, traffic sources & recent players filter state
   const [chartPeriod, setChartPeriod] = useState('hourly'); // 'hourly' | 'daily' | 'weekly'
   const [chartMetric, setChartMetric] = useState('visitors'); // 'visitors' | 'completed' | 'whatsappShares'
+  const [sourceWindow, setSourceWindow] = useState('d7'); // 'h24' | 'd7' | 'd28'
   const [recentFilter, setRecentFilter] = useState('all'); // 'all' | 'classic' | 'sub15' | 'special'
 
   const [ga4Input, setGa4Input] = useState(appConfig.ga4MeasurementId || '');
@@ -425,6 +442,78 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
           </>
         )}
       </div>
+
+      {/* Traffic Sources / Referrers / UTM Card */}
+      {data && (() => {
+        const rows = data.trafficSources?.[sourceWindow] || [];
+        const totalVis = Math.max(1, rows.reduce((s, r) => s + (r.visitors || 0), 0));
+        return (
+          <div className="card stack-md">
+            <div className="row-between" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
+              <div>
+                <h2 style={{ fontSize: '1.2rem' }}>🧭 Origem do Tráfego (Referrers & Links Virais)</h2>
+                <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)', margin: 0 }}>
+                  De onde vêm os jogadores: WhatsApp (<code>?src=wa</code>), Salas de Grupo (<code>?grupo=</code>), Duelos (<code>?desafio=</code>), Ligas (<code>?liga=</code>), Reddit, Google ou acesso direto.
+                </p>
+              </div>
+              <div className="subtabs" style={{ margin: 0 }}>
+                {[
+                  ['h24', '24h'],
+                  ['d7', '7 dias'],
+                  ['d28', '28 dias'],
+                ].map(([k, lbl]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    className={`subtab ${sourceWindow === k ? 'active' : ''}`}
+                    onClick={() => setSourceWindow(k)}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {rows.length === 0 ? (
+              <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)', margin: 0 }}>
+                Sem dados de origem neste período ainda.
+              </p>
+            ) : (
+              <div className="stack-sm">
+                {rows.map((r) => {
+                  const pct = Math.round(((r.visitors || 0) / totalVis) * 100);
+                  const barColor =
+                    r.source === 'whatsapp'
+                      ? '#16a34a'
+                      : r.source === 'grupo' || r.source === 'desafio' || r.source === 'liga'
+                        ? 'var(--terracotta)'
+                        : r.source === 'reddit'
+                          ? '#ea580c'
+                          : 'var(--azulejo)';
+                  return (
+                    <div key={r.source} className="stack-sm" style={{ gap: '0.24rem' }}>
+                      <div className="row-between" style={{ fontSize: '0.86rem', gap: '0.5rem', flexWrap: 'wrap' }}>
+                        <span>
+                          <strong>{SOURCE_LABELS[r.source] || `🏷️ ${r.source}`}</strong>
+                        </span>
+                        <span style={{ color: 'var(--ink-muted)', fontSize: '0.82rem' }}>
+                          <strong>{r.visitors}</strong> únicos ({pct}%) · 🏁 <strong>{r.completed || 0}</strong> concluídos · 💬 <strong>{r.whatsappShares || 0}</strong> partilhas
+                        </span>
+                      </div>
+                      <div className="timer-bar-outer" style={{ height: '7px' }}>
+                        <div
+                          className="timer-bar-inner"
+                          style={{ width: `${Math.max(3, pct)}%`, background: barColor }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Recent Players Table */}
       {data && (

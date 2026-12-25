@@ -84,10 +84,82 @@ export function trackEvent(eventType, { mode = 'today', label = '' } = {}) {
   sendTelemetryPing({ event: eventType, mode });
 }
 
+const SOURCE_KEY = 'voltinha_traffic_source_v1';
+
+export function detectTrafficSource() {
+  if (typeof window === 'undefined') return 'direct';
+  try {
+    const existing = window.sessionStorage.getItem(SOURCE_KEY);
+    if (existing && /^[a-z0-9_-]{2,24}$/.test(existing)) return existing;
+
+    const params = new URLSearchParams(window.location.search);
+    let source = '';
+    if (params.get('grupo')) source = 'grupo';
+    else if (params.get('desafio')) source = 'desafio';
+    else if (params.get('liga')) source = 'liga';
+    else {
+      const utm = String(params.get('utm_source') || params.get('src') || '')
+        .trim()
+        .toLowerCase();
+      if (utm) {
+        if (utm === 'wa' || utm.includes('whatsapp')) source = 'whatsapp';
+        else if (utm.includes('reddit')) source = 'reddit';
+        else if (utm === 'ig' || utm.includes('instagram')) source = 'instagram';
+        else if (utm === 'x' || utm.includes('twitter')) source = 'twitter';
+        else if (utm === 'fb' || utm.includes('facebook')) source = 'facebook';
+        else if (utm.includes('tiktok')) source = 'tiktok';
+        else if (utm.includes('linkedin')) source = 'linkedin';
+        else if (/^[a-z0-9_-]{2,20}$/.test(utm)) source = utm;
+      }
+    }
+
+    if (!source && document.referrer) {
+      try {
+        const host = new URL(document.referrer).hostname.toLowerCase();
+        if (host.includes('voltinha.pt') || host.includes('terriola')) {
+          source = 'direct';
+        } else if (host.includes('reddit.com') || host === 'redd.it') {
+          source = 'reddit';
+        } else if (host.includes('whatsapp.com') || host === 'wa.me') {
+          source = 'whatsapp';
+        } else if (host === 't.co' || host.includes('twitter.com') || host.includes('x.com')) {
+          source = 'twitter';
+        } else if (host.includes('instagram.com')) {
+          source = 'instagram';
+        } else if (host.includes('facebook.com') || host === 'fb.me') {
+          source = 'facebook';
+        } else if (host.includes('tiktok.com')) {
+          source = 'tiktok';
+        } else if (host.includes('linkedin.com')) {
+          source = 'linkedin';
+        } else if (
+          host.includes('google.') ||
+          host.includes('bing.') ||
+          host.includes('duckduckgo.') ||
+          host.includes('ecosia.')
+        ) {
+          source = 'google';
+        } else {
+          source = 'other';
+        }
+      } catch {
+        source = 'direct';
+      }
+    }
+
+    const finalSource = source || 'direct';
+    window.sessionStorage.setItem(SOURCE_KEY, finalSource);
+    return finalSource;
+  } catch {
+    return 'direct';
+  }
+}
+
 export function sendTelemetryPing({ event = null, mode = 'today' } = {}) {
   if (typeof window === 'undefined') return;
   const sessionId = getAnonSessionId();
   const device = detectDeviceType();
+  const source = detectTrafficSource();
   let tz = '';
   try {
     tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
@@ -101,6 +173,7 @@ export function sendTelemetryPing({ event = null, mode = 'today' } = {}) {
       event,
       mode,
       device,
+      source,
       tz,
     }),
   }).catch(() => {});

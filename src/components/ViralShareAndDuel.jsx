@@ -456,7 +456,7 @@ export function ViralSharePanel({
         <a
           id="whatsapp-share-btn"
           className="btn btn-whatsapp viral-whatsapp-primary"
-          href={getWhatsAppHref(shareText)}
+          href={getWhatsAppHref(shareText.replace(shareUrl, `${shareUrl}/?src=wa`))}
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => trackEvent('whatsapp_share', { mode: shareMode, label: journey?.id })}

@@ -4010,6 +4010,8 @@ app.post('/api/telemetry/ping', optionalAuth, async (req, res) => {
     const eventType = ALLOWED_TELEMETRY_EVENTS.has(req.body?.event) ? req.body.event : null;
     const isSignedIn = Boolean(req.user);
     const tz = String(req.body?.tz || '').trim().slice(0, 64);
+    const rawSource = String(req.body?.source || '').trim().toLowerCase();
+    const source = /^[a-z0-9_-]{2,24}$/.test(rawSource) ? rawSource : 'direct';
 
     let geo = SESSION_GEO_CACHE.get(rawSid) || null;
     if (!geo) {
@@ -4028,6 +4030,7 @@ app.post('/api/telemetry/ping', optionalAuth, async (req, res) => {
       lastSeenMs: nowMs,
       lastMode: mode,
       device,
+      source,
       isSignedIn,
       updatedAt: new Date(nowMs).toISOString(),
     };
@@ -4044,6 +4047,7 @@ app.post('/api/telemetry/ping', optionalAuth, async (req, res) => {
         type: eventType,
         mode,
         device,
+        source,
         isSignedIn,
         atMs: nowMs,
       });
@@ -4446,6 +4450,41 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
     recentItems.sort((a, b) => b.atMs - a.atMs);
     const recentPlayers = recentItems.slice(0, 30).map(({ atMs: _drop, ...rest }) => rest);
 
+    const aggregateTrafficSources = (windowMs) => {
+      const since = nowMs - windowMs;
+      const winSessions = sessions.filter((s) => (s.lastSeenMs || 0) >= since);
+      const winEvents = events.filter((e) => (e.atMs || 0) >= since);
+      const sessionSourceById = new Map();
+      const map = new Map();
+      const ensure = (src) => {
+        const key = src || 'direct';
+        if (!map.has(key)) {
+          map.set(key, { source: key, visitors: 0, signedIn: 0, completed: 0, whatsappShares: 0 });
+        }
+        return map.get(key);
+      };
+      for (const s of winSessions) {
+        const src = s.source || 'direct';
+        if (s.sessionId) sessionSourceById.set(s.sessionId, src);
+        const cur = ensure(src);
+        cur.visitors += 1;
+        if (s.isSignedIn) cur.signedIn += 1;
+      }
+      for (const e of winEvents) {
+        const src = e.source || sessionSourceById.get(e.sessionId) || 'direct';
+        const cur = ensure(src);
+        if (e.type === 'journey_completed') cur.completed += 1;
+        else if (e.type === 'whatsapp_share') cur.whatsappShares += 1;
+      }
+      return Array.from(map.values()).sort((a, b) => b.visitors - a.visitors || b.completed - a.completed);
+    };
+
+    const trafficSources = {
+      h24: aggregateTrafficSources(MS_24H),
+      d7: aggregateTrafficSources(MS_7D),
+      d28: aggregateTrafficSources(MS_28D),
+    };
+
     const geoOnline = aggregateGeoPoints(onlineSessions);
     const geo24h = aggregateGeoPoints(last24Sessions);
     const geo7d = aggregateGeoPoints(last7dSessions);
@@ -4471,6 +4510,7 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
       weekly4w,
       divisionSummary,
       viralFunnel,
+      trafficSources,
       recentPlayers,
       geoMap: {
         online: geoOnline,
