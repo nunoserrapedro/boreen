@@ -345,7 +345,8 @@ export function ViralSharePanel({
           : 'today';
 
   function handleCopyText() {
-    navigator.clipboard?.writeText(shareText).then(() => {
+    const taggedCopy = shareText.replace(shareUrl, `${shareUrl}/?src=copy`);
+    navigator.clipboard?.writeText(taggedCopy).then(() => {
       trackEvent('copy_share', { mode: shareMode, label: journey?.id });
       setCopiedText(true);
       setTimeout(() => setCopiedText(false), 2400);

@@ -31,6 +31,7 @@ const MODE_LABELS = {
 
 const SOURCE_LABELS = {
   whatsapp: '💬 WhatsApp (?src=wa)',
+  copy: '📋 Link Copiado (?src=copy)',
   grupo: '👥 Sala de Grupo (?grupo=)',
   desafio: '⚔️ Duelo 1v1 (?desafio=)',
   liga: '🏆 Liga Privada (?liga=)',
@@ -42,6 +43,7 @@ const SOURCE_LABELS = {
   linkedin: '💼 LinkedIn',
   google: '🔍 Pesquisa Google / Web',
   direct: '🔗 Acesso Direto',
+  legacy: '⏳ Anterior ao rastreio',
   other: '🌐 Outro site',
 };
 
@@ -296,7 +298,13 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
                 </span>
               </div>
 
-              <div className="traffic-chart-wrap" aria-label="Gráfico de atividade">
+              <div
+                className="traffic-chart-wrap"
+                aria-label="Gráfico de atividade"
+                style={{
+                  gridTemplateColumns: `repeat(${Math.max(1, activeSeries.length)}, minmax(0, 1fr))`,
+                }}
+              >
                 {activeSeries.map((b, i) => {
                   const val = getMetricVal(b);
                   const pct = Math.max(val > 0 ? 10 : 3, Math.round((val / maxChartVal) * 100));
@@ -313,7 +321,11 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
                       <span className="traffic-bar-val">{val > 0 ? val : ''}</span>
                       <div
                         className="traffic-bar-fill"
-                        style={{ height: `${pct}%`, background: chartColor }}
+                        style={{
+                          height: `${pct}%`,
+                          background: chartColor,
+                          maxWidth: chartPeriod === 'weekly' ? '44px' : chartPeriod === 'daily' ? '20px' : undefined,
+                        }}
                       />
                       <span className="traffic-bar-label">{showLabel ? b.label : ''}</span>
                     </div>

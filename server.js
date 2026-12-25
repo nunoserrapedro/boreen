@@ -4464,14 +4464,14 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
         return map.get(key);
       };
       for (const s of winSessions) {
-        const src = s.source || 'direct';
+        const src = s.source || 'legacy';
         if (s.sessionId) sessionSourceById.set(s.sessionId, src);
         const cur = ensure(src);
         cur.visitors += 1;
         if (s.isSignedIn) cur.signedIn += 1;
       }
       for (const e of winEvents) {
-        const src = e.source || sessionSourceById.get(e.sessionId) || 'direct';
+        const src = e.source || sessionSourceById.get(e.sessionId) || 'legacy';
         const cur = ensure(src);
         if (e.type === 'journey_completed') cur.completed += 1;
         else if (e.type === 'whatsapp_share') cur.whatsappShares += 1;
