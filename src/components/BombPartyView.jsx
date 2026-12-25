@@ -589,20 +589,14 @@ export default function BombPartyView({ initialCode = '', profile }) {
   }
 
   // ==========================
-  // 1. CREATE / JOIN SCREEN (Unified Apple-Minimalist Card)
+  // 1. CREATE / JOIN SCREEN (Ultra-clean, 50% lighter density)
   // ==========================
   if (!room) {
     const activeTab = joinCode && normInitial ? 'join' : entryTab;
     return (
       <div className="bomb-stage-wrap">
-        {/* Borderless top header */}
-        <div className="bomb-stage-hud" style={{ paddingTop: '0.15rem' }}>
-          <div>
-            <h2 style={{ fontSize: '1.12rem', margin: 0, letterSpacing: '-0.02em' }}>Bomba Voltinha</h2>
-            <div style={{ fontSize: '0.74rem', color: 'var(--ink-muted)', marginTop: '0.08rem' }}>
-              2–10 amigos · 3 🥧 vidas · 20s por jogada
-            </div>
-          </div>
+        <div className="bomb-stage-hud" style={{ paddingTop: '0.1rem' }}>
+          <h2 style={{ fontSize: '1.18rem', margin: 0, letterSpacing: '-0.02em' }}>Bomba Voltinha</h2>
           <button
             type="button"
             className="krillion-link-btn"
@@ -614,7 +608,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
 
         {showRules && <BombRulesBox compact />}
 
-        <BombRooftopScene subtitle="Último sobrevivente ganha · 3 🥧 · 20s" />
+        <BombRooftopScene subtitle="2–10 amigos · 3 vidas · 20s" />
 
         {error && (
           <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--danger)', padding: '0 0.25rem' }}>
@@ -622,63 +616,41 @@ export default function BombPartyView({ initialCode = '', profile }) {
           </div>
         )}
 
-        {/* Single unified card */}
-        <div className="card stack-md" style={{ padding: '1rem' }}>
-          {/* Shared Nickname (max 10 chars) + 10 Portuguese Avatars */}
-          <div className="stack-xs">
-            <div className="row-between">
-              <label
-                htmlFor="bomb-nick-input"
-                style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--ink-soft)' }}
-              >
-                O teu nome
-              </label>
-              <span style={{ fontSize: '0.68rem', color: 'var(--ink-soft)', fontVariantNumeric: 'tabular-nums' }}>
-                {nickname.length}/10
-              </span>
-            </div>
-            <input
-              id="bomb-nick-input"
-              className="input"
-              placeholder="Alcunha (máx. 10 letras)"
-              value={nickname}
-              onChange={(e) => setNickname(e.target.value.slice(0, 10))}
-              maxLength={10}
-              required
-            />
+        <div className="card stack-md" style={{ padding: '1.05rem' }}>
+          <input
+            id="bomb-nick-input"
+            className="input"
+            placeholder="O teu nome (máx. 10 letras)"
+            aria-label="O teu nome"
+            value={nickname}
+            onChange={(e) => setNickname(e.target.value.slice(0, 10))}
+            maxLength={10}
+            required
+          />
+
+          <div className="pt-avatar-grid pt-avatar-grid-compact" role="radiogroup" aria-label="Avatar português">
+            {PT_AVATARS.map((a) => {
+              const selected = avatar === a.icon;
+              return (
+                <button
+                  key={a.label}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  aria-label={a.label}
+                  className={`pt-avatar-tile pt-avatar-tile-compact ${selected ? 'selected' : ''}`}
+                  onClick={() => {
+                    setAvatar(a.icon);
+                    saveAvatar(a.icon);
+                  }}
+                  title={a.label}
+                >
+                  <BombAvatarIcon avatar={a.icon} size={28} />
+                </button>
+              );
+            })}
           </div>
 
-          <div className="stack-xs">
-            <div style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--ink-soft)' }}>
-              Escolhe o teu avatar
-            </div>
-            <div className="pt-avatar-grid" role="radiogroup" aria-label="Avatar português">
-              {PT_AVATARS.map((a) => {
-                const selected = avatar === a.icon;
-                return (
-                  <button
-                    key={a.label}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    className={`pt-avatar-tile ${selected ? 'selected' : ''}`}
-                    onClick={() => {
-                      setAvatar(a.icon);
-                      saveAvatar(a.icon);
-                    }}
-                    title={a.label}
-                  >
-                    <span className="pt-avatar-emoji">
-                      <BombAvatarIcon avatar={a.icon} size={28} />
-                    </span>
-                    <span className="pt-avatar-label">{a.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Clean segmented switcher: Criar | Entrar */}
           <div className="mode-toggle-bar" role="tablist" aria-label="Criar ou Entrar na Bomba">
             <button
               type="button"
@@ -692,57 +664,46 @@ export default function BombPartyView({ initialCode = '', profile }) {
               className={`mode-toggle-btn ${activeTab === 'join' ? 'active' : ''}`}
               onClick={() => setEntryTab('join')}
             >
-              Entrar com Código
+              Entrar
             </button>
           </div>
 
           {activeTab === 'create' ? (
             <form className="stack-sm" onSubmit={handleCreate}>
-              <div className="stack-xs">
-                <div style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--ink-soft)' }}>
-                  Temas · 20s por jogada
-                </div>
-                <div className="mode-toggle-bar" role="tablist" aria-label="Temas da Bomba">
-                  <button
-                    type="button"
-                    className={`mode-toggle-btn sub15 ${division === 'sub15' ? 'active' : ''}`}
-                    onClick={() => setDivision('sub15')}
-                  >
-                    <SheepJovemIcon size={20} />
-                    Jovem
-                  </button>
-                  <button
-                    type="button"
-                    className={`mode-toggle-btn ${division === 'classic' ? 'active' : ''}`}
-                    onClick={() => setDivision('classic')}
-                  >
-                    <SheepClassicIcon size={20} />
-                    Clássico
-                  </button>
-                </div>
+              <div className="mode-toggle-bar" role="tablist" aria-label="Temas da Bomba">
+                <button
+                  type="button"
+                  className={`mode-toggle-btn sub15 ${division === 'sub15' ? 'active' : ''}`}
+                  onClick={() => setDivision('sub15')}
+                >
+                  <SheepJovemIcon size={19} />
+                  Jovem
+                </button>
+                <button
+                  type="button"
+                  className={`mode-toggle-btn ${division === 'classic' ? 'active' : ''}`}
+                  onClick={() => setDivision('classic')}
+                >
+                  <SheepClassicIcon size={19} />
+                  Clássico
+                </button>
               </div>
 
-              <button type="submit" className="btn btn-terracotta btn-lg" disabled={busy} style={{ marginTop: '0.2rem' }}>
+              <button type="submit" className="btn btn-terracotta btn-lg" disabled={busy}>
                 <Play size={15} />
-                {busy ? 'A criar sala…' : 'Criar Sala'}
+                {busy ? 'A criar…' : 'Criar Sala'}
               </button>
             </form>
           ) : (
             <form className="stack-sm" onSubmit={handleJoin}>
-              <div className="stack-xs">
-                <label
-                  htmlFor="bomb-code-input"
-                  style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--ink-soft)' }}
-                >
-                  Código da sala
-                </label>
-                <input
-                  id="bomb-code-input"
-                  className="input"
-                  placeholder="ex: BM4K9P"
-                  value={joinCode}
-                  onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                  maxLength={8}
+              <input
+                id="bomb-code-input"
+                className="input"
+                placeholder="Código da sala (ex: BM4K9P)"
+                aria-label="Código da sala"
+                value={joinCode}
+                onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                maxLength={8}
                   required
                   style={{
                     letterSpacing: joinCode ? '0.16em' : 'normal',
@@ -751,8 +712,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
                     textAlign: 'center',
                   }}
                 />
-              </div>
-              <button type="submit" className="btn btn-terracotta btn-lg" disabled={busy} style={{ marginTop: '0.2rem' }}>
+              <button type="submit" className="btn btn-terracotta btn-lg" disabled={busy}>
                 <Users size={15} />
                 {busy ? 'A entrar…' : 'Entrar na Sala'}
               </button>

@@ -6603,3 +6603,84 @@ body.bomb-screen-shake {
   }
 }
 
+/* =========================================================================
+   MINIMALISMO PORTUGUÊS — AZULEJO, CALÇADA & TERRACOTA (LIGHT + DARK)
+   ========================================================================= */
+
+/* 1. Authentic geometric Portuguese Azulejo diamond frieze at top of screen */
+[data-theme='board'] .azulejo-strip,
+[data-theme='dark'] .azulejo-strip {
+  height: 7px !important;
+  background-color: #1b4d7e !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='7' viewBox='0 0 28 7'%3E%3Crect width='28' height='7' fill='%231B4D7E'/%3E%3Cpolygon points='7,0.5 13,3.5 7,6.5 1,3.5' fill='%23FBF9F4' opacity='0.92'/%3E%3Ccircle cx='7' cy='3.5' r='1.35' fill='%23C9512C'/%3E%3Cpolygon points='21,0.5 27,3.5 21,6.5 15,3.5' fill='%23FBF9F4' opacity='0.92'/%3E%3Ccircle cx='21' cy='3.5' r='1.35' fill='%23D99B26'/%3E%3C/svg%3E") !important;
+  background-repeat: repeat-x !important;
+  background-size: 28px 7px !important;
+}
+
+[data-theme='dark'] .azulejo-strip {
+  background-color: #163656 !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='7' viewBox='0 0 28 7'%3E%3Crect width='28' height='7' fill='%23163656'/%3E%3Cpolygon points='7,0.5 13,3.5 7,6.5 1,3.5' fill='%23E5DEC9' opacity='0.82'/%3E%3Ccircle cx='7' cy='3.5' r='1.35' fill='%23E0633C'/%3E%3Cpolygon points='21,0.5 27,3.5 21,6.5 15,3.5' fill='%23E5DEC9' opacity='0.82'/%3E%3Ccircle cx='21' cy='3.5' r='1.35' fill='%23E5B54F'/%3E%3C/svg%3E") !important;
+}
+
+/* 2. Whisper-subtle Calçada Portuguesa (Mar Largo wave) backdrop in Light Mode */
+[data-theme='board'] body {
+  background-color: #f7f3eb !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='32' viewBox='0 0 64 32'%3E%3Cpath d='M0 16 Q16 4 32 16 T64 16' fill='none' stroke='%231B4D7E' stroke-width='1.1' opacity='0.055'/%3E%3Cpath d='M0 32 Q16 20 32 32 T64 32' fill='none' stroke='%231B4D7E' stroke-width='1.1' opacity='0.055'/%3E%3C/svg%3E") !important;
+  background-repeat: repeat !important;
+}
+
+/* 3. Whisper-subtle Azulejo rosette lattice backdrop in Dark Mode (deep Atlantic basalt) */
+[data-theme='dark'] body {
+  background-color: #111418 !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath d='M24 4 L44 24 L24 44 L4 24 Z' fill='none' stroke='%234D8CC4' stroke-width='0.9' opacity='0.075'/%3E%3Ccircle cx='24' cy='24' r='2.2' fill='%23E0633C' opacity='0.09'/%3E%3C/svg%3E") !important;
+  background-repeat: repeat !important;
+}
+
+/* 4. Hand-glazed Portuguese Azulejo Tile Brand Mark */
+[data-theme='board'] .brand-mark,
+[data-theme='dark'] .brand-mark {
+  position: relative;
+  background: linear-gradient(145deg, #1f5a94 0%, #163f6b 100%) !important;
+  color: #fbf9f4 !important;
+  border: 1.5px solid rgba(251, 249, 244, 0.72) !important;
+  box-shadow: 0 2px 8px rgba(27, 77, 126, 0.25), inset 0 0 0 2px rgba(251, 249, 244, 0.22) !important;
+  border-radius: 9px !important;
+}
+
+/* 5. Subtle Azul Azulejo architectural border accent on Topbar, Cards & Mobile Nav */
+[data-theme='board'] .topbar {
+  border-bottom: 1px solid rgba(27, 77, 126, 0.14) !important;
+}
+
+[data-theme='dark'] .topbar {
+  border-bottom: 1px solid rgba(77, 140, 196, 0.18) !important;
+}
+
+[data-theme='board'] .card {
+  border-color: rgba(27, 77, 126, 0.13) !important;
+}
+
+[data-theme='dark'] .card {
+  border-color: rgba(77, 140, 196, 0.16) !important;
+}
+
+[data-theme='board'] .mobile-nav {
+  border-top: 1px solid rgba(27, 77, 126, 0.14) !important;
+}
+
+[data-theme='dark'] .mobile-nav {
+  border-top: 1px solid rgba(77, 140, 196, 0.18) !important;
+}
+
+/* 6. Compact icon-only Portuguese avatar grid for Bomba */
+.pt-avatar-grid-compact {
+  gap: 0.35rem !important;
+}
+
+.pt-avatar-tile-compact {
+  padding: 0.42rem 0.2rem !important;
+  min-height: 44px;
+  justify-content: center;
+}
+
+
