@@ -716,7 +716,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
                   {p.id === room.hostPlayerId ? '👑 ' : ''}
                   {p.name}
                 </span>
-                {p.id !== playerId && (
+                {room.hostPlayerId === playerId && p.id !== playerId && (
                   <button
                     type="button"
                     onClick={() => handleKickPlayer(p.id)}
@@ -742,14 +742,31 @@ export default function BombPartyView({ initialCode = '', profile }) {
 
         {error && <div style={{ color: 'var(--terracotta-dark)', fontWeight: 700, fontSize: '0.84rem' }}>{error}</div>}
 
-        <button
-          type="button"
-          className="btn btn-terracotta btn-lg"
-          onClick={handleStart}
-          disabled={busy || room.players.length < 2}
-        >
-          💣 {room.players.length < 2 ? 'À espera de pelo menos 2 jogadores…' : 'Lançar a Bomba!'}
-        </button>
+        {room.hostPlayerId === playerId ? (
+          <button
+            type="button"
+            className="btn btn-terracotta btn-lg"
+            onClick={handleStart}
+            disabled={busy || room.players.length < 2}
+          >
+            💣 {room.players.length < 2 ? 'À espera de pelo menos 2 jogadores…' : 'Lançar a Bomba!'}
+          </button>
+        ) : (
+          <div
+            style={{
+              textAlign: 'center',
+              fontSize: '0.84rem',
+              color: 'var(--ink-muted)',
+              padding: '0.55rem 0.75rem',
+              borderRadius: '10px',
+              background: 'var(--bg-subtle)',
+              border: '1px solid var(--border)',
+              fontWeight: 600,
+            }}
+          >
+            ⏳ À espera que 👑 {(room.players || []).find((p) => p.id === room.hostPlayerId)?.name || 'o anfitrião'} lance a Bomba…
+          </div>
+        )}
       </div>
     );
   }
@@ -811,10 +828,26 @@ export default function BombPartyView({ initialCode = '', profile }) {
             <MessageCircle size={16} />
             Partilhar resultado no WhatsApp
           </a>
-          <button type="button" className="btn btn-terracotta" onClick={handleStart} disabled={busy}>
-            <RotateCcw size={16} />
-            {busy ? 'A lançar…' : '💣 Nova Partida!'}
-          </button>
+          {room.hostPlayerId === playerId ? (
+            <button type="button" className="btn btn-terracotta" onClick={handleStart} disabled={busy}>
+              <RotateCcw size={16} />
+              {busy ? 'A lançar…' : '💣 Nova Partida!'}
+            </button>
+          ) : (
+            <div
+              style={{
+                fontSize: '0.82rem',
+                color: 'var(--ink-muted)',
+                padding: '0.5rem 0.7rem',
+                borderRadius: '10px',
+                background: 'var(--bg-subtle)',
+                border: '1px solid var(--border)',
+                fontWeight: 600,
+              }}
+            >
+              ⏳ À espera que 👑 {(room.players || []).find((p) => p.id === room.hostPlayerId)?.name || 'o anfitrião'} lance uma nova partida…
+            </div>
+          )}
           <button type="button" className="btn btn-secondary btn-sm" onClick={handleLeave}>
             Sair da sala
           </button>

@@ -6918,9 +6918,8 @@ app.post('/api/bomb/:code/start', async (req, res) => {
     const snap = await ref.get();
     if (!snap.exists) return res.status(404).json({ error: 'Sala Bomba não encontrada.' });
     const room = snap.data();
-    const isInRoom = (room.players || []).some((p) => p.id === playerId);
-    if (!isInRoom) {
-      return res.status(403).json({ error: 'Tens de estar na sala para lançar a Bomba.' });
+    if (room.hostPlayerId !== playerId) {
+      return res.status(403).json({ error: 'Só quem criou a sala pode lançar a Bomba.' });
     }
     const deduped = deduplicateBombPlayers(room.players || []);
     if (deduped.length < 2) {
@@ -6994,9 +6993,8 @@ app.post('/api/bomb/:code/kick', async (req, res) => {
     if (room.status !== 'lobby') {
       return res.status(409).json({ error: 'Só é possível remover jogadores no lobby.' });
     }
-    const isInRoom = (room.players || []).some((p) => p.id === playerId);
-    if (!isInRoom) {
-      return res.status(403).json({ error: 'Tens de estar na sala.' });
+    if (room.hostPlayerId !== playerId) {
+      return res.status(403).json({ error: 'Só quem criou a sala pode remover jogadores.' });
     }
     const players = (room.players || []).filter((p) => p.id !== targetPlayerId);
     if (players.length === 0) {
