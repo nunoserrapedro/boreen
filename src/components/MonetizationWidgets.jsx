@@ -85,13 +85,23 @@ const COFFEE_TIERS = [
   { amount: 5, priceLabel: '5 €', label: 'Pequeno-almoço', sub: '5 € · Apoio generoso' },
 ];
 
-function buildSupportHref(baseUrl) {
+function buildSupportHref(baseUrl, amount) {
   const clean = String(baseUrl || '').trim();
   if (!clean) return '';
-  // Revolut.me mobile universal links break if /{amount}eur is appended to the path (opens app home with no payment screen).
-  // Always use the clean official link (e.g. https://revolut.me/handle) so Revolut opens directly on the transfer screen.
-  if (/^https?:\/\/revolut\.me\/[^/]+/i.test(clean)) {
-    return clean.replace(/\/+$/, '');
+  // Revolut.me supports query params on the clean base path: ?currency=EUR&amount=<cents>&note=...
+  // (Path suffixes like /2eur break the Revolut mobile universal link, whereas query params preserve it and pre-fill amount.)
+  if (/^https?:\/\/revolut\.me\/[^/?#]+/i.test(clean)) {
+    const base = clean.split('?')[0].replace(/\/+$/, '');
+    const cents = Math.round(Number(amount || 0) * 100);
+    if (cents > 0) {
+      const params = new URLSearchParams({
+        currency: 'EUR',
+        amount: String(cents),
+        note: 'Café Voltinha',
+      });
+      return `${base}?${params.toString()}`;
+    }
+    return base;
   }
   return clean;
 }
