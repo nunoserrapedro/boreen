@@ -1134,9 +1134,26 @@ export default function PlayView({
                   : 'Sê o primeiro a descobrir!'}
               </div>
               {revealData.whatPortugalSaid.rarestSighting && (
-                <div className="stat-label" style={{ marginTop: '0.2rem' }}>
-                  {revealData.whatPortugalSaid.rarestSighting.prompt}
-                </div>
+                <>
+                  {revealData.whatPortugalSaid.rarestSighting.spottedBy && (
+                    <div
+                      style={{
+                        fontSize: '0.8rem',
+                        fontWeight: 700,
+                        color: 'var(--azulejo)',
+                        marginTop: '0.22rem',
+                      }}
+                    >
+                      🔍 Por {revealData.whatPortugalSaid.rarestSighting.spottedBy}
+                      {revealData.whatPortugalSaid.rarestSighting.count > 1
+                        ? ` (+${revealData.whatPortugalSaid.rarestSighting.count - 1})`
+                        : ''}
+                    </div>
+                  )}
+                  <div className="stat-label" style={{ marginTop: '0.2rem' }}>
+                    {revealData.whatPortugalSaid.rarestSighting.prompt}
+                  </div>
+                </>
               )}
             </div>
             <div className="stat-tile">
