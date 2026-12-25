@@ -33,7 +33,6 @@ import {
   ViralSharePanel,
 } from './ViralShareAndDuel.jsx';
 import DailyReminderCard from './DailyReminderCard.jsx';
-import DistrictBattleCard from './DistrictBattleCard.jsx';
 
 const QUESTION_SECONDS = 30;
 const SUB15_QUESTION_SECONDS = 45;
@@ -1089,22 +1088,6 @@ export default function PlayView({
               {savingRun ? 'A guardar…' : 'Guardar com Google'}
             </button>
           </div>
-        )}
-
-        {!isArchivePlay && onOpenRanking && (
-          <button
-            type="button"
-            className="district-battle-slim-cta"
-            onClick={() => {
-              try {
-                sessionStorage.setItem('voltinha_leagues_subtab_v1', 'districts');
-              } catch {}
-              onOpenRanking();
-            }}
-          >
-            <span>🗺️ <strong>Batalha dos Distritos</strong> · Soma os teus {totalKm} km ao teu distrito</span>
-            <ArrowRight size={15} style={{ flexShrink: 0 }} />
-          </button>
         )}
 
         <div className="summary-route-grid">
