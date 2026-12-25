@@ -1308,7 +1308,7 @@ app.post('/api/journeys/:id/complete', requireAuth, async (req, res) => {
       const timedKm = timerOff ? 0 : totalKm;
 
       // Global Ranking Geral (auto-included for signed-in players unless they explicitly opted out)
-      if (updatedProfile.leaderboardOptIn !== false) {
+      if (updatedProfile.leaderboardExplicitOptOut !== true) {
         const lbRef = db.collection('leaderboardEntries').doc(uid);
         const lbSnap = await lbRef.get();
         const lb = lbSnap.exists ? lbSnap.data() : {};
@@ -1749,11 +1749,23 @@ app.get('/api/leagues/global', async (_req, res) => {
     const weekKey = getWeekKey(todayStr);
     const monthKey = getMonthKey(todayStr);
 
-    const { todayJourney } = await getLisbonPartition();
-    const [lbSnap, todayRunsSnap] = await Promise.all([
+    const { todayJourney, all: allJourneys } = await getLisbonPartition();
+    const sub15Pool = (allJourneys || [])
+      .filter((j) => j.isSub15)
+      .sort((a, b) => (a.number || 0) - (b.number || 0));
+    const sub15DayIdx = Math.floor(Date.parse(`${todayStr}T00:00:00Z`) / 86400000);
+    const todaySub15Journey =
+      sub15Pool.length > 0
+        ? sub15Pool[((sub15DayIdx % sub15Pool.length) + sub15Pool.length) % sub15Pool.length]
+        : null;
+
+    const [lbSnap, todayRunsSnap, todaySub15RunsSnap] = await Promise.all([
       db.collection('leaderboardEntries').where('optedIn', '==', true).limit(200).get(),
       todayJourney?.id
         ? db.collection('journeyRuns').where('journeyId', '==', todayJourney.id).limit(200).get()
+        : Promise.resolve(null),
+      todaySub15Journey?.id
+        ? db.collection('journeyRuns').where('journeyId', '==', todaySub15Journey.id).limit(200).get()
         : Promise.resolve(null),
     ]);
 
@@ -1852,6 +1864,74 @@ app.get('/api/leagues/global', async (_req, res) => {
               monthKm: healed.monthKm,
               allTimeKm: healed.allTimeKm,
               daysPlayed: healed.daysPlayed,
+            });
+          } catch {
+            // ignore individual backfill error
+          }
+        })
+      );
+    }
+
+    // Auto-heal signed-in users who completed today's Voltinha Jovem (Sub-15)
+    if (todaySub15RunsSnap && !todaySub15RunsSnap.empty) {
+      const missingSub15 = todaySub15RunsSnap.docs
+        .map((d) => d.data())
+        .filter((r) => {
+          if (!r?.ownerId || r.timerOff || !(r.totalKm > 0)) return false;
+          const existing = sub15ById.get(r.ownerId);
+          return !existing || existing.todayKm === 0;
+        });
+
+      await Promise.all(
+        missingSub15.slice(0, 40).map(async (r) => {
+          try {
+            const pSnap = await db.collection('userProfiles').doc(r.ownerId).get();
+            const prof = pSnap.exists ? pSnap.data() : {};
+            if (prof.leaderboardExplicitOptOut === true) return;
+            const nick =
+              prof.nickname ||
+              (prof.email ? prof.email.split('@')[0] : '') ||
+              'Viajante';
+            const lbRef = db.collection('leaderboardEntries').doc(r.ownerId);
+            const existingSnap = await lbRef.get();
+            const prevLb = existingSnap.exists ? existingSnap.data() : {};
+            if (prevLb.optedIn === false && prof.leaderboardExplicitOptOut === true) return;
+
+            const km = Number(r.totalKm) || 0;
+            const healedSub15 = {
+              ownerId: r.ownerId,
+              nickname: prevLb.nickname || nick,
+              optedIn: true,
+              streak: Math.max(prof.streak || 0, prevLb.streak || 0, 1),
+              bestStreak: Math.max(prof.bestStreak || 0, prevLb.bestStreak || 0, 1),
+              sub15TodayKm: km,
+              sub15TodayDate: todayStr,
+              sub15WeekKm:
+                prevLb.sub15TodayDate === todayStr
+                  ? Math.max(prevLb.sub15WeekKm || 0, km)
+                  : (prevLb.sub15WeekKey === weekKey ? prevLb.sub15WeekKm || 0 : 0) + km,
+              sub15WeekKey: weekKey,
+              sub15MonthKm:
+                prevLb.sub15TodayDate === todayStr
+                  ? Math.max(prevLb.sub15MonthKm || 0, km)
+                  : (prevLb.sub15MonthKey === monthKey ? prevLb.sub15MonthKm || 0 : 0) + km,
+              sub15MonthKey: monthKey,
+              sub15AllTimeKm: Math.max(prevLb.sub15AllTimeKm || 0, km),
+              sub15DaysPlayed: Math.max(prevLb.sub15DaysPlayed || 0, 1),
+              updatedAt: new Date().toISOString(),
+            };
+            lbRef.set(healedSub15, { merge: true }).catch(() => {});
+            sub15ById.set(r.ownerId, {
+              id: r.ownerId,
+              nickname: healedSub15.nickname,
+              isGuest: false,
+              streak: healedSub15.streak,
+              bestStreak: healedSub15.bestStreak,
+              todayKm: healedSub15.sub15TodayKm,
+              weekKm: healedSub15.sub15WeekKm,
+              monthKm: healedSub15.sub15MonthKm,
+              allTimeKm: healedSub15.sub15AllTimeKm,
+              daysPlayed: healedSub15.sub15DaysPlayed,
             });
           } catch {
             // ignore individual backfill error
