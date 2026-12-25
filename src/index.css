@@ -6042,3 +6042,233 @@ body.bomb-screen-shake {
     opacity: 0.72;
   }
 }
+
+/* =========================================================================
+   ANIMATED PORTUGUESE ILLUSTRATED SCENES (LIGHT & DARK MINIMALISTA)
+   ========================================================================= */
+:root,
+[data-theme='board'] {
+  --scene-sky-top: #e8e2d5;
+  --scene-sky-bot: #f7f3ea;
+  --scene-sun: #e09c3c;
+  --scene-cloud: #ffffff;
+  --scene-hill-far: #ded6c5;
+  --scene-hill-near: #cbc0ab;
+  --scene-house: #fffdf9;
+  --scene-road: #3a3630;
+  --scene-road-dash: rgba(247, 245, 240, 0.55);
+  --scene-bomb-top: #ece5d8;
+  --scene-bomb-bot: #f6f1e8;
+}
+
+[data-theme='dark'] {
+  --scene-sky-top: #12141a;
+  --scene-sky-bot: #1f1c19;
+  --scene-sun: #f2c97d;
+  --scene-cloud: rgba(245, 243, 238, 0.16);
+  --scene-hill-far: #201e1c;
+  --scene-hill-near: #2a2724;
+  --scene-house: #3a3530;
+  --scene-road: #131210;
+  --scene-road-dash: rgba(245, 243, 238, 0.25);
+  --scene-bomb-top: #151417;
+  --scene-bomb-bot: #211c19;
+}
+
+.pt-scene-card {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.pt-scene-play {
+  height: 112px;
+  box-shadow: var(--shadow-sm);
+}
+
+.pt-scene-hero {
+  height: 100%;
+  min-height: 126px;
+  border: none;
+  border-radius: 0;
+}
+
+.pt-scene-hero .pt-scene-hud {
+  display: none;
+}
+
+.pt-scene-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.pt-scene-hud {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.42rem 0.78rem 0;
+}
+
+.pt-scene-hud-left {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--terracotta);
+  font-variant-numeric: tabular-nums;
+}
+
+.pt-scene-hud-right {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.pt-scene-stars {
+  opacity: 0;
+}
+
+[data-theme='dark'] .pt-scene-stars {
+  opacity: 0.85;
+  animation: pt-stars-twinkle 3.6s ease-in-out infinite;
+}
+
+.pt-scene-sun {
+  animation: pt-sun-breathe 5s ease-in-out infinite;
+  transform-origin: 338px 34px;
+}
+
+.pt-clouds-slow {
+  animation: pt-clouds-drift 28s ease-in-out infinite;
+}
+
+.pt-clouds-fast {
+  animation: pt-clouds-drift 19s ease-in-out infinite reverse;
+}
+
+.pt-scene-birds {
+  animation: pt-bird-glide 14s ease-in-out infinite;
+}
+
+.pt-windmill-blades {
+  animation: pt-windmill-spin 7.5s linear infinite;
+}
+
+.pt-lighthouse-beam {
+  animation: pt-lighthouse-sweep 4.6s ease-in-out infinite;
+}
+
+.pt-scene-trail {
+  position: absolute;
+  left: 0;
+  bottom: 10px;
+  height: 3px;
+  background: var(--terracotta);
+  border-radius: 999px;
+  z-index: 2;
+  transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pt-scene-van {
+  position: absolute;
+  bottom: 8px;
+  transform: translateX(-50%);
+  z-index: 3;
+  transition: left 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: pt-van-bounce 0.75s ease-in-out infinite;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.28));
+}
+
+.pt-van-headlight {
+  opacity: 0.08;
+}
+
+[data-theme='dark'] .pt-van-headlight {
+  opacity: 0.42;
+}
+
+/* Bomba Voltinha animated rooftop vignette */
+.pt-bomb-scene {
+  position: relative;
+  height: 86px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.pt-bomb-scene-caption {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  z-index: 2;
+}
+
+.pt-bomb-float-icon {
+  animation: pt-bomb-bob 2.2s ease-in-out infinite;
+}
+
+.pt-bomb-embers {
+  animation: pt-embers-rise 3.4s ease-in-out infinite;
+}
+
+@keyframes pt-windmill-spin {
+  from { transform: translate(11px, 11px) rotate(0deg); }
+  to { transform: translate(11px, 11px) rotate(360deg); }
+}
+
+@keyframes pt-lighthouse-sweep {
+  0%, 100% { opacity: 0.25; transform: translate(8px, 7px) scaleX(0.75); }
+  50% { opacity: 0.9; transform: translate(8px, 7px) scaleX(1.1); }
+}
+
+@keyframes pt-clouds-drift {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(22px); }
+}
+
+@keyframes pt-bird-glide {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(26px, -6px); }
+}
+
+@keyframes pt-van-bounce {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(-1.6px); }
+}
+
+@keyframes pt-sun-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+@keyframes pt-stars-twinkle {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.95; }
+}
+
+@keyframes pt-bomb-bob {
+  0%, 100% { transform: translate(192px, 16px); }
+  50% { transform: translate(192px, 12px); }
+}
+
+@keyframes pt-embers-rise {
+  0% { opacity: 0.35; transform: translateY(4px); }
+  50% { opacity: 0.95; transform: translateY(-5px); }
+  100% { opacity: 0.35; transform: translateY(4px); }
+}

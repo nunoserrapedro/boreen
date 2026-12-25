@@ -6,6 +6,7 @@ import { playChime, playSoftReject } from '../utils/sound.js';
 import { loadGuestNickname, saveGuestNickname } from '../utils/guestStorage.js';
 import { trackEvent } from '../utils/analytics.js';
 import { SheepClassicIcon, SheepJovemIcon } from './ModeIcons.jsx';
+import { BombRooftopScene } from './PortugueseScenes.jsx';
 
 const STORAGE_KEY = 'voltinha_bomb_room_v1';
 
@@ -576,6 +577,8 @@ export default function BombPartyView({ initialCode = '', profile }) {
         </div>
 
         {showRules && <BombRulesBox compact />}
+
+        <BombRooftopScene subtitle="Último sobrevivente ganha · 3 🥧 · 20s" />
 
         {error && (
           <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--danger)', padding: '0 0.25rem' }}>
