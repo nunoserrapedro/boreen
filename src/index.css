@@ -7408,48 +7408,49 @@ body {
   line-height: 1;
 }
 
-/* Clean Minimalist Dark Mode ([data-theme='dark']) matching Light Mode structure */
+/* Portuguese Dusk / Entardecer Dark Mode ([data-theme='dark']) — warm twilight indigo + sunset terracotta */
 [data-theme='dark'] {
-  --bg: #141418;
-  --bg-subtle: #1e1e24;
-  --surface: #1b1b21;
-  --ink: #f6f4ef;
-  --ink-muted: #a9a59d;
-  --ink-soft: #7f7b74;
-  --border: #2c2c34;
-  --border-strong: #3d3d47;
-  --terracotta: #e8502b;
-  --terracotta-dark: #f06543;
-  --terracotta-soft: rgba(232, 80, 43, 0.18);
-  --azulejo: #4da3ff;
-  --azulejo-soft: rgba(77, 163, 255, 0.15);
+  --bg: #161626;
+  --bg-subtle: #202036;
+  --surface: #1e1e32;
+  --ink: #f8f4ec;
+  --ink-muted: #b8b2c7;
+  --ink-soft: #8d879e;
+  --border: #31314d;
+  --border-strong: #444468;
+  --terracotta: #f0643c;
+  --terracotta-dark: #ff7a52;
+  --terracotta-soft: rgba(240, 100, 60, 0.2);
+  --azulejo: #6bb5ff;
+  --azulejo-soft: rgba(107, 181, 255, 0.16);
   --ochre: #ffc22e;
-  --ochre-soft: rgba(255, 194, 46, 0.18);
-  --olive: #22b56e;
-  --olive-soft: rgba(34, 181, 110, 0.16);
+  --ochre-soft: rgba(255, 194, 46, 0.2);
+  --olive: #1fb870;
+  --olive-soft: rgba(31, 184, 112, 0.18);
 }
 
 [data-theme='dark'],
 [data-theme='dark'] body {
-  background: #141418 !important;
-  color: #f6f4ef !important;
+  background: #161626 !important;
+  color: #f8f4ec !important;
 }
 
 [data-theme='dark'] .topbar,
 [data-theme='dark'] .mobile-nav {
-  background: #18181e !important;
-  border-color: #2c2c34 !important;
+  background: #1a1a2d !important;
+  border-color: #31314d !important;
 }
 
 [data-theme='dark'] .card,
 [data-theme='dark'] .hoje-answer-row {
-  background: #1b1b21 !important;
-  border-color: #2c2c34 !important;
-  color: #f6f4ef !important;
+  background: #1e1e32 !important;
+  border-color: #31314d !important;
+  color: #f8f4ec !important;
 }
 
-[data-theme='dark'] .hoje-answer-row:hover {
-  background: #23232b !important;
+[data-theme='dark'] .hoje-answer-row:hover,
+[data-theme='dark'] .archive-flat-row:hover {
+  background: #262640 !important;
 }
 
 [data-theme='dark'] .summary-hero-open .summary-km-title,
@@ -7457,41 +7458,68 @@ body {
 [data-theme='dark'] .hoje-answer-main,
 [data-theme='dark'] .voltinha-accordion-summary,
 [data-theme='dark'] .archive-compact-title,
-[data-theme='dark'] .hero-card h1 {
-  color: #f6f4ef !important;
+[data-theme='dark'] .hero-card h1,
+[data-theme='dark'] .intro-route-map-title {
+  color: #f8f4ec !important;
 }
 
 [data-theme='dark'] .summary-countdown-line,
 [data-theme='dark'] .hoje-answer-sub,
 [data-theme='dark'] .viral-inline-link,
 [data-theme='dark'] .bomb-rules-link,
-[data-theme='dark'] .mobile-nav-btn {
-  color: #a9a59d !important;
+[data-theme='dark'] .mobile-nav-btn,
+[data-theme='dark'] .intro-route-map-ends,
+[data-theme='dark'] .intro-route-map-stops {
+  color: #b8b2c7 !important;
 }
 
 [data-theme='dark'] .mobile-nav-btn.active {
-  color: #e8502b !important;
+  color: #f0643c !important;
+}
+
+[data-theme='dark'] .mobile-nav-btn.active::before {
+  background: #f0643c;
 }
 
 [data-theme='dark'] .pt-clean-progress-track {
-  background: #2c2c34;
+  background: #31314d;
 }
 
 [data-theme='dark'] .archive-answers-link {
-  color: #4da3ff;
+  color: #6bb5ff;
 }
 
 [data-theme='dark'] .mode-toggle-bar {
-  background: #222229 !important;
-  border-color: #2c2c34 !important;
+  background: #25253d !important;
+  border-color: #31314d !important;
 }
 
 [data-theme='dark'] .mode-toggle-btn.active,
 [data-theme='dark'] .mode-toggle-btn.sub15.active,
 [data-theme='dark'] .subtab.active {
-  background: #e8502b !important;
+  background: #f0643c !important;
   color: #ffffff !important;
-  border-color: #e8502b !important;
+  border-color: #f0643c !important;
+}
+
+[data-theme='dark'] .input,
+[data-theme='dark'] .select,
+[data-theme='dark'] .textarea {
+  background: #161626 !important;
+  border-color: #3a3a59 !important;
+  color: #f8f4ec !important;
+}
+
+[data-theme='dark'] .voltinha-menu-drawer {
+  background: #1a1a2d !important;
+  border-color: #31314d !important;
+}
+
+[data-theme='dark'] .menu-howto-card,
+[data-theme='dark'] .menu-nav-row {
+  background: #23233a !important;
+  border-color: #31314d !important;
+  color: #f8f4ec !important;
 }
 
 /* Breathable Portugal Route Map card on Hoje intro */

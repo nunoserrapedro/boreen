@@ -10,9 +10,9 @@ export const VISUAL_THEMES = [
   },
   {
     id: 'dark',
-    name: 'Escuro',
-    desc: 'Versão noturna limpa sobre carvão profundo',
-    swatches: ['#141418', '#F6F4EF', '#E8502B'],
+    name: 'Entardecer',
+    desc: 'Modo escuro cor de pôr do sol atlântico',
+    swatches: ['#161626', '#F8F4EC', '#F0643C'],
   },
 ];
 

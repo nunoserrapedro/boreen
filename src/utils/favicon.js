@@ -9,12 +9,12 @@ const buildLogoSvg = (bg, stroke) => `<svg xmlns="http://www.w3.org/2000/svg" vi
 
 const FAVICON_SVGS = {
   board: buildLogoSvg('#FFFBF4', '#E7E1D6'),
-  dark: buildLogoSvg('#141418', '#2C2C34'),
+  dark: buildLogoSvg('#161626', '#31314D'),
 };
 
 const THEME_COLORS = {
   board: '#FFFBF4',
-  dark: '#141418',
+  dark: '#161626',
 };
 
 export function updateFaviconForTheme(theme = 'board') {

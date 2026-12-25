@@ -889,9 +889,9 @@ export default function App() {
               >
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
                   {visualTheme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-                  {visualTheme === 'dark' ? 'Mudar para Modo Claro' : 'Mudar para Modo Escuro'}
+                  {visualTheme === 'dark' ? 'Mudar para Modo Claro' : 'Modo Entardecer (Escuro)'}
                 </span>
-                <span className="menu-row-sub">{visualTheme === 'dark' ? 'Escuro' : 'Claro'}</span>
+                <span className="menu-row-sub">{visualTheme === 'dark' ? 'Entardecer' : 'Claro'}</span>
               </button>
             </div>
           </div>
