@@ -507,8 +507,7 @@ export default function PlayView({
   async function handleAppeal(textToAppeal, qIdxOverride = qIndex) {
     const clean = String(textToAppeal || '').trim();
     if (!clean) return;
-    const activeUser = user || (await onRequireSignIn());
-    if (!activeUser) return;
+    setAppealStatus('🤖 A verificar com o Juiz IA…');
     try {
       const res = await apiFetch('/api/appeals', {
         method: 'POST',
@@ -519,6 +518,9 @@ export default function PlayView({
         }),
       });
       setAppealStatus(res.message || 'Pedido enviado para curadoria!');
+      if (res.instantApproved && phase === 'playing' && qIdxOverride === qIndex) {
+        submitGuess(res.answer?.name || clean);
+      }
     } catch (err) {
       setAppealStatus(err.message);
     }
@@ -1430,8 +1432,8 @@ export default function PlayView({
 
               if (activeSearch && filtered.length === 0) return null;
 
-              // Group answers cleanly by km tier (10 -> 100) so emojis & km aren't repeated on every chip
-              const tiers = [10, 25, 40, 55, 75, 100]
+              // Group answers cleanly by km tier (10 -> 100, including 15 km Espertinho!) so emojis & km aren't repeated on every chip
+              const tiers = [10, 15, 25, 40, 55, 75, 100]
                 .map((kmVal) => ({
                   km: kmVal,
                   animal: ANIMALS.find((an) => an.km === kmVal),

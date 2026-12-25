@@ -535,9 +535,9 @@ export function matchAnswer(question, rawInput, options = {}) {
           Number(b.firstMatch) - Number(a.firstMatch) ||
           a.name.localeCompare(b.name, 'pt')
       );
+      const top = candidates[0];
+      const second = candidates[1];
       if (relaxedSpelling) {
-        const top = candidates[0];
-        const second = candidates[1];
         const clearlyBest =
           !second ||
           top.dist < second.dist ||
@@ -545,6 +545,14 @@ export function matchAnswer(question, rawInput, options = {}) {
         if (clearlyBest) {
           return { status: 'matched', answer: top.ans };
         }
+      } else if (
+        norm.length >= 6 &&
+        top.dist === 1 &&
+        top.firstMatch &&
+        (!second || second.dist >= 2)
+      ) {
+        // Boreen-style frictionless 1-letter typo auto-accept for unambiguous >= 6-char answers
+        return { status: 'matched', answer: top.ans };
       }
       return {
         status: 'did_you_mean',

@@ -27,6 +27,7 @@ import PlayView from './components/PlayView.jsx';
 import LeaguesView from './components/LeaguesView.jsx';
 import LiveRoomView from './components/LiveRoomView.jsx';
 import GroupRoomView from './components/GroupRoomView.jsx';
+import BombPartyView from './components/BombPartyView.jsx';
 import { ArchiveView, MoreView } from './components/ArchiveAndGuideView.jsx';
 import LegalPages from './components/LegalPages.jsx';
 import {
@@ -75,6 +76,8 @@ export default function App() {
   const [authPopupError, setAuthPopupError] = useState('');
   const [initialLeagueCode, setInitialLeagueCode] = useState('');
   const [initialGroupCode, setInitialGroupCode] = useState('');
+  const [initialBombCode, setInitialBombCode] = useState('');
+  const [groupSubMode, setGroupSubMode] = useState('table'); // 'table' | 'bomb'
   const [activeChallenge, setActiveChallenge] = useState(null);
   const [challengeNotice, setChallengeNotice] = useState('');
 
@@ -133,6 +136,17 @@ export default function App() {
       const cleanGroup = grupo.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (cleanGroup) {
         setInitialGroupCode(cleanGroup);
+        setGroupSubMode('table');
+        setTab('family');
+      }
+    }
+
+    const bomba = params.get('bomba');
+    if (bomba) {
+      const cleanBomb = bomba.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (cleanBomb) {
+        setInitialBombCode(cleanBomb);
+        setGroupSubMode('bomb');
         setTab('family');
       }
     }
@@ -495,8 +509,14 @@ export default function App() {
               {(VISUAL_THEMES.find((t) => t.id === visualTheme) || VISUAL_THEMES[0]).icon}
             </button>
             {user && (profile?.streak || 0) > 0 && (
-              <span className="streak-chip" title={`Melhor série: ${profile?.bestStreak || profile.streak} dias`}>
+              <span
+                className="streak-chip"
+                title={`Melhor série: ${profile?.bestStreak || profile.streak} dias · Folgas guardadas: ${profile?.restDaysBanked || 0}/2 (7 dias seguidos = 1 folga)`}
+              >
                 <Flame size={14} /> {profile.streak}
+                {(profile?.restDaysBanked || 0) > 0 && (
+                  <span style={{ marginLeft: '0.2rem', fontSize: '0.78em' }}>🛡️{profile.restDaysBanked}</span>
+                )}
               </span>
             )}
             {user ? (
@@ -624,20 +644,46 @@ export default function App() {
         )}
 
         {tab === 'family' && (
-          <GroupRoomView
-            journeys={archiveList}
-            user={user}
-            profile={profile}
-            soundEnabled={profile?.soundEnabled ?? true}
-            initialGroupCode={initialGroupCode}
-            onConsumeGroupCode={() => {
-              setInitialGroupCode('');
-              if (window.location.search.includes('grupo=')) {
-                window.history.replaceState({}, '', window.location.pathname);
-              }
-            }}
-            onBack={() => navigateTab('today')}
-          />
+          <div className="stack-md">
+            <div className="mode-toggle-bar" role="tablist" aria-label="Modo de jogo em grupo">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={groupSubMode === 'table'}
+                className={`mode-toggle-btn ${groupSubMode === 'table' ? 'active' : ''}`}
+                onClick={() => setGroupSubMode('table')}
+              >
+                👥 Mesa Ao Vivo
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={groupSubMode === 'bomb'}
+                className={`mode-toggle-btn sub15 ${groupSubMode === 'bomb' ? 'active' : ''}`}
+                onClick={() => setGroupSubMode('bomb')}
+              >
+                💣 Bomba <span className="mode-toggle-tag">Novo</span>
+              </button>
+            </div>
+            {groupSubMode === 'bomb' ? (
+              <BombPartyView initialCode={initialBombCode} profile={profile} />
+            ) : (
+              <GroupRoomView
+                journeys={archiveList}
+                user={user}
+                profile={profile}
+                soundEnabled={profile?.soundEnabled ?? true}
+                initialGroupCode={initialGroupCode}
+                onConsumeGroupCode={() => {
+                  setInitialGroupCode('');
+                  if (window.location.search.includes('grupo=')) {
+                    window.history.replaceState({}, '', window.location.pathname);
+                  }
+                }}
+                onBack={() => navigateTab('today')}
+              />
+            )}
+          </div>
         )}
 
         {tab === 'archive' && (

@@ -3,6 +3,7 @@ import { PRAIAS_SPECIAL_JOURNEY } from './praiasJourney.js';
 import { NATAL_SPECIAL_JOURNEY } from './natalJourney.js';
 import { VINHOS_SPECIAL_JOURNEY } from './vinhosJourney.js';
 import { SUB15_JOURNEYS } from './sub15Journeys.js';
+import { SUB15_PACKS } from './sub15Packs.js';
 import { applyAuditExpansions } from './auditExpansions.js';
 import { applyUpcomingEnrichments } from './upcomingEnrichments.js';
 
@@ -2161,6 +2162,7 @@ const RAW_SEED_JOURNEYS = [
   NATAL_SPECIAL_JOURNEY,
   VINHOS_SPECIAL_JOURNEY,
   ...SUB15_JOURNEYS,
+  ...SUB15_PACKS,
 ];
 
 export const SEED_JOURNEYS = applyUpcomingEnrichments(applyAuditExpansions(RAW_SEED_JOURNEYS));

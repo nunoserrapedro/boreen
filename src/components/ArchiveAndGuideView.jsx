@@ -111,8 +111,21 @@ export function ArchiveView({ journeys, user, appConfig = {}, onRequireSignIn, o
                   </span>
                 )}
                 {j.isSpecial && (
-                  <span className="km-badge" style={{ background: 'var(--azulejo-soft)', color: 'var(--azulejo)' }}>
-                    {j.id === 'natal-01' ? '🎄 Especial' : j.id === 'vinhos-01' ? '🍷 Especial' : '🏖️ Especial'}
+                  <span
+                    className="km-badge"
+                    style={
+                      j.isSub15
+                        ? { background: '#dcfce7', color: '#15803d' }
+                        : { background: 'var(--azulejo-soft)', color: 'var(--azulejo)' }
+                    }
+                  >
+                    {j.isSub15
+                      ? '🎒 Pack Jovem'
+                      : j.id === 'natal-01'
+                        ? '🎄 Especial'
+                        : j.id === 'vinhos-01'
+                          ? '🍷 Especial'
+                          : '🏖️ Especial'}
                   </span>
                 )}
                 {j.isAbroad && (
