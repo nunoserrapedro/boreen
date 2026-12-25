@@ -54,7 +54,7 @@ export default function LegalPages({ page, onBack, onOpenSuggest }) {
             <h2 style={{ fontSize: '1.15rem' }}>4. Os teus direitos (RGPD)</h2>
             <p style={{ color: 'var(--ink-muted)' }}>
               Ao abrigo do Regulamento Geral sobre a Proteção de Dados (RGPD), podes solicitar a consulta, retificação ou eliminação completa da tua conta e histórico enviando um e-mail para{' '}
-              <a href="mailto:ola@voltinha.pt">ola@voltinha.pt</a>.
+              <a href="mailto:gamify.portugal@gmail.com">gamify.portugal@gmail.com</a>.
             </p>
           </section>
         </article>
@@ -116,9 +116,9 @@ export default function LegalPages({ page, onBack, onOpenSuggest }) {
               <p style={{ fontSize: '0.88rem', color: 'var(--ink-muted)' }}>
                 Escreve-nos diretamente para dúvidas, imprensa, pedidos RGPD ou patrocínios locais:
               </p>
-              <a href="mailto:ola@voltinha.pt" className="btn btn-primary btn-sm" style={{ alignSelf: 'flex-start' }}>
+              <a href="mailto:gamify.portugal@gmail.com" className="btn btn-primary btn-sm" style={{ alignSelf: 'flex-start' }}>
                 <Mail size={15} />
-                ola@voltinha.pt
+                gamify.portugal@gmail.com
               </a>
             </div>
 
