@@ -64,7 +64,7 @@ function singularizeWordPt(word) {
   return word;
 }
 
-function singularizePhrasePt(norm) {
+export function singularizePhrasePt(norm) {
   return norm
     .split(' ')
     .filter(Boolean)

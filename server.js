@@ -13,7 +13,7 @@ import { SEED_JOURNEYS } from './src/data/journeys.js';
 import { getAnimalForKm } from './src/data/animals.js';
 import { getRouteById } from './src/data/routes.js';
 import { DISTRICT_BY_ID, MACRO_REGIONS, isValidDistrictId } from './src/data/districts.js';
-import { matchAnswer, normalizePt } from './src/engine/matcher.js';
+import { matchAnswer, normalizePt, singularizePhrasePt } from './src/engine/matcher.js';
 import {
   DEFAULT_COOLDOWN_DAYS,
   addDaysToDateStr,
@@ -802,10 +802,16 @@ app.post('/api/journeys/:id/check', async (req, res) => {
           qInvalids[normInvalid] = (qInvalids[normInvalid] || 0) + 1;
           invalidCounts[String(qIdx)] = qInvalids;
 
-          // Sum tries across case/accent variants of the same normalized answer
+          // Sum tries across case, accent, and singular/plural variants (e.g. "croquete" + "croquetes")
+          const singularKey = singularizePhrasePt(key);
           let totalNormTries = 0;
+          const matchingRawKeys = [];
           for (const [k, cnt] of Object.entries(qInvalids)) {
-            if (normalizePt(k) === key) totalNormTries += Number(cnt) || 0;
+            const kNorm = normalizePt(k);
+            if (kNorm === key || singularizePhrasePt(kNorm) === singularKey) {
+              totalNormTries += Number(cnt) || 0;
+              matchingRawKeys.push(k);
+            }
           }
 
           const isCleanCandidate =
@@ -822,7 +828,7 @@ app.post('/api/journeys/:id/check', async (req, res) => {
             const finalName = displayName.charAt(0).toUpperCase() + displayName.slice(1);
             const promotedAnswer = {
               name: finalName,
-              aliases: [key],
+              aliases: Array.from(new Set([key, singularKey].filter(Boolean))),
               km: 55,
               communityLearned: true,
             };
@@ -831,6 +837,8 @@ app.post('/api/journeys/:id/check', async (req, res) => {
                 ? { ...qItem, answers: [...(qItem.answers || []), promotedAnswer] }
                 : qItem
             );
+            for (const mk of matchingRawKeys) delete qInvalids[mk];
+            invalidCounts[String(qIdx)] = qInvalids;
             await ref.update({ questions: updatedQuestions, invalidCounts }).catch(() => {});
 
             const counts = journey.answerCounts?.[String(qIdx)] || {};
@@ -4000,9 +4008,28 @@ app.get('/api/curator/missed', requireAuth, requireAdmin, async (_req, res) => {
         if (!q || !map || typeof map !== 'object') continue;
         const existingAnswers = (q.answers || []).map((a) => a.name);
 
+        // Group case/accent/singular/plural variants (e.g. "Croquete" + "Croquetes") and skip already-accepted answers
+        const grouped = new Map();
         for (const [text, count] of Object.entries(map)) {
           const num = Number(count) || 0;
           if (num <= 0 || !text) continue;
+          if (matchAnswer(q, text).status === 'matched') continue;
+          const norm = normalizePt(text);
+          if (!norm) continue;
+          const sing = singularizePhrasePt(norm) || norm;
+          const prev = grouped.get(sing);
+          if (!prev) {
+            grouped.set(sing, { text, count: num, bestSingleCount: num });
+          } else {
+            prev.count += num;
+            if (num > prev.bestSingleCount) {
+              prev.text = text;
+              prev.bestSingleCount = num;
+            }
+          }
+        }
+
+        for (const entry of grouped.values()) {
           items.push({
             journeyId: j.id,
             journeyNumber: j.number,
@@ -4011,8 +4038,8 @@ app.get('/api/curator/missed', requireAuth, requireAdmin, async (_req, res) => {
             questionIndex: qIdx,
             prompt: q.prompt,
             category: q.category,
-            text,
-            count: num,
+            text: entry.text,
+            count: entry.count,
             existingAnswers,
           });
         }
@@ -4050,7 +4077,13 @@ app.post('/api/curator/missed/resolve', requireAuth, requireAdmin, async (req, r
 
     const invalidCounts = { ...(journey.invalidCounts || {}) };
     const qInvalids = { ...(invalidCounts[String(qIdx)] || {}) };
+    const rawSing = singularizePhrasePt(normalizePt(rawText));
     delete qInvalids[rawText];
+    if (rawSing) {
+      for (const k of Object.keys(qInvalids)) {
+        if (singularizePhrasePt(normalizePt(k)) === rawSing) delete qInvalids[k];
+      }
+    }
     invalidCounts[String(qIdx)] = qInvalids;
 
     if (action === 'add_alias') {
