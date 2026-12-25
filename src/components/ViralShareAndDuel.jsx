@@ -334,8 +334,19 @@ export function ViralSharePanel({
           : `⚔️ Duelo vs ${activeChallenge.challengerName}`;
   }
 
+  const shareMode = journey?.isSub15
+    ? 'sub15'
+    : journey?.id === 'natal-01'
+      ? 'natal'
+      : journey?.id === 'praias-01'
+        ? 'praias'
+        : journey?.id === 'vinhos-01'
+          ? 'vinhos'
+          : 'today';
+
   function handleCopyText() {
     navigator.clipboard?.writeText(shareText).then(() => {
+      trackEvent('copy_share', { mode: shareMode, label: journey?.id });
       setCopiedText(true);
       setTimeout(() => setCopiedText(false), 2400);
     });
@@ -411,6 +422,7 @@ export function ViralSharePanel({
         }),
       });
       const url = `${shareUrl}/?desafio=${res.code}`;
+      trackEvent('duel_created', { mode: shareMode, label: res.code });
       setCreatedChallenge({ code: res.code, url, name: res.challenge.challengerName });
     } catch (err) {
       setChallengeError(err.message || 'Não foi possível criar o link de desafio.');
@@ -422,6 +434,7 @@ export function ViralSharePanel({
   function handleCopyChallengeLink() {
     if (!createdChallenge?.url) return;
     navigator.clipboard?.writeText(createdChallenge.url).then(() => {
+      trackEvent('copy_share', { mode: shareMode, label: createdChallenge.code });
       setCopiedChallengeLink(true);
       setTimeout(() => setCopiedChallengeLink(false), 2400);
     });
@@ -446,7 +459,7 @@ export function ViralSharePanel({
           href={getWhatsAppHref(shareText)}
           target="_blank"
           rel="noopener noreferrer"
-          onClick={() => trackEvent('whatsapp_share', { mode: journey?.id === 'natal-01' ? 'natal' : journey?.id === 'praias-01' ? 'praias' : 'today' })}
+          onClick={() => trackEvent('whatsapp_share', { mode: shareMode, label: journey?.id })}
         >
           <MessageCircle size={17} />
           Partilhar no WhatsApp

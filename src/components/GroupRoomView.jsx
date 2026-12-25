@@ -23,6 +23,7 @@ import {
 import { VOLTINHA_SHARE_SLOGAN, getWhatsAppHref } from './ViralShareAndDuel.jsx';
 import { CelebrationBurst } from './CelebrationBurst.jsx';
 import { playChime, playSoftReject } from '../utils/sound.js';
+import { trackEvent } from '../utils/analytics.js';
 
 const RECENT_ROOMS_KEY = 'voltinha_recent_group_rooms_v1';
 
@@ -543,6 +544,7 @@ export default function GroupRoomView({
             href={getWhatsAppHref(inviteWhatsAppText)}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => trackEvent('whatsapp_share', { mode: 'group_room', label: sess.code })}
           >
             <MessageCircle size={17} />
             Convidar Amigos no WhatsApp
@@ -550,7 +552,10 @@ export default function GroupRoomView({
           <button
             type="button"
             className="btn btn-secondary btn-sm"
-            onClick={() => copyInvite(sess.code)}
+            onClick={() => {
+              trackEvent('copy_share', { mode: 'group_room', label: sess.code });
+              copyInvite(sess.code);
+            }}
             style={{ width: '100%' }}
           >
             {copied ? <Check size={15} /> : <Copy size={15} />}

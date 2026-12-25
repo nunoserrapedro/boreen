@@ -16,8 +16,10 @@ import { initGA4 } from '../utils/analytics.js';
 import LiveWorldMap from './LiveWorldMap.jsx';
 
 const MODE_LABELS = {
-  today: '🧭 Voltinha de Hoje',
-  family: '👥 Voltinha em Grupo',
+  today: '🧭 Clássico',
+  sub15: '🎒 Voltinha Jovem',
+  family: '👥 Grupo (Mesmo Tel.)',
+  group_room: '📱 Sala de Grupo 24h',
   natal: '✨ Especial Natal',
   praias: '🏖️ Especial Praias',
   vinhos: '🍷 Especial Vinhos',
@@ -27,10 +29,30 @@ const MODE_LABELS = {
   more: '⚙️ Mais',
 };
 
+function formatShortAt(iso) {
+  if (!iso) return '—';
+  try {
+    const d = new Date(iso);
+    return d.toLocaleString('pt-PT', {
+      day: '2-digit',
+      month: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return '—';
+  }
+}
+
 export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  // Interactive chart & recent players filter state
+  const [chartPeriod, setChartPeriod] = useState('hourly'); // 'hourly' | 'daily' | 'weekly'
+  const [chartMetric, setChartMetric] = useState('visitors'); // 'visitors' | 'completed' | 'whatsappShares'
+  const [recentFilter, setRecentFilter] = useState('all'); // 'all' | 'classic' | 'sub15' | 'special'
 
   const [ga4Input, setGa4Input] = useState(appConfig.ga4MeasurementId || '');
   const [ga4Saving, setGa4Saving] = useState(false);
@@ -107,9 +129,29 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
     }
   }
 
-  const maxHourly = Math.max(1, ...(data?.hourly24h || []).map((b) => b.visitors));
+  const activeSeries =
+    chartPeriod === 'daily'
+      ? data?.daily14d || []
+      : chartPeriod === 'weekly'
+        ? data?.weekly4w || []
+        : data?.hourly24h || [];
+  const getMetricVal = (b) => Number(b?.[chartMetric] || 0);
+  const maxChartVal = Math.max(1, ...activeSeries.map(getMetricVal));
+  const chartColor =
+    chartMetric === 'whatsappShares'
+      ? '#16a34a'
+      : chartMetric === 'completed'
+        ? 'var(--terracotta)'
+        : 'var(--azulejo)';
+
   const totalDevices = (data?.deviceBreakdown24h?.mobile || 0) + (data?.deviceBreakdown24h?.desktop || 0);
   const mobilePct = totalDevices > 0 ? Math.round(((data?.deviceBreakdown24h?.mobile || 0) / totalDevices) * 100) : 0;
+
+  const divSum = data?.divisionSummary || {};
+  const funnel = data?.viralFunnel || {};
+  const recentPlayers = (data?.recentPlayers || []).filter((p) =>
+    recentFilter === 'all' ? true : p.division === recentFilter
+  );
 
   return (
     <div className="stack-md">
@@ -122,7 +164,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
               AO VIVO · ATUALIZA A CADA 30s
             </span>
             <h2 style={{ fontSize: '1.35rem', marginTop: '0.35rem' }}>
-              Tráfego & Jogadores da Voltinha
+              Tráfego, Crescimento & Jogadores
             </h2>
           </div>
           <button
@@ -162,13 +204,13 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
               )}
             </div>
 
-            {/* 4 Time-Window Cards: 1h, 5h, 24h, 7d */}
+            {/* 4 Time-Window Cards: 1h, 24h, 7d, 28d */}
             <div className="traffic-windows-grid">
               {[
                 ['h1', 'Última 1 hora'],
-                ['h5', 'Últimas 5 horas'],
                 ['h24', 'Últimas 24 horas'],
                 ['d7', 'Últimos 7 dias'],
+                ['d28', 'Últimos 28 dias'],
               ].map(([key, label]) => {
                 const w = data.windows?.[key] || {};
                 return (
@@ -180,42 +222,166 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
                       <span>únicos</span>
                     </div>
                     <div className="traffic-window-stats">
-                      <div>▶ Iniciadas: <strong>{w.journeysStarted ?? 0}</strong></div>
-                      <div>🏁 Concluídas: <strong>{w.journeysCompleted ?? 0}</strong></div>
-                      <div>👥 Grupo: <strong>{w.familyGames ?? 0}</strong></div>
-                      <div>💬 WhatsApp: <strong>{w.whatsappShares ?? 0}</strong></div>
+                      <div>🏁 Concluídas: <strong>{w.journeysCompleted ?? 0}</strong> ({w.completionRate ?? 0}%)</div>
+                      <div>🧭 Clássico: <strong>{w.classicCompleted ?? 0}</strong> · 🎒 Jovem: <strong>{w.sub15Completed ?? 0}</strong></div>
+                      <div>💬 WhatsApp: <strong>{w.whatsappShares ?? 0}</strong> · 📋 Cópias: <strong>{w.copyShares ?? 0}</strong></div>
+                      <div>👥 Salas 24h: <strong>{w.groupRooms ?? 0}</strong> · ⚔️ Duelos: <strong>{w.duelsCreated ?? 0}</strong></div>
                     </div>
                   </div>
                 );
               })}
             </div>
 
-            {/* 24h Hourly Bar Chart */}
+            {/* Interactive Chart: Hourly (24h) | Daily (14d) | Weekly (4w) + Metric Toggle */}
             <div className="stack-sm">
-              <div className="row-between">
-                <strong style={{ fontSize: '0.92rem' }}>
+              <div className="row-between" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
+                <strong style={{ fontSize: '0.94rem' }}>
                   <BarChart3 size={15} style={{ verticalAlign: '-2px', marginRight: '0.35rem' }} />
-                  Atividade hora a hora (últimas 24h · hora de Lisboa)
+                  Evolução de Atividade (hora de Lisboa)
                 </strong>
-                <span style={{ fontSize: '0.78rem', color: 'var(--ink-soft)' }}>
+                <div className="subtabs" style={{ margin: 0 }}>
+                  {[
+                    ['hourly', 'Por Hora (24h)'],
+                    ['daily', 'Por Dia (14d)'],
+                    ['weekly', 'Por Semana (4s)'],
+                  ].map(([k, lbl]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      className={`subtab ${chartPeriod === k ? 'active' : ''}`}
+                      onClick={() => setChartPeriod(k)}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="row-between" style={{ gap: '0.4rem', flexWrap: 'wrap' }}>
+                <div className="subtabs" style={{ margin: 0 }}>
+                  {[
+                    ['visitors', '👤 Visitantes'],
+                    ['completed', '🏁 Concluídos'],
+                    ['whatsappShares', '💬 WhatsApp'],
+                  ].map(([k, lbl]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      className={`subtab ${chartMetric === k ? 'active' : ''}`}
+                      onClick={() => setChartMetric(k)}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+                <span style={{ fontSize: '0.76rem', color: 'var(--ink-soft)' }}>
                   Atualizado: {new Date(data.generatedAt).toLocaleTimeString('pt-PT')}
                 </span>
               </div>
-              <div className="traffic-chart-wrap" aria-label="Gráfico de visitantes por hora nas últimas 24 horas">
-                {(data.hourly24h || []).map((b, i) => {
-                  const pct = Math.max(b.visitors > 0 ? 10 : 3, Math.round((b.visitors / maxHourly) * 100));
+
+              <div className="traffic-chart-wrap" aria-label="Gráfico de atividade">
+                {activeSeries.map((b, i) => {
+                  const val = getMetricVal(b);
+                  const pct = Math.max(val > 0 ? 10 : 3, Math.round((val / maxChartVal) * 100));
+                  const showLabel =
+                    chartPeriod === 'weekly' ||
+                    (chartPeriod === 'daily' && (i % 2 === 0 || i === activeSeries.length - 1)) ||
+                    (chartPeriod === 'hourly' && (i % 3 === 0 || i === activeSeries.length - 1));
                   return (
                     <div
                       key={i}
                       className="traffic-bar-col"
-                      title={`${b.hourLabel}: ${b.visitors} visitantes · ${b.events} eventos`}
+                      title={`${b.label}: ${b.visitors} visitantes · ${b.completed} concluídos (🧭 ${b.classicCompleted} / 🎒 ${b.sub15Completed}) · 💬 ${b.whatsappShares} WhatsApp`}
                     >
-                      <span className="traffic-bar-val">{b.visitors > 0 ? b.visitors : ''}</span>
-                      <div className="traffic-bar-fill" style={{ height: `${pct}%` }} />
-                      <span className="traffic-bar-label">{i % 3 === 0 || i === 23 ? b.hourLabel : ''}</span>
+                      <span className="traffic-bar-val">{val > 0 ? val : ''}</span>
+                      <div
+                        className="traffic-bar-fill"
+                        style={{ height: `${pct}%`, background: chartColor }}
+                      />
+                      <span className="traffic-bar-label">{showLabel ? b.label : ''}</span>
                     </div>
                   );
                 })}
+              </div>
+            </div>
+
+            {/* Division Breakdown: Clássico vs Voltinha Jovem vs Especiais vs Grupo */}
+            <div className="stack-sm">
+              <strong style={{ fontSize: '0.94rem' }}>Divisão por Modo de Jogo (Dados Reais)</strong>
+              <div className="traffic-windows-grid">
+                <div className="traffic-window-card">
+                  <div className="traffic-window-label">🧭 Voltinha Clássico</div>
+                  <div className="traffic-window-main">
+                    <strong>{divSum.classic?.uniquePlayers ?? 0}</strong>
+                    <span>jogadores</span>
+                  </div>
+                  <div className="traffic-window-stats">
+                    <div>🏁 Jogos guardados: <strong>{divSum.classic?.totalRuns ?? 0}</strong></div>
+                    <div>📅 Hoje: <strong>{divSum.classic?.todayRuns ?? 0}</strong></div>
+                    <div>📏 Média: <strong>{divSum.classic?.avgKm ?? 0} km</strong></div>
+                  </div>
+                </div>
+
+                <div className="traffic-window-card">
+                  <div className="traffic-window-label">🎒 Voltinha Jovem (Sub-15)</div>
+                  <div className="traffic-window-main">
+                    <strong style={{ color: '#15803d' }}>{divSum.sub15?.uniquePlayers ?? 0}</strong>
+                    <span>jogadores</span>
+                  </div>
+                  <div className="traffic-window-stats">
+                    <div>🏁 Jogos guardados: <strong>{divSum.sub15?.totalRuns ?? 0}</strong></div>
+                    <div>📅 Hoje: <strong>{divSum.sub15?.todayRuns ?? 0}</strong></div>
+                    <div>📏 Média: <strong>{divSum.sub15?.avgKm ?? 0} km</strong></div>
+                  </div>
+                </div>
+
+                <div className="traffic-window-card">
+                  <div className="traffic-window-label">👥 Salas em Grupo (24h)</div>
+                  <div className="traffic-window-main">
+                    <strong>{divSum.groupRooms?.totalRooms ?? 0}</strong>
+                    <span>salas</span>
+                  </div>
+                  <div className="traffic-window-stats">
+                    <div>🟢 Ativas agora: <strong>{divSum.groupRooms?.activeRooms24h ?? 0}</strong></div>
+                    <div>🙋 Participantes: <strong>{divSum.groupRooms?.totalParticipants ?? 0}</strong></div>
+                    <div>⚔️ Duelos 1v1: <strong>{divSum.duels?.totalChallenges ?? 0}</strong></div>
+                  </div>
+                </div>
+
+                <div className="traffic-window-card">
+                  <div className="traffic-window-label">✨ Packs Especiais</div>
+                  <div className="traffic-window-main">
+                    <strong>{divSum.specials?.totalRuns ?? 0}</strong>
+                    <span>jogos</span>
+                  </div>
+                  <div className="traffic-window-stats">
+                    <div>🎄 Natal: <strong>{divSum.specials?.natal ?? 0}</strong></div>
+                    <div>🍷 Vinhos: <strong>{divSum.specials?.vinhos ?? 0}</strong></div>
+                    <div>🏖️ Praias: <strong>{divSum.specials?.praias ?? 0}</strong></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Viral Funnel & Retention Metrics */}
+            <div className="grid-2">
+              <div className="card-subtle stack-sm">
+                <strong style={{ fontSize: '0.9rem' }}>🚀 Funil de Viralidade (últimos 7 dias)</strong>
+                <div className="traffic-window-stats" style={{ fontSize: '0.86rem' }}>
+                  <div>💬 Partilhas WhatsApp: <strong>{funnel.whatsappShares7d ?? 0}</strong> (24h: <strong>{funnel.whatsappShares24h ?? 0}</strong>)</div>
+                  <div>📋 Cópias de resultado/link: <strong>{funnel.copyShares7d ?? 0}</strong></div>
+                  <div>📣 Taxa de partilha: <strong>{funnel.shareRate7d ?? 0}%</strong> dos jogos concluídos</div>
+                  <div>✅ Taxa de conclusão: <strong>{funnel.completionRate7d ?? 0}%</strong> dos jogos iniciados</div>
+                </div>
+              </div>
+
+              <div className="card-subtle stack-sm">
+                <strong style={{ fontSize: '0.9rem' }}>🔁 Retenção & Contas (Ranking)</strong>
+                <div className="traffic-window-stats" style={{ fontSize: '0.86rem' }}>
+                  <div>🔥 Jogadores recorrentes (≥2 dias): <strong>{funnel.returningPlayers ?? 0}</strong> / {funnel.totalLeaderboardPlayers ?? 0} (<strong>{funnel.returningRatePct ?? 0}%</strong>)</div>
+                  <div>📆 Média de dias jogados: <strong>{funnel.avgDaysPlayed ?? 0}</strong> dias</div>
+                  <div>🔑 Com Google: <strong>{funnel.signedInPlayers ?? 0}</strong> · 🙋 Convidados: <strong>{funnel.guestPlayers ?? 0}</strong></div>
+                </div>
               </div>
             </div>
 
@@ -239,7 +405,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
               </div>
 
               <div className="card-subtle stack-sm">
-                <strong style={{ fontSize: '0.9rem' }}>Modos mais jogados (últimas 24h)</strong>
+                <strong style={{ fontSize: '0.9rem' }}>Modos mais visitados (últimas 24h)</strong>
                 <div className="party-mini-scores">
                   {Object.keys(data.modeBreakdown24h || {}).length === 0 ? (
                     <span style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>Sem dados ainda nas últimas 24h.</span>
@@ -259,6 +425,85 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
           </>
         )}
       </div>
+
+      {/* Recent Players Table */}
+      {data && (
+        <div className="card stack-md">
+          <div className="row-between" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
+            <div>
+              <h2 style={{ fontSize: '1.2rem' }}>👥 Quem Jogou Recentemente</h2>
+              <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)', margin: 0 }}>
+                Últimas 30 jogadas registadas (contas Google e convidados no ranking).
+              </p>
+            </div>
+            <div className="subtabs" style={{ margin: 0 }}>
+              {[
+                ['all', 'Todos'],
+                ['classic', '🧭 Clássico'],
+                ['sub15', '🎒 Jovem'],
+                ['special', '✨ Especiais'],
+              ].map(([k, lbl]) => (
+                <button
+                  key={k}
+                  type="button"
+                  className={`subtab ${recentFilter === k ? 'active' : ''}`}
+                  onClick={() => setRecentFilter(k)}
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {recentPlayers.length === 0 ? (
+            <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)', margin: 0 }}>
+              Sem jogadas registadas neste filtro ainda.
+            </p>
+          ) : (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Jogador</th>
+                    <th>Modo</th>
+                    <th>Km</th>
+                    <th>Acertos</th>
+                    <th>Data/Hora</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recentPlayers.map((p) => (
+                    <tr key={p.id}>
+                      <td>
+                        <strong>{p.nickname}</strong>{' '}
+                        <span style={{ fontSize: '0.72rem', color: 'var(--ink-soft)' }}>
+                          {p.isGuest ? '(Convidado)' : ''}
+                        </span>
+                      </td>
+                      <td style={{ fontSize: '0.84rem' }}>
+                        {p.division === 'sub15'
+                          ? `🎒 ${p.journeyId}`
+                          : p.division === 'special'
+                            ? `✨ ${p.journeyId}`
+                            : `🧭 ${p.journeyId}`}
+                      </td>
+                      <td>
+                        <strong>{p.totalKm} km</strong>
+                      </td>
+                      <td style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
+                        {p.hits !== null && p.hits !== undefined ? `${p.hits}/7` : '—'}
+                      </td>
+                      <td style={{ fontSize: '0.8rem', color: 'var(--ink-soft)', whiteSpace: 'nowrap' }}>
+                        {formatShortAt(p.atIso)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Global Live Players Map */}
       {data && <LiveWorldMap geoMap={data.geoMap} />}

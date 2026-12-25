@@ -3835,12 +3835,18 @@ const ALLOWED_TELEMETRY_EVENTS = new Set([
   'journey_started',
   'journey_completed',
   'family_started',
+  'group_room_created',
+  'group_room_joined',
   'whatsapp_share',
+  'copy_share',
   'duel_created',
+  'nudge_sent',
 ]);
 const ALLOWED_TELEMETRY_MODES = new Set([
   'today',
+  'sub15',
   'family',
+  'group_room',
   'natal',
   'praias',
   'vinhos',
@@ -4097,36 +4103,94 @@ function aggregateGeoPoints(sessionList) {
   };
 }
 
-// Admin-only live traffic & player analytics (Online now, 1h, 5h, 24h, 7d + live world map)
+// Admin-only live traffic & player analytics (Online now, 1h/5h/24h/7d/28d, hourly/daily/weekly charts, Clássico vs Jovem, viral funnel, recent players, live world map)
 app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => {
   try {
     const nowMs = Date.now();
+    const todayStr = getLisbonDateStr();
     const MS_5M = 5 * 60 * 1000;
     const MS_1H = 60 * 60 * 1000;
     const MS_5H = 5 * MS_1H;
     const MS_24H = 24 * MS_1H;
     const MS_7D = 7 * MS_24H;
-    const cutoff7d = nowMs - MS_7D;
+    const MS_28D = 28 * MS_24H;
+    const cutoff28d = nowMs - MS_28D;
 
-    const [sessSnap, evSnap] = await Promise.all([
-      db.collection('analyticsSessions').where('lastSeenMs', '>=', cutoff7d).get(),
-      db.collection('analyticsEvents').where('atMs', '>=', cutoff7d).get(),
+    const [sessSnap, evSnap, runsSnap, lbSnap, groupSnap, chalSnap, profSnap] = await Promise.all([
+      db.collection('analyticsSessions').where('lastSeenMs', '>=', cutoff28d).get(),
+      db.collection('analyticsEvents').where('atMs', '>=', cutoff28d).get(),
+      db.collection('journeyRuns').limit(500).get(),
+      db.collection('leaderboardEntries').limit(500).get(),
+      db.collection('groupSessions').limit(150).get(),
+      db.collection('challenges').limit(300).get(),
+      db.collection('userProfiles').limit(500).get(),
     ]);
 
     const sessions = sessSnap.docs.map((d) => d.data());
     const events = evSnap.docs.map((d) => d.data());
+    const runs = runsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    const lbEntries = lbSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    const groupRooms = groupSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    const challenges = chalSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    const nickByUid = new Map();
+    for (const d of profSnap.docs) {
+      const p = d.data() || {};
+      nickByUid.set(d.id, p.nickname || (p.email ? p.email.split('@')[0] : '') || 'Viajante');
+    }
+    for (const lb of lbEntries) {
+      if (lb.nickname && !nickByUid.has(lb.id)) nickByUid.set(lb.id, lb.nickname);
+    }
+
+    const getLisbonDateForMs = (ms) => {
+      try {
+        const parts = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Europe/Lisbon',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+        }).formatToParts(new Date(ms));
+        const y = parts.find((p) => p.type === 'year')?.value;
+        const m = parts.find((p) => p.type === 'month')?.value;
+        const da = parts.find((p) => p.type === 'day')?.value;
+        return `${y}-${m}-${da}`;
+      } catch {
+        return todayStr;
+      }
+    };
+
+    const classifyJourney = (jId) => {
+      const id = String(jId || '');
+      if (id.startsWith('sub15')) return 'sub15';
+      if (id === 'natal-01' || id === 'praias-01' || id === 'vinhos-01') return 'special';
+      return 'classic';
+    };
 
     const buildWindow = (windowMs) => {
       const since = nowMs - windowMs;
       const winSessions = sessions.filter((s) => (s.lastSeenMs || 0) >= since);
       const winEvents = events.filter((e) => (e.atMs || 0) >= since);
+      const started = winEvents.filter((e) => e.type === 'journey_started').length;
+      const completedEvents = winEvents.filter((e) => e.type === 'journey_completed');
+      const completed = completedEvents.length;
+      const sub15Completed = completedEvents.filter((e) => e.mode === 'sub15').length;
+      const classicCompleted = completedEvents.filter((e) => e.mode === 'today' || e.mode === 'archive').length;
+      const whatsappShares = winEvents.filter((e) => e.type === 'whatsapp_share').length;
+      const copyShares = winEvents.filter((e) => e.type === 'copy_share').length;
+      const duelsCreated = winEvents.filter((e) => e.type === 'duel_created').length;
+      const groupCreated = groupRooms.filter((g) => Date.parse(g.createdAt || '') >= since).length;
       return {
         visitors: winSessions.length,
         signedIn: winSessions.filter((s) => s.isSignedIn).length,
-        journeysStarted: winEvents.filter((e) => e.type === 'journey_started').length,
-        journeysCompleted: winEvents.filter((e) => e.type === 'journey_completed').length,
+        journeysStarted: started,
+        journeysCompleted: completed,
+        classicCompleted,
+        sub15Completed,
         familyGames: winEvents.filter((e) => e.type === 'family_started').length,
-        whatsappShares: winEvents.filter((e) => e.type === 'whatsapp_share').length,
+        groupRooms: groupCreated,
+        whatsappShares,
+        copyShares,
+        duelsCreated,
+        completionRate: started > 0 ? Math.min(100, Math.round((completed / started) * 100)) : 0,
       };
     };
 
@@ -4138,6 +4202,7 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
     }
 
     const last24Sessions = sessions.filter((s) => (s.lastSeenMs || 0) >= nowMs - MS_24H);
+    const last7dSessions = sessions.filter((s) => (s.lastSeenMs || 0) >= nowMs - MS_7D);
     const modeBreakdown24h = {};
     const deviceBreakdown24h = { mobile: 0, desktop: 0 };
     for (const s of last24Sessions) {
@@ -4147,24 +4212,243 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
       else deviceBreakdown24h.desktop += 1;
     }
 
-    // 24-hour hourly buckets (oldest -> newest)
+    // 1) 24-hour hourly buckets (oldest -> newest)
     const hourly24h = [];
     for (let i = 23; i >= 0; i--) {
       const bucketEnd = nowMs - i * MS_1H;
       const bucketStart = bucketEnd - MS_1H;
       const d = new Date(bucketEnd);
-      const hourLabel = new Intl.DateTimeFormat('pt-PT', {
-        timeZone: 'Europe/Lisbon',
-        hour: '2-digit',
-      }).format(d) + 'h';
+      const hourLabel =
+        new Intl.DateTimeFormat('pt-PT', {
+          timeZone: 'Europe/Lisbon',
+          hour: '2-digit',
+        }).format(d) + 'h';
       const vCount = sessions.filter((s) => s.lastSeenMs > bucketStart && s.lastSeenMs <= bucketEnd).length;
-      const eCount = events.filter((e) => e.atMs > bucketStart && e.atMs <= bucketEnd).length;
-      hourly24h.push({ hourLabel, visitors: vCount, events: eCount });
+      const bEvents = events.filter((e) => e.atMs > bucketStart && e.atMs <= bucketEnd);
+      const compEvents = bEvents.filter((e) => e.type === 'journey_completed');
+      const waCount = bEvents.filter((e) => e.type === 'whatsapp_share').length;
+      hourly24h.push({
+        label: hourLabel,
+        hourLabel,
+        visitors: vCount,
+        completed: compEvents.length,
+        classicCompleted: compEvents.filter((e) => e.mode !== 'sub15').length,
+        sub15Completed: compEvents.filter((e) => e.mode === 'sub15').length,
+        whatsappShares: waCount,
+        events: bEvents.length,
+      });
     }
+
+    // 2) 14-day daily buckets (oldest -> newest, Lisbon dates)
+    const dailyMap = new Map();
+    const daily14d = [];
+    for (let i = 13; i >= 0; i--) {
+      const dStr = addDaysToDateStr(todayStr, -i);
+      const shortLabel = `${dStr.slice(8, 10)}/${dStr.slice(5, 7)}`;
+      const bucket = {
+        dateStr: dStr,
+        label: shortLabel,
+        visitors: 0,
+        completed: 0,
+        classicCompleted: 0,
+        sub15Completed: 0,
+        whatsappShares: 0,
+        events: 0,
+      };
+      dailyMap.set(dStr, bucket);
+      daily14d.push(bucket);
+    }
+    for (const s of sessions) {
+      const dStr = getLisbonDateForMs(s.lastSeenMs || 0);
+      const b = dailyMap.get(dStr);
+      if (b) b.visitors += 1;
+    }
+    for (const e of events) {
+      const dStr = getLisbonDateForMs(e.atMs || 0);
+      const b = dailyMap.get(dStr);
+      if (!b) continue;
+      b.events += 1;
+      if (e.type === 'journey_completed') {
+        b.completed += 1;
+        if (e.mode === 'sub15') b.sub15Completed += 1;
+        else b.classicCompleted += 1;
+      } else if (e.type === 'whatsapp_share') {
+        b.whatsappShares += 1;
+      }
+    }
+
+    // 3) 4-week weekly buckets (oldest -> newest)
+    const weekly4w = [];
+    for (let w = 3; w >= 0; w--) {
+      const endMs = nowMs - w * MS_7D;
+      const startMs = endMs - MS_7D;
+      const startLabel = getLisbonDateForMs(startMs + MS_24H).slice(5).replace('-', '/');
+      const endLabel = getLisbonDateForMs(endMs).slice(5).replace('-', '/');
+      const wSessions = sessions.filter((s) => s.lastSeenMs > startMs && s.lastSeenMs <= endMs);
+      const wEvents = events.filter((e) => e.atMs > startMs && e.atMs <= endMs);
+      const wComp = wEvents.filter((e) => e.type === 'journey_completed');
+      weekly4w.push({
+        label: w === 0 ? 'Esta sem.' : `${startLabel}–${endLabel}`,
+        visitors: wSessions.length,
+        completed: wComp.length,
+        classicCompleted: wComp.filter((e) => e.mode !== 'sub15').length,
+        sub15Completed: wComp.filter((e) => e.mode === 'sub15').length,
+        whatsappShares: wEvents.filter((e) => e.type === 'whatsapp_share').length,
+        events: wEvents.length,
+      });
+    }
+
+    // 4) Division summary (Clássico vs Voltinha Jovem vs Especiais vs Grupo) from real Firestore docs
+    let classicRuns = 0;
+    let classicTodayRuns = 0;
+    let classicKmSum = 0;
+    const classicUsers = new Set();
+
+    let sub15Runs = 0;
+    let sub15TodayRuns = 0;
+    let sub15KmSum = 0;
+    const sub15Users = new Set();
+
+    let natalRuns = 0;
+    let vinhosRuns = 0;
+    let praiasRuns = 0;
+
+    for (const r of runs) {
+      const div = classifyJourney(r.journeyId);
+      const rDate = r.completedAt ? getLisbonDateForMs(Date.parse(r.completedAt)) : '';
+      const km = Number(r.totalKm) || 0;
+      if (div === 'sub15') {
+        sub15Runs += 1;
+        sub15KmSum += km;
+        if (r.ownerId) sub15Users.add(r.ownerId);
+        if (rDate === todayStr) sub15TodayRuns += 1;
+      } else if (div === 'special') {
+        if (r.journeyId === 'natal-01') natalRuns += 1;
+        else if (r.journeyId === 'vinhos-01') vinhosRuns += 1;
+        else if (r.journeyId === 'praias-01') praiasRuns += 1;
+      } else {
+        classicRuns += 1;
+        classicKmSum += km;
+        if (r.ownerId) classicUsers.add(r.ownerId);
+        if (rDate === todayStr) classicTodayRuns += 1;
+      }
+    }
+
+    // Include guest leaderboard entries in unique player counts & retention
+    let guestPlayers = 0;
+    let signedInPlayers = 0;
+    let returningPlayers = 0;
+    let daysPlayedSum = 0;
+    for (const lb of lbEntries) {
+      if (lb.isGuest) guestPlayers += 1;
+      else signedInPlayers += 1;
+      const dp = Math.max(lb.daysPlayed || 0, lb.sub15DaysPlayed || 0);
+      daysPlayedSum += dp;
+      if (dp >= 2 || (lb.streak || 0) >= 2) returningPlayers += 1;
+      if ((lb.allTimeKm || 0) > 0 || (lb.todayKm || 0) > 0) classicUsers.add(lb.id);
+      if ((lb.sub15AllTimeKm || 0) > 0 || (lb.sub15TodayKm || 0) > 0) sub15Users.add(lb.id);
+    }
+
+    const activeRooms24h = groupRooms.filter((g) => Date.parse(g.expiresAt || '') > nowMs).length;
+    const totalGroupParticipants = groupRooms.reduce(
+      (sum, g) => sum + Object.keys(g.participants || {}).length,
+      0
+    );
+
+    const divisionSummary = {
+      classic: {
+        totalRuns: classicRuns,
+        todayRuns: classicTodayRuns,
+        avgKm: classicRuns > 0 ? Math.round(classicKmSum / classicRuns) : 0,
+        uniquePlayers: classicUsers.size,
+      },
+      sub15: {
+        totalRuns: sub15Runs,
+        todayRuns: sub15TodayRuns,
+        avgKm: sub15Runs > 0 ? Math.round(sub15KmSum / sub15Runs) : 0,
+        uniquePlayers: sub15Users.size,
+      },
+      specials: {
+        totalRuns: natalRuns + vinhosRuns + praiasRuns,
+        natal: natalRuns,
+        vinhos: vinhosRuns,
+        praias: praiasRuns,
+      },
+      groupRooms: {
+        totalRooms: groupRooms.length,
+        activeRooms24h,
+        totalParticipants: totalGroupParticipants,
+      },
+      duels: {
+        totalChallenges: challenges.length,
+      },
+    };
+
+    const w24 = buildWindow(MS_24H);
+    const w7 = buildWindow(MS_7D);
+    const viralFunnel = {
+      whatsappShares24h: w24.whatsappShares,
+      whatsappShares7d: w7.whatsappShares,
+      copyShares7d: w7.copyShares,
+      duels7d: challenges.filter((c) => Date.parse(c.createdAt || '') >= nowMs - MS_7D).length,
+      groupRooms7d: groupRooms.filter((g) => Date.parse(g.createdAt || '') >= nowMs - MS_7D).length,
+      shareRate7d:
+        w7.journeysCompleted > 0
+          ? Math.min(100, Math.round(((w7.whatsappShares + w7.copyShares) / w7.journeysCompleted) * 100))
+          : 0,
+      completionRate7d: w7.completionRate,
+      returningPlayers,
+      totalLeaderboardPlayers: lbEntries.length,
+      returningRatePct: lbEntries.length > 0 ? Math.round((returningPlayers / lbEntries.length) * 100) : 0,
+      avgDaysPlayed: lbEntries.length > 0 ? Number((daysPlayedSum / lbEntries.length).toFixed(1)) : 0,
+      guestPlayers,
+      signedInPlayers,
+    };
+
+    // 5) Recent Players feed (combine signed-in runs + guest leaderboard entries, newest first)
+    const recentItems = [];
+    for (const r of runs) {
+      const atIso = r.completedAt || r.updatedAt || '';
+      const atMs = Date.parse(atIso) || 0;
+      const div = classifyJourney(r.journeyId);
+      const hits = Array.isArray(r.answers) ? r.answers.filter((a) => a?.matched).length : null;
+      recentItems.push({
+        id: `run_${r.id}`,
+        nickname: nickByUid.get(r.ownerId) || 'Viajante',
+        isGuest: false,
+        division: div,
+        journeyId: r.journeyId || '',
+        totalKm: Number(r.totalKm) || 0,
+        hits,
+        timerOff: Boolean(r.timerOff),
+        atIso,
+        atMs,
+      });
+    }
+    for (const lb of lbEntries) {
+      if (!lb.isGuest) continue;
+      const atIso = lb.updatedAt || '';
+      const atMs = Date.parse(atIso) || 0;
+      const isSub15Only = (lb.sub15AllTimeKm || 0) > 0 && !(lb.allTimeKm > 0);
+      recentItems.push({
+        id: `guest_${lb.id}`,
+        nickname: lb.nickname || 'Convidado',
+        isGuest: true,
+        division: isSub15Only ? 'sub15' : 'classic',
+        journeyId: isSub15Only ? 'Voltinha Jovem' : 'Voltinha Clássica',
+        totalKm: isSub15Only ? lb.sub15TodayKm || lb.sub15AllTimeKm || 0 : lb.todayKm || lb.allTimeKm || 0,
+        hits: null,
+        timerOff: false,
+        atIso,
+        atMs,
+      });
+    }
+    recentItems.sort((a, b) => b.atMs - a.atMs);
+    const recentPlayers = recentItems.slice(0, 30).map(({ atMs: _drop, ...rest }) => rest);
 
     const geoOnline = aggregateGeoPoints(onlineSessions);
     const geo24h = aggregateGeoPoints(last24Sessions);
-    const geo7d = aggregateGeoPoints(sessions);
+    const geo7d = aggregateGeoPoints(last7dSessions);
 
     return res.json({
       generatedAt: new Date(nowMs).toISOString(),
@@ -4176,12 +4460,18 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
       windows: {
         h1: buildWindow(MS_1H),
         h5: buildWindow(MS_5H),
-        h24: buildWindow(MS_24H),
-        d7: buildWindow(MS_7D),
+        h24: w24,
+        d7: w7,
+        d28: buildWindow(MS_28D),
       },
       modeBreakdown24h,
       deviceBreakdown24h,
       hourly24h,
+      daily14d,
+      weekly4w,
+      divisionSummary,
+      viralFunnel,
+      recentPlayers,
       geoMap: {
         online: geoOnline,
         h24: geo24h,

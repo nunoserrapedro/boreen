@@ -99,9 +99,13 @@ export default function App() {
         ? 'natal'
         : tab === 'today' && activeArchiveJourney?.id === 'praias-01'
           ? 'praias'
-          : tab === 'today' && activeArchiveJourney
-            ? 'archive'
-            : tab;
+          : tab === 'today' && activeArchiveJourney?.id === 'vinhos-01'
+            ? 'vinhos'
+            : tab === 'today' && (activeArchiveJourney?.isSub15 || (!activeArchiveJourney && gameMode === 'sub15'))
+              ? 'sub15'
+              : tab === 'today' && activeArchiveJourney
+                ? 'archive'
+                : tab;
     trackPageView(activeMode);
     const iv = setInterval(() => {
       if (document.visibilityState === 'visible') {
@@ -109,7 +113,7 @@ export default function App() {
       }
     }, 90000);
     return () => clearInterval(iv);
-  }, [tab, activeArchiveJourney?.id, user?.uid]);
+  }, [tab, activeArchiveJourney?.id, gameMode, user?.uid]);
 
   useEffect(() => {
     const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();

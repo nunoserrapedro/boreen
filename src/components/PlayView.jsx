@@ -197,13 +197,17 @@ export default function PlayView({
     setAppealStatus('');
     setPhase('playing');
     const mode =
-      journey?.id === 'natal-01'
-        ? 'natal'
-        : journey?.id === 'praias-01'
-          ? 'praias'
-          : isArchivePlay
-            ? 'archive'
-            : 'today';
+      journey?.isSub15
+        ? 'sub15'
+        : journey?.id === 'natal-01'
+          ? 'natal'
+          : journey?.id === 'praias-01'
+            ? 'praias'
+            : journey?.id === 'vinhos-01'
+              ? 'vinhos'
+              : isArchivePlay
+                ? 'archive'
+                : 'today';
     trackEvent('journey_started', { mode, label: journey?.id });
   }
 
@@ -358,15 +362,17 @@ export default function PlayView({
     if (nextIdx >= journey.questions.length) {
       setPhase('summary');
       const mode =
-        journey?.id === 'natal-01'
-          ? 'natal'
-          : journey?.id === 'praias-01'
-            ? 'praias'
-            : journey?.id === 'vinhos-01'
-              ? 'vinhos'
-              : isArchivePlay
-                ? 'archive'
-                : 'today';
+        journey?.isSub15
+          ? 'sub15'
+          : journey?.id === 'natal-01'
+            ? 'natal'
+            : journey?.id === 'praias-01'
+              ? 'praias'
+              : journey?.id === 'vinhos-01'
+                ? 'vinhos'
+                : isArchivePlay
+                  ? 'archive'
+                  : 'today';
       trackEvent('journey_completed', { mode, label: journey?.id });
       if (user && !savedToAccount) {
         await persistCompletedRun(answers, user);
