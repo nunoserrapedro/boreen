@@ -85,14 +85,13 @@ const COFFEE_TIERS = [
   { amount: 5, priceLabel: '5 €', label: 'Pequeno-almoço', sub: '5 € · Apoio generoso' },
 ];
 
-function buildSupportHref(baseUrl, amount) {
+function buildSupportHref(baseUrl) {
   const clean = String(baseUrl || '').trim();
   if (!clean) return '';
-  // Revolut.me supports direct amount prefill: https://revolut.me/handle/2eur or similar; keep standard URL safe
-  if (/^https?:\/\/revolut\.me\/[^/]+\/?$/i.test(clean)) {
-    const base = clean.replace(/\/+$/, '');
-    const amtStr = Number.isInteger(amount) ? String(amount) : amount.toFixed(2);
-    return `${base}/${amtStr}eur`;
+  // Revolut.me mobile universal links break if /{amount}eur is appended to the path (opens app home with no payment screen).
+  // Always use the clean official link (e.g. https://revolut.me/handle) so Revolut opens directly on the transfer screen.
+  if (/^https?:\/\/revolut\.me\/[^/]+/i.test(clean)) {
+    return clean.replace(/\/+$/, '');
   }
   return clean;
 }
