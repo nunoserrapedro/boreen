@@ -4485,6 +4485,160 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
       d28: aggregateTrafficSources(MS_28D),
     };
 
+    // 6) Automated Industry Benchmarks & Top 3 "So What?" Report
+    // Daily cadence during the first 7 days post-launch (2026-12-24 -> 2026-12-30), Weekly cadence thereafter
+    const LAUNCH_DATE_LISBON = '2026-12-24';
+    const daysSinceLaunch = Math.max(1, daysBetween(LAUNCH_DATE_LISBON, todayStr) + 1);
+    const isDailyCadence = daysSinceLaunch <= 7;
+    const weekNumber = Math.max(1, Math.ceil(daysSinceLaunch / 7));
+    const evalWin = isDailyCadence ? w24 : w7;
+
+    const totalLb = Math.max(1, lbEntries.length);
+    const accountConvPct = Math.round((signedInPlayers / totalLb) * 100);
+    const shareRateEval =
+      evalWin.journeysCompleted > 0
+        ? Math.min(100, Math.round(((evalWin.whatsappShares + evalWin.copyShares) / evalWin.journeysCompleted) * 100))
+        : viralFunnel.shareRate7d;
+    const completionRateEval = evalWin.completionRate || viralFunnel.completionRate7d;
+    const retentionPct = viralFunnel.returningRatePct;
+    const totalDevices24 = deviceBreakdown24h.mobile + deviceBreakdown24h.desktop;
+    const mobileSharePct = totalDevices24 > 0 ? Math.round((deviceBreakdown24h.mobile / totalDevices24) * 100) : 0;
+    const socialAssets = (divisionSummary.groupRooms.totalRooms || 0) + (divisionSummary.duels.totalChallenges || 0);
+    const socialPer100 = Math.round((socialAssets / totalLb) * 100);
+
+    const benchmarks = [
+      {
+        id: 'retention',
+        label: 'Retenção (≥2 dias jogados)',
+        actualLabel: `${retentionPct}% (${returningPlayers}/${lbEntries.length})`,
+        benchmarkLabel: 'Indústria: 15%–25% (Top: 30%+)',
+        status: retentionPct >= 28 ? 'above' : retentionPct >= 15 ? 'on_track' : 'below',
+      },
+      {
+        id: 'completion',
+        label: 'Taxa de Conclusão',
+        actualLabel: `${completionRateEval}%`,
+        benchmarkLabel: 'Indústria: 55%–70% (Top: 75%+)',
+        status: completionRateEval >= 70 ? 'above' : completionRateEval >= 50 ? 'on_track' : 'below',
+      },
+      {
+        id: 'share_rate',
+        label: 'Taxa de Partilha Viral',
+        actualLabel: `${shareRateEval}%`,
+        benchmarkLabel: 'Indústria: 8%–15% (Top: 20%+)',
+        status: shareRateEval >= 15 ? 'above' : shareRateEval >= 8 ? 'on_track' : 'below',
+      },
+      {
+        id: 'account_conv',
+        label: 'Contas Google (vs Convidados)',
+        actualLabel: `${accountConvPct}% (${signedInPlayers}/${lbEntries.length})`,
+        benchmarkLabel: 'Indústria: 5%–15% (Top: 25%+)',
+        status: accountConvPct >= 25 ? 'above' : accountConvPct >= 10 ? 'on_track' : 'below',
+      },
+      {
+        id: 'social_density',
+        label: 'Salas Grupo + Duelos / 100 jog.',
+        actualLabel: `${socialPer100}`,
+        benchmarkLabel: 'Indústria: 5–10 (Top: 12+)',
+        status: socialPer100 >= 12 ? 'above' : socialPer100 >= 5 ? 'on_track' : 'below',
+      },
+      {
+        id: 'mobile_mix',
+        label: 'Tráfego Telemóvel (24h)',
+        actualLabel: `${mobileSharePct}%`,
+        benchmarkLabel: 'Indústria: 70%–85%',
+        status: mobileSharePct >= 65 ? 'above' : mobileSharePct >= 45 ? 'on_track' : 'below',
+      },
+    ];
+
+    const topInsights = [];
+    // Insight 1: Product-Market Fit / Retention & Login strength
+    if (retentionPct >= 25 || accountConvPct >= 25) {
+      topInsights.push({
+        rank: 1,
+        tone: 'good',
+        badge: '🟢 Produto validado',
+        title: 'Retenção e conversão acima da média da indústria',
+        evidence: `${retentionPct}% de jogadores recorrentes (benchmark: 15–25%) e ${accountConvPct}% com conta Google (benchmark: 5–15%), com média de ${divisionSummary.classic.avgKm} km/jogo.`,
+        soWhat: 'O jogo agarra quem experimenta. O gargalo já não é produto nem dificuldade — foca 80% da energia em distribuição (trazer novos jogadores para o 1.º jogo).',
+      });
+    } else {
+      topInsights.push({
+        rank: 1,
+        tone: 'warn',
+        badge: '🟡 Retenção inicial',
+        title: 'Consolidar hábito diário (Dia 1 → Dia 2)',
+        evidence: `${retentionPct}% de jogadores recorrentes até agora (${returningPlayers}/${lbEntries.length}).`,
+        soWhat: 'Promove o lembrete diário (WhatsApp / Push) logo após o fim do jogo e destaca a série de dias para puxar o regresso no dia seguinte.',
+      });
+    }
+
+    // Insight 2: Viral Sharing & Acquisition
+    if (shareRateEval < 12) {
+      topInsights.push({
+        rank: 2,
+        tone: 'action',
+        badge: '🔴 Alavanca #1 de crescimento',
+        title: 'Aumentar partilhas no WhatsApp e Salas de Grupo 24h',
+        evidence: `Taxa de partilha em ${shareRateEval}% (${evalWin.whatsappShares} WhatsApp + ${evalWin.copyShares} cópias; meta viral: 15–20%).`,
+        soWhat: 'Usa o novo modo "Sala de Grupo 24h" e os Duelos 1v1 em grupos de família/amigos no WhatsApp — cada sala traz 3 a 8 jogadores novos sem custo de aquisição.',
+      });
+    } else {
+      topInsights.push({
+        rank: 2,
+        tone: 'good',
+        badge: '🟢 Motor viral ativo',
+        title: 'Partilhas WhatsApp a puxar crescimento orgânico',
+        evidence: `Taxa de partilha em ${shareRateEval}% (${evalWin.whatsappShares} WhatsApp + ${evalWin.copyShares} cópias) e ${divisionSummary.groupRooms.totalRooms} salas de grupo criadas.`,
+        soWhat: 'Acompanha no cartão "Origem do Tráfego" qual link (?src=wa, ?grupo=, ?desafio= ou Reddit) gera mais jogos concluídos e duplica esse canal.',
+      });
+    }
+
+    // Insight 3: Mode Expansion (Voltinha Jovem / Mobile / Completion)
+    if (completionRateEval > 0 && completionRateEval < 55) {
+      topInsights.push({
+        rank: 3,
+        tone: 'warn',
+        badge: '🟡 Fricção no jogo',
+        title: 'Reduzir desistências a meio das 7 perguntas',
+        evidence: `Taxa de conclusão em ${completionRateEval}% (benchmark: 55–70%).`,
+        soWhat: 'Verifica se a 1.ª pergunta do dia é acessível — começar com uma pergunta fácil e divertida aumenta drasticamente a conclusão até à 7.ª.',
+      });
+    } else if ((divisionSummary.sub15.uniquePlayers || 0) < Math.max(5, Math.round(lbEntries.length * 0.15))) {
+      topInsights.push({
+        rank: 3,
+        tone: 'warn',
+        badge: '🟡 Oportunidade Sub-15',
+        title: 'Voltinha Jovem ainda com grande potencial por explorar',
+        evidence: `Clássico: ${divisionSummary.classic.uniquePlayers} jogadores vs Voltinha Jovem: ${divisionSummary.sub15.uniquePlayers} jogadores (${divisionSummary.sub15.totalRuns} jogos).`,
+        soWhat: 'Com a ortografia relaxada e o Ranking Jovem corrigido, partilha o modo Jovem com pais e grupos de escola — é um público com altíssima partilha boca-a-boca.',
+      });
+    } else {
+      topInsights.push({
+        rank: 3,
+        tone: 'good',
+        badge: '🟢 Efeito família',
+        title: 'Voltinha Clássico + Jovem a crescer em conjunto',
+        evidence: `Clássico (${divisionSummary.classic.uniquePlayers} jog.) + Jovem (${divisionSummary.sub15.uniquePlayers} jog.) + ${divisionSummary.specials.totalRuns} jogos em packs especiais.`,
+        soWhat: 'Mantém 1 pack especial temático por mês (ex.: Carnaval, Futebol, Verão) para reativar jogadores e gerar picos em salas de grupo.',
+      });
+    }
+
+    const benchmarkReport = {
+      cadence: isDailyCadence ? 'daily' : 'weekly',
+      daysSinceLaunch,
+      weekNumber,
+      cadenceLabel: isDailyCadence
+        ? `Diagnóstico Diário · Dia ${daysSinceLaunch} de 7`
+        : `Diagnóstico Semanal · Semana ${weekNumber}`,
+      cadenceHint: isDailyCadence
+        ? 'Atualização diária durante os primeiros 7 dias de lançamento (depois passa automaticamente a semanal).'
+        : 'Atualização semanal com base nos últimos 7 dias.',
+      periodKey: isDailyCadence ? todayStr : getWeekKey(todayStr),
+      benchmarks,
+      topInsights,
+    };
+
     const geoOnline = aggregateGeoPoints(onlineSessions);
     const geo24h = aggregateGeoPoints(last24Sessions);
     const geo7d = aggregateGeoPoints(last7dSessions);
@@ -4511,6 +4665,7 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
       divisionSummary,
       viralFunnel,
       trafficSources,
+      benchmarkReport,
       recentPlayers,
       geoMap: {
         online: geoOnline,

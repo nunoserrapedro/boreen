@@ -443,6 +443,111 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
         )}
       </div>
 
+      {/* Automated Industry Benchmarks & Top 3 "So What?" Card (Daily for Days 1-7, Weekly thereafter) */}
+      {data?.benchmarkReport && (
+        <div className="card stack-md">
+          <div className="row-between" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
+            <div>
+              <span className="category-tag">
+                {data.benchmarkReport.cadence === 'daily' ? '📅 ' : '📆 '}
+                {data.benchmarkReport.cadenceLabel}
+              </span>
+              <h2 style={{ fontSize: '1.25rem', marginTop: '0.35rem' }}>
+                📊 Benchmarks da Indústria & Top 3 "So What?"
+              </h2>
+              <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)', margin: 0 }}>
+                {data.benchmarkReport.cadenceHint}
+              </p>
+            </div>
+            <span style={{ fontSize: '0.78rem', color: 'var(--ink-soft)', fontWeight: 700 }}>
+              Período: {data.benchmarkReport.periodKey}
+            </span>
+          </div>
+
+          <div className="traffic-windows-grid">
+            {(data.benchmarkReport.benchmarks || []).map((b) => {
+              const pillBg =
+                b.status === 'above'
+                  ? '#dcfce7'
+                  : b.status === 'on_track'
+                    ? '#fef9c3'
+                    : '#fee2e2';
+              const pillColor =
+                b.status === 'above'
+                  ? '#166534'
+                  : b.status === 'on_track'
+                    ? '#854d0e'
+                    : '#991b1b';
+              const statusTxt =
+                b.status === 'above'
+                  ? '🟢 Acima'
+                  : b.status === 'on_track'
+                    ? '🟡 Na média'
+                    : '🔴 Abaixo';
+              return (
+                <div key={b.id} className="traffic-window-card">
+                  <div className="row-between" style={{ gap: '0.3rem' }}>
+                    <span className="traffic-window-label">{b.label}</span>
+                    <span
+                      style={{
+                        fontSize: '0.68rem',
+                        fontWeight: 800,
+                        padding: '0.12rem 0.42rem',
+                        borderRadius: '999px',
+                        background: pillBg,
+                        color: pillColor,
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {statusTxt}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: '1.15rem', fontWeight: 800, marginTop: '0.2rem' }}>
+                    {b.actualLabel}
+                  </div>
+                  <div style={{ fontSize: '0.76rem', color: 'var(--ink-muted)', marginTop: '0.15rem' }}>
+                    {b.benchmarkLabel}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="stack-sm">
+            <strong style={{ fontSize: '0.94rem' }}>🎯 Top 3 Conclusões & Ações ("So What?")</strong>
+            {(data.benchmarkReport.topInsights || []).map((ins) => (
+              <div
+                key={ins.rank}
+                className="card-subtle stack-sm"
+                style={{
+                  gap: '0.28rem',
+                  borderLeft: `4px solid ${
+                    ins.tone === 'good'
+                      ? '#16a34a'
+                      : ins.tone === 'action'
+                        ? '#dc2626'
+                        : '#d97706'
+                  }`,
+                }}
+              >
+                <div className="row-between" style={{ gap: '0.4rem', flexWrap: 'wrap' }}>
+                  <strong style={{ fontSize: '0.92rem' }}>
+                    {ins.rank}. {ins.title}
+                  </strong>
+                  <span style={{ fontSize: '0.74rem', fontWeight: 800 }}>{ins.badge}</span>
+                </div>
+                <p style={{ fontSize: '0.83rem', color: 'var(--ink-muted)', margin: 0 }}>
+                  <strong>Dados:</strong> {ins.evidence}
+                </p>
+                <p style={{ fontSize: '0.84rem', margin: 0 }}>
+                  <strong>So what?</strong> {ins.soWhat}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Traffic Sources / Referrers / UTM Card */}
       {data && (() => {
         const rows = data.trafficSources?.[sourceWindow] || [];
