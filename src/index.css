@@ -4129,17 +4129,21 @@ body {
 }
 
 .summary-percentile-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.32rem;
-  margin-top: 0.28rem;
-  padding: 0.24rem 0.64rem;
-  border-radius: 999px;
+  display: inline-block;
+  margin-top: 0.32rem;
+  padding: 0.34rem 0.72rem;
+  border-radius: 12px;
   background: var(--ochre-soft);
   border: 1px solid rgba(214, 150, 34, 0.35);
   color: var(--ink);
-  font-size: 0.8rem;
-  font-weight: 700;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.btn-whatsapp,
+.btn-whatsapp:hover {
+  text-decoration: none !important;
 }
 
 
