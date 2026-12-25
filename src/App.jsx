@@ -429,7 +429,7 @@ export default function App() {
               navigateTab('today');
             }}
           >
-            <VoltinhaLogoMark size={36} />
+            <VoltinhaLogoMark size={44} />
             <span>
               <span className="brand-title">Voltinha</span>
             </span>
