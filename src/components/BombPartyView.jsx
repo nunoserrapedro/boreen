@@ -875,19 +875,19 @@ export default function BombPartyView({ initialCode = '', profile }) {
     );
     const waWinText = `💣 Bomba Voltinha · Partida #${room.roundNumber}\n👑 Vencedor: ${room.winnerName || sorted[0]?.name}!\n${sorted
       .slice(0, 5)
-      .map((p, i) => `${i + 1}. ${p.avatar || '🐓'} ${p.name} (${p.totalPasses} passes${p.rareSaves ? ` · ⚡${p.rareSaves}` : ''})`)
+      .map((p, i) => `${i + 1}. ${p.avatar || '🐓'} ${p.name} (${p.totalPasses} ${p.totalPasses === 1 ? 'passe' : 'passes'}${p.rareSaves ? ` · ⚡${p.rareSaves}` : ''})`)
       .join('\n')}\nJoga grátis em https://voltinha.pt/?src=wa`;
 
     return (
       <>
         <BombExplosionOverlay blast={boomBlast} />
         <div className="card stack-md" style={{ textAlign: 'center' }}>
-        <div style={{ fontSize: '2.4rem', lineHeight: 1 }}>👑</div>
-        <h2 style={{ fontSize: '1.45rem', margin: 0 }}>
+        <div style={{ fontSize: '2rem', lineHeight: 1 }}>👑</div>
+        <h2 style={{ fontSize: '1.35rem', margin: 0 }}>
           {room.winnerName ? `${room.winnerName} sobreviveu à Bomba!` : 'Fim da Partida!'}
         </h2>
         {room.lastEvent?.message && (
-          <p style={{ fontSize: '0.88rem', color: 'var(--ink-muted)', margin: 0 }}>{room.lastEvent.message}</p>
+          <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)', margin: 0 }}>{room.lastEvent.message}</p>
         )}
 
         <div className="stack-sm" style={{ textAlign: 'left' }}>
@@ -896,10 +896,10 @@ export default function BombPartyView({ initialCode = '', profile }) {
               key={p.id}
               className="row-between"
               style={{
-                padding: '0.62rem 0.85rem',
+                padding: '0.58rem 0.8rem',
                 borderRadius: '12px',
                 background: idx === 0 ? 'var(--terracotta-soft)' : 'var(--bg-subtle)',
-                border: idx === 0 ? '1px solid rgba(196, 75, 39, 0.25)' : '1px solid var(--border)',
+                border: idx === 0 ? '1px solid rgba(232, 80, 43, 0.25)' : '1px solid var(--border)',
               }}
             >
               <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '0.38rem' }}>
@@ -908,7 +908,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
                 <span>{p.name} {p.id === playerId ? '(Tu)' : ''}</span>
               </strong>
               <span style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
-                {p.totalPasses} passes {p.rareSaves > 0 ? `· ⚡${p.rareSaves}` : ''} · 🏆 {p.wins}
+                {p.totalPasses} {p.totalPasses === 1 ? 'passe' : 'passes'} {p.rareSaves > 0 ? `· ⚡${p.rareSaves}` : ''} · 🏆 {p.wins}
               </span>
             </div>
           ))}

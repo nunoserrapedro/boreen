@@ -6,7 +6,6 @@ import {
   BookOpen,
   Compass,
   ExternalLink,
-  Flame,
   Menu,
   Moon,
   Radio,
@@ -15,6 +14,7 @@ import {
   Trophy,
   User,
   X,
+  Zap,
 } from 'lucide-react';
 import {
   OperationType,
@@ -34,7 +34,7 @@ import BombPartyView from './components/BombPartyView.jsx';
 import { ArchiveView, MoreView } from './components/ArchiveAndGuideView.jsx';
 import LegalPages from './components/LegalPages.jsx';
 import { ANIMALS } from './data/animals.js';
-import { FaunaIcon } from './components/VoltinhaArt.jsx';
+import { FaunaIcon, MinimalistBombIcon } from './components/VoltinhaArt.jsx';
 import {
   VISUAL_THEMES,
   clearSyncedGuestRuns,
@@ -429,10 +429,20 @@ export default function App() {
               navigateTab('today');
             }}
           >
-            <span className="brand-mark">V</span>
+            <span className="brand-mark brand-mark-v" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 28 28" fill="none">
+                <path
+                  d="M6.5 6.5 L12.4 20.5 C13.2 22.4 15.8 22.4 16.6 20.5 L21.5 6.5"
+                  stroke="#FFFBF4"
+                  strokeWidth="3.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <circle cx="21.5" cy="20.5" r="2.3" fill="#FFC22E" />
+              </svg>
+            </span>
             <span>
               <span className="brand-title">Voltinha</span>
-              <span className="brand-sub">Trivia diária por Portugal</span>
             </span>
           </button>
 
@@ -451,8 +461,9 @@ export default function App() {
               className={`nav-btn ${tab === 'family' ? 'active' : ''}`}
               onClick={() => navigateTab('family')}
             >
-              <Flame size={16} />
+              <MinimalistBombIcon size={17} />
               Bomba
+              <span className="nav-novo-pill">Novo</span>
             </button>
             <button
               className={`nav-btn ${tab === 'leagues' ? 'active' : ''}`}
@@ -477,32 +488,20 @@ export default function App() {
             </button>
             <button
               className={`nav-btn ${tab === 'more' ? 'active' : ''}`}
-              onClick={() => navigateTab('more')}
+              onClick={() => setMenuOpen(true)}
             >
-              <BookOpen size={16} />
-              Mais
+              <Menu size={16} />
+              Menu
             </button>
           </nav>
 
           <div className="nav-actions">
-            <button
-              type="button"
-              className="skin-cycle-mobile-btn theme-mode-toggle"
-              onClick={() => setVisualTheme(visualTheme === 'dark' ? 'board' : 'dark')}
-              title={visualTheme === 'dark' ? 'Mudar para Minimalista Claro' : 'Mudar para Minimalista Escuro'}
-              aria-label={visualTheme === 'dark' ? 'Mudar para modo claro' : 'Mudar para modo escuro'}
-            >
-              {visualTheme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-            </button>
             {user && (profile?.streak || 0) > 0 && (
               <span
-                className="streak-chip"
-                title={`Melhor série: ${profile?.bestStreak || profile.streak} dias · Folgas guardadas: ${profile?.restDaysBanked || 0}/2 (7 dias seguidos = 1 folga)`}
+                className="streak-chip streak-chip-yellow"
+                title={`Melhor série: ${profile?.bestStreak || profile.streak} dias · Folgas guardadas: ${profile?.restDaysBanked || 0}/2`}
               >
-                <Flame size={14} /> {profile.streak}
-                {(profile?.restDaysBanked || 0) > 0 && (
-                  <span style={{ marginLeft: '0.2rem', fontSize: '0.78em' }}>🛡️{profile.restDaysBanked}</span>
-                )}
+                <Zap size={14} fill="#FFC22E" stroke="#B7791F" /> {profile.streak}
               </span>
             )}
             {user ? (
@@ -522,15 +521,6 @@ export default function App() {
                 <span className="signin-mobile-label">Entrar</span>
               </button>
             )}
-            <button
-              type="button"
-              className="skin-cycle-mobile-btn theme-mode-toggle"
-              onClick={() => setMenuOpen(true)}
-              title="Menu e Como jogar"
-              aria-label="Abrir menu"
-            >
-              <Menu size={17} />
-            </button>
           </div>
         </div>
       </header>
@@ -772,10 +762,13 @@ export default function App() {
           Hoje
         </button>
         <button
-          className={`mobile-nav-btn ${tab === 'family' ? 'active' : ''}`}
+          className={`mobile-nav-btn mobile-nav-bomb ${tab === 'family' ? 'active' : ''}`}
           onClick={() => navigateTab('family')}
         >
-          <Flame size={19} />
+          <span className="mobile-nav-icon-wrap">
+            <MinimalistBombIcon size={20} />
+            <span className="mobile-nav-novo">Novo</span>
+          </span>
           Bomba
         </button>
         <button

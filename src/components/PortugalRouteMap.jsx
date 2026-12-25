@@ -125,27 +125,33 @@ export default function PortugalRouteMap({ routeId, km = 0 }) {
         {/* 5 Landmarks */}
         {pts.map((p, idx) => {
           const reached = clampedKm >= p.km;
-          const labelRight = p.sx < 115;
+          const nearTraveler = Math.hypot(p.sx - traveler.sx, p.sy - traveler.sy) < 30;
+          const labelRight = nearTraveler ? p.sx >= traveler.sx : p.sx < 115;
           const prev = idx > 0 ? pts[idx - 1] : null;
           const closeToPrev = prev && Math.abs(p.sy - prev.sy) < 16 && Math.abs(p.sx - prev.sx) < 95;
-          const yOffset = closeToPrev ? (p.sy >= prev.sy ? 9 : -6) : 3;
+          const yOffset = nearTraveler
+            ? (p.sy >= traveler.sy ? 11 : -7)
+            : closeToPrev
+              ? (p.sy >= prev.sy ? 9 : -6)
+              : 3;
           return (
             <g key={p.name}>
               <circle
                 cx={p.sx}
                 cy={p.sy}
                 r={reached ? 5.2 : 4}
-                fill={reached ? '#E65A37' : '#FFFFFF'}
-                stroke={reached ? '#FFFFFF' : '#0B727A'}
+                fill={reached ? '#E8502B' : '#FFFFFF'}
+                stroke={reached ? '#FFFFFF' : '#0B6FD3'}
                 strokeWidth={reached ? 2 : 1.5}
               />
               <text
-                x={labelRight ? p.sx + 8 : p.sx - 8}
+                x={labelRight ? p.sx + 9 : p.sx - 9}
                 y={p.sy + yOffset}
                 textAnchor={labelRight ? 'start' : 'end'}
-                fontSize="8"
+                fontSize="8.2"
                 fontWeight={reached ? '700' : '600'}
-                fill={reached ? '#0F2537' : '#4B6477'}
+                fill={reached ? '#16161D' : '#4B6477'}
+                style={{ paintOrder: 'stroke', stroke: '#FFFBF4', strokeWidth: '2.6px', strokeLinejoin: 'round' }}
               >
                 {p.name}
               </text>

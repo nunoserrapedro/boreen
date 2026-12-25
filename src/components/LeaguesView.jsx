@@ -1192,26 +1192,29 @@ export default function LeaguesView({
                             onClick={() => toggleNudgeRow(rowKey)}
                             title={`Toca para ver troféus de ${p.nickname}`}
                           >
-                            <td style={{ fontWeight: 800, color: 'var(--ink-muted)' }}>{medal}</td>
+                            <td style={{ fontWeight: 800, color: 'var(--ink-muted)', whiteSpace: 'nowrap' }}>{medal}</td>
                             <td style={{ fontWeight: isMe ? 800 : 600 }}>
-                              <span className="player-avatar-icon" title={pAv.name}>{pAv.emoji}</span>
-                              {p.nickname}
-                              {isMe ? ' (tu)' : <span className="nudge-row-cue" aria-hidden="true">👋</span>}
-                              {p.isGuest && (
-                                <span
-                                  style={{
-                                    marginLeft: '0.38rem',
-                                    fontSize: '0.7rem',
-                                    fontWeight: 600,
-                                    color: 'var(--ink-soft)',
-                                    background: 'var(--bg-subtle)',
-                                    padding: '0.1rem 0.4rem',
-                                    borderRadius: '999px',
-                                  }}
-                                >
-                                  Convidado
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'nowrap', maxWidth: '100%' }}>
+                                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                  {p.nickname}{isMe ? ' (tu)' : ''}
                                 </span>
-                              )}
+                                {p.isGuest && (
+                                  <span
+                                    style={{
+                                      fontSize: '0.68rem',
+                                      fontWeight: 600,
+                                      color: 'var(--ink-soft)',
+                                      background: 'var(--bg-subtle)',
+                                      padding: '0.08rem 0.38rem',
+                                      borderRadius: '999px',
+                                      whiteSpace: 'nowrap',
+                                      flexShrink: 0,
+                                    }}
+                                  >
+                                    Convidado
+                                  </span>
+                                )}
+                              </span>
                             </td>
                             <td style={{ fontWeight: 800, color: 'var(--azulejo)', whiteSpace: 'nowrap' }}>
                               {period === 'streak'

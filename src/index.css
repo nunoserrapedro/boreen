@@ -6604,83 +6604,390 @@ body.bomb-screen-shake {
 }
 
 /* =========================================================================
-   MINIMALISMO PORTUGUÊS — AZULEJO, CALÇADA & TERRACOTA (LIGHT + DARK)
+   VOLTINHA VIBRANT MINIMALIST + INDIE 16-BIT BANNERS (360px MOBILE FIRST)
    ========================================================================= */
 
-/* 1. Authentic geometric Portuguese Azulejo diamond frieze at top of screen */
+[data-theme='board'] {
+  --bg: #fffbf4;
+  --bg-subtle: #f5f0e6;
+  --surface: #ffffff;
+  --ink: #16161d;
+  --ink-muted: #57544c;
+  --ink-soft: #78746a;
+  --border: #eae4d9;
+  --border-strong: #d8d0c2;
+  --terracotta: #e8502b;
+  --terracotta-dark: #c93e1d;
+  --terracotta-soft: rgba(232, 80, 43, 0.1);
+  --azulejo: #0b6fd3;
+  --azulejo-soft: rgba(11, 111, 211, 0.1);
+  --ochre: #ffc22e;
+  --ochre-soft: rgba(255, 194, 46, 0.18);
+  --olive: #12995a;
+  --olive-soft: rgba(18, 153, 90, 0.12);
+}
+
+/* Remove heavy azulejo strip & background textures behind text */
 [data-theme='board'] .azulejo-strip,
 [data-theme='dark'] .azulejo-strip {
-  height: 7px !important;
-  background-color: #1b4d7e !important;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='7' viewBox='0 0 28 7'%3E%3Crect width='28' height='7' fill='%231B4D7E'/%3E%3Cpolygon points='7,0.5 13,3.5 7,6.5 1,3.5' fill='%23FBF9F4' opacity='0.92'/%3E%3Ccircle cx='7' cy='3.5' r='1.35' fill='%23C9512C'/%3E%3Cpolygon points='21,0.5 27,3.5 21,6.5 15,3.5' fill='%23FBF9F4' opacity='0.92'/%3E%3Ccircle cx='21' cy='3.5' r='1.35' fill='%23D99B26'/%3E%3C/svg%3E") !important;
-  background-repeat: repeat-x !important;
-  background-size: 28px 7px !important;
+  display: none !important;
 }
 
-[data-theme='dark'] .azulejo-strip {
-  background-color: #163656 !important;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='7' viewBox='0 0 28 7'%3E%3Crect width='28' height='7' fill='%23163656'/%3E%3Cpolygon points='7,0.5 13,3.5 7,6.5 1,3.5' fill='%23E5DEC9' opacity='0.82'/%3E%3Ccircle cx='7' cy='3.5' r='1.35' fill='%23E0633C'/%3E%3Cpolygon points='21,0.5 27,3.5 21,6.5 15,3.5' fill='%23E5DEC9' opacity='0.82'/%3E%3Ccircle cx='21' cy='3.5' r='1.35' fill='%23E5B54F'/%3E%3C/svg%3E") !important;
-}
-
-/* 2. Whisper-subtle Calçada Portuguesa (Mar Largo wave) backdrop in Light Mode */
 [data-theme='board'] body {
-  background-color: #f7f3eb !important;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='32' viewBox='0 0 64 32'%3E%3Cpath d='M0 16 Q16 4 32 16 T64 16' fill='none' stroke='%231B4D7E' stroke-width='1.1' opacity='0.055'/%3E%3Cpath d='M0 32 Q16 20 32 32 T64 32' fill='none' stroke='%231B4D7E' stroke-width='1.1' opacity='0.055'/%3E%3C/svg%3E") !important;
-  background-repeat: repeat !important;
+  background: #fffbf4 !important;
+  background-image: none !important;
+  color: #16161d !important;
 }
 
-/* 3. Whisper-subtle Azulejo rosette lattice backdrop in Dark Mode (deep Atlantic basalt) */
 [data-theme='dark'] body {
-  background-color: #111418 !important;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath d='M24 4 L44 24 L24 44 L4 24 Z' fill='none' stroke='%234D8CC4' stroke-width='0.9' opacity='0.075'/%3E%3Ccircle cx='24' cy='24' r='2.2' fill='%23E0633C' opacity='0.09'/%3E%3C/svg%3E") !important;
-  background-repeat: repeat !important;
+  background: #121418 !important;
+  background-image: none !important;
 }
 
-/* 4. Hand-glazed Portuguese Azulejo Tile Brand Mark */
-[data-theme='board'] .brand-mark,
-[data-theme='dark'] .brand-mark {
-  position: relative;
-  background: linear-gradient(145deg, #1f5a94 0%, #163f6b 100%) !important;
-  color: #fbf9f4 !important;
-  border: 1.5px solid rgba(251, 249, 244, 0.72) !important;
-  box-shadow: 0 2px 8px rgba(27, 77, 126, 0.25), inset 0 0 0 2px rgba(251, 249, 244, 0.22) !important;
-  border-radius: 9px !important;
+/* Option D sculpted Terracotta 'V' Brand Mark */
+.brand-mark-v {
+  background: #e8502b !important;
+  border: none !important;
+  border-radius: 10px !important;
+  width: 34px !important;
+  height: 34px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: 0 2px 6px rgba(232, 80, 43, 0.25) !important;
 }
 
-/* 5. Subtle Azul Azulejo architectural border accent on Topbar, Cards & Mobile Nav */
+.streak-chip-yellow {
+  background: rgba(255, 194, 46, 0.2) !important;
+  color: #7c5200 !important;
+  border: 1px solid rgba(255, 194, 46, 0.55) !important;
+  font-weight: 800 !important;
+}
+
+[data-theme='dark'] .streak-chip-yellow {
+  background: rgba(255, 194, 46, 0.16) !important;
+  color: #ffc22e !important;
+  border-color: rgba(255, 194, 46, 0.35) !important;
+}
+
+/* Clean 1-level cards & hairline borders */
 [data-theme='board'] .topbar {
-  border-bottom: 1px solid rgba(27, 77, 126, 0.14) !important;
-}
-
-[data-theme='dark'] .topbar {
-  border-bottom: 1px solid rgba(77, 140, 196, 0.18) !important;
+  background: rgba(255, 251, 244, 0.94) !important;
+  border-bottom: 1px solid #eae4d9 !important;
 }
 
 [data-theme='board'] .card {
-  border-color: rgba(27, 77, 126, 0.13) !important;
-}
-
-[data-theme='dark'] .card {
-  border-color: rgba(77, 140, 196, 0.16) !important;
+  background: #ffffff !important;
+  border: 1px solid #eae4d9 !important;
+  box-shadow: 0 1px 3px rgba(22, 22, 29, 0.04) !important;
 }
 
 [data-theme='board'] .mobile-nav {
-  border-top: 1px solid rgba(27, 77, 126, 0.14) !important;
+  background: rgba(255, 251, 244, 0.96) !important;
+  border-top: 1px solid #eae4d9 !important;
 }
 
-[data-theme='dark'] .mobile-nav {
-  border-top: 1px solid rgba(77, 140, 196, 0.18) !important;
+/* Terracotta on ALL active states (tabs, toggles, primary CTAs) */
+.mobile-nav-btn.active,
+[data-theme='board'] .mobile-nav-btn.active,
+.nav-btn.active {
+  color: #e8502b !important;
 }
 
-/* 6. Compact icon-only Portuguese avatar grid for Bomba */
+.subtab.active,
+[data-theme='board'] .mode-toggle-btn.active,
+[data-theme='board'] .mode-toggle-btn.sub15.active {
+  background: #e8502b !important;
+  color: #ffffff !important;
+  border-color: #e8502b !important;
+}
+
+.subtabs {
+  display: flex;
+  flex-wrap: nowrap !important;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  gap: 0.35rem;
+}
+
+.subtabs::-webkit-scrollbar {
+  display: none;
+}
+
+.subtab {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Bottom nav Bomba 'Novo' micro badge (replaces floating FAB) */
+.mobile-nav-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mobile-nav-novo {
+  position: absolute;
+  top: -6px;
+  right: -18px;
+  background: #e8502b;
+  color: #ffffff;
+  font-size: 0.56rem;
+  font-weight: 800;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+
+.nav-novo-pill {
+  background: #e8502b;
+  color: #ffffff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 0.1rem 0.36rem;
+  border-radius: 999px;
+  margin-left: 0.25rem;
+}
+
+/* 4 Slim Indie Pixel-Art Banners (1/3 shorter, zero text over art) */
+.pt-indie-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+}
+
+.pt-indie-banner {
+  position: relative;
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #0b6fd3;
+}
+
+.pt-indie-slim {
+  height: 62px;
+}
+
+.pt-indie-play {
+  height: 68px;
+}
+
+.pt-indie-hero-tall {
+  height: 148px;
+  border-radius: 0;
+  border: none;
+}
+
+.pt-indie-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.pt-indie-trail {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  background: #e8502b;
+  transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 2;
+}
+
+.pt-indie-vehicle {
+  position: absolute;
+  bottom: 4px;
+  transform: translateX(-50%);
+  transition: left 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 3;
+  pointer-events: none;
+}
+
+.pt-indie-scale {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pt-indie-scale-mid {
+  color: #e8502b;
+  font-weight: 800;
+}
+
+/* Subtle indie animations (tram, boat, dashes) */
+.pt-indie-tram {
+  animation: ptIndieTram 11s linear infinite alternate;
+}
+
+@keyframes ptIndieTram {
+  0% { transform: translateX(-28px); }
+  100% { transform: translateX(18px); }
+}
+
+.pt-indie-boat {
+  animation: ptIndieBoat 8s ease-in-out infinite alternate;
+}
+
+@keyframes ptIndieBoat {
+  0% { transform: translate(-18px, 0px); }
+  50% { transform: translate(0px, -1px); }
+  100% { transform: translate(18px, 0px); }
+}
+
+.pt-indie-dashes {
+  animation: ptIndieDashes 2.4s linear infinite;
+}
+
+@keyframes ptIndieDashes {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-16px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pt-indie-tram,
+  .pt-indie-boat,
+  .pt-indie-dashes,
+  .pt-scene-van-cruise,
+  .bomb-pixel-spark {
+    animation: none !important;
+  }
+}
+
+/* 2-line answer wrapping (no mid-sentence truncation) */
+.recap-card {
+  align-items: flex-start !important;
+}
+
+.recap-card-ans {
+  white-space: normal !important;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.32;
+}
+
+/* Clean collapsible accordions (Map, O que Portugal disse, Explorer) */
+.voltinha-accordion {
+  border-top: 1px solid var(--border);
+  padding-top: 0.65rem;
+}
+
+.voltinha-accordion-card {
+  border-top: 1px solid var(--border);
+  padding: 0.85rem 1rem !important;
+}
+
+.voltinha-accordion-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.94rem;
+  color: var(--ink);
+  min-height: 36px;
+}
+
+.voltinha-accordion-summary::-webkit-details-marker {
+  display: none;
+}
+
+.voltinha-accordion-summary::after {
+  content: '▾';
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  transition: transform 0.16s ease;
+}
+
+.voltinha-accordion[open] > .voltinha-accordion-summary::after {
+  transform: rotate(180deg);
+}
+
+.voltinha-accordion-body {
+  padding-top: 0.75rem;
+}
+
+/* Compact tappable Archive cards */
+.archive-compact-card {
+  padding: 0.85rem 1rem !important;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.archive-compact-card:hover {
+  border-color: var(--border-strong);
+}
+
+.archive-compact-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.archive-compact-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.archive-compact-num {
+  color: #e8502b;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.archive-compact-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.archive-answers-link {
+  background: none;
+  border: none;
+  padding: 0.2rem 0.1rem;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #0b6fd3;
+  cursor: pointer;
+}
+
+.archive-answers-link:hover {
+  text-decoration: underline;
+}
+
+/* Compact icon-only Portuguese avatar grid for Bomba (fits 1 screen at 360px) */
 .pt-avatar-grid-compact {
-  gap: 0.35rem !important;
+  gap: 0.3rem !important;
 }
 
 .pt-avatar-tile-compact {
-  padding: 0.42rem 0.2rem !important;
-  min-height: 44px;
+  padding: 0.32rem 0.15rem !important;
+  min-height: 38px;
   justify-content: center;
 }
+
 
 

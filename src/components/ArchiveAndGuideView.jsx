@@ -101,69 +101,55 @@ export function ArchiveView({ journeys, user, appConfig = {}, onRequireSignIn, o
       {loadingInspect && <div className="card">A carregar respostas…</div>}
 
       <div className="stack-sm">
-        {(journeys || []).map((j) => (
-          <div key={j.id} className="card row-between" style={{ padding: '1.1rem 1.25rem' }}>
-            <div>
-              <div className="row">
-                <span className="category-tag">
-                  {j.badgeLabel ? j.badgeLabel : `#${String(j.number).padStart(3, '0')} · ${j.dateStr}`}
-                </span>
+        {(journeys || []).map((j) => {
+          const editionPrefix = j.badgeLabel ? j.badgeLabel : `#${String(j.number).padStart(3, '0')}`;
+          return (
+            <div
+              key={j.id}
+              className="card archive-compact-card"
+              role={!j.isToday ? 'button' : undefined}
+              tabIndex={!j.isToday ? 0 : undefined}
+              onClick={() => !j.isToday && handlePlay(j)}
+              onKeyDown={(e) => {
+                if (!j.isToday && (e.key === 'Enter' || e.key === ' ')) {
+                  e.preventDefault();
+                  handlePlay(j);
+                }
+              }}
+            >
+              <div className="archive-compact-top">
+                <h3 className="archive-compact-title">
+                  <span className="archive-compact-num">{editionPrefix}</span>
+                  <span> · {j.theme || j.routeName}</span>
+                </h3>
                 {j.isToday && (
-                  <span className="km-badge" style={{ background: 'var(--terracotta-soft)', color: 'var(--terracotta-dark)' }}>
+                  <span className="km-badge" style={{ background: 'var(--terracotta-soft)', color: 'var(--terracotta)' }}>
                     Hoje
                   </span>
                 )}
-                {j.isSpecial && (
-                  <span
-                    className="km-badge"
-                    style={
-                      j.isSub15
-                        ? { background: 'var(--olive-soft)', color: 'var(--olive)' }
-                        : { background: 'var(--azulejo-soft)', color: 'var(--azulejo)' }
-                    }
+              </div>
+              <div className="archive-compact-foot">
+                <span style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
+                  {j.completed ? 'Concluída' : j.isToday ? 'Em curso hoje' : j.dateStr || j.routeName}
+                  {' · '}
+                  {j.totalPlayers} {j.totalPlayers === 1 ? 'viajante' : 'viajantes'}
+                </span>
+                {!j.isToday && (
+                  <button
+                    type="button"
+                    className="archive-answers-link"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openAnswers(j.id);
+                    }}
                   >
-                    {j.isSub15
-                      ? '⚡ Pack Jovem'
-                      : j.id === 'natal-01'
-                        ? '🎄 Especial'
-                        : j.id === 'vinhos-01'
-                          ? '🍷 Especial'
-                          : '🏖️ Especial'}
-                  </span>
-                )}
-                {j.isAbroad && (
-                  <span className="km-badge" style={{ background: 'var(--azulejo-soft)', color: 'var(--azulejo)' }}>
-                    Pelo Mundo
-                  </span>
-                )}
-                {j.completed && (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', color: 'var(--olive)', fontSize: '0.82rem', fontWeight: 700 }}>
-                    <CheckCircle2 size={15} /> Concluída
-                  </span>
+                    Respostas
+                  </button>
                 )}
               </div>
-              <h3 style={{ fontSize: '1.18rem', marginTop: '0.2rem' }}>{j.theme || j.routeName}</h3>
-              <div style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
-                {j.routeName} · {j.totalPlayers} {j.totalPlayers === 1 ? 'viajante' : 'viajantes'}
-              </div>
             </div>
-
-            <div className="row">
-              {!j.isToday && (
-                <button className="btn btn-secondary btn-sm" onClick={() => openAnswers(j.id)}>
-                  <Eye size={15} />
-                  Respostas
-                </button>
-              )}
-              {!j.isToday && (
-                <button className="btn btn-primary btn-sm" onClick={() => handlePlay(j)}>
-                  <Play size={15} />
-                  {j.completed ? 'Ver resultado' : 'Jogar'}
-                </button>
-              )}
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <AdSenseSlot config={appConfig} placement="archive" />

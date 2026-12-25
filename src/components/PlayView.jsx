@@ -646,8 +646,6 @@ export default function PlayView({
             </div>
           </div>
         </div>
-
-        {onOpenBomb && <BombFabOverlay onLaunch={onOpenBomb} soundEnabled={soundEnabled} />}
       </div>
     );
   }
@@ -978,7 +976,12 @@ export default function PlayView({
   const scoreDist = Array.isArray(revealData?.scoreDistribution) ? revealData.scoreDistribution : [];
   const percentileBetter =
     scoreDist.length >= 3
-      ? Math.round((scoreDist.filter((s) => s < totalKm).length / scoreDist.length) * 100)
+      ? Math.round(
+          ((scoreDist.filter((s) => s < totalKm).length +
+            0.5 * scoreDist.filter((s) => s === totalKm).length) /
+            scoreDist.length) *
+            100
+        )
       : null;
 
   return (
@@ -1004,13 +1007,6 @@ export default function PlayView({
       )}
 
       <div className="card stack-md summary-hero-card">
-        <PortugueseRoadScene
-          km={animatedTotalKm}
-          routeName={journey.route?.name || 'Voltinha'}
-          stepLabel={`${animatedTotalKm} / 700 km`}
-          variant="play"
-          avatarId={avatarId}
-        />
         <div className="summary-hero-head">
           <span className="category-tag summary-hero-eyebrow">
             {journey.badgeLabel
@@ -1018,12 +1014,12 @@ export default function PlayView({
               : `Voltinha #${numStr} · ${journey.theme || journey.route?.name}`}
           </span>
           <h1 className="summary-km-title">
-            {animatedTotalKm} km <span className="summary-km-sub">percorridos</span>
+            {animatedTotalKm} km
           </h1>
           <div className="summary-meta-row">
             {percentileBetter !== null && (
               <span className="summary-percentile-pill">
-                🏆 Melhor do que <strong>{percentileBetter}%</strong> {isArchivePlay ? 'nesta voltinha' : 'hoje'}
+                Melhor do que <strong>{percentileBetter}%</strong> {isArchivePlay ? 'nesta voltinha' : 'hoje'}
               </span>
             )}
             {!isArchivePlay && midnightSec !== null && (
@@ -1031,27 +1027,6 @@ export default function PlayView({
                 <Clock size={12} />
                 Próxima em <strong>{formatCountdown(midnightSec)}</strong>
               </span>
-            )}
-          </div>
-          <div className="row summary-desktop-shortcuts" style={{ justifyContent: 'center', flexWrap: 'wrap', gap: '0.4rem', marginTop: '0.2rem' }}>
-            {onOpenRanking && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={onOpenRanking}
-              >
-                <Trophy size={14} />
-                Ranking
-              </button>
-            )}
-            {onOpenBomb && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={onOpenBomb}
-              >
-                💣 Bomba
-              </button>
             )}
           </div>
         </div>
@@ -1065,6 +1040,14 @@ export default function PlayView({
           user={user}
           profile={profile}
           activeChallenge={matchingChallenge}
+        />
+
+        <PortugueseRoadScene
+          km={animatedTotalKm}
+          routeName={journey.route?.name || 'Voltinha'}
+          stepLabel={`${animatedTotalKm} km`}
+          variant="play"
+          avatarId={avatarId}
         />
 
         <div className="recap-grid">
@@ -1182,44 +1165,31 @@ export default function PlayView({
           </div>
         )}
 
-        <div style={{ maxWidth: '420px', margin: '0 auto', width: '100%' }}>
-          <PortugalRouteMap routeId={journey.routeId} km={totalKm} />
-        </div>
+        <details className="voltinha-accordion">
+          <summary className="voltinha-accordion-summary">
+            <span>Mapa do percurso</span>
+          </summary>
+          <div className="voltinha-accordion-body">
+            <div style={{ maxWidth: '380px', margin: '0 auto', width: '100%' }}>
+              <PortugalRouteMap routeId={journey.routeId} km={totalKm} />
+            </div>
+          </div>
+        </details>
 
         <DailyReminderCard appConfig={appConfig} compact />
       </div>
 
-      {/* Post-game Bomba Voltinha CTA — keeps players playing with friends after finishing today's journey */}
-      {onOpenBomb && (
-        <button
-          type="button"
-          className="district-battle-slim-cta"
-          onClick={onOpenBomb}
-        >
-          <span>
-            💣 <strong>Queres continuar?</strong> Joga a <strong>Bomba Voltinha</strong> com amigos (2–10 telemóveis)
-          </span>
-          <ArrowRight size={15} style={{ flexShrink: 0 }} />
-        </button>
-      )}
-
-      {/* Tasteful Support & Post-Game AdSense / Sponsor Slot */}
-      <BicaSupportCard config={appConfig} compact />
-      <AdSenseSlot config={appConfig} placement="results" />
-
       {revealData?.whatPortugalSaid && (
-        <div className="card stack-md">
-          <div className="row-between">
-            <div className="row">
-              <Sparkles size={19} color="var(--ochre)" />
-              <h2 style={{ fontSize: '1.3rem' }}>O que Portugal disse</h2>
-            </div>
+        <details className="card voltinha-accordion voltinha-accordion-card">
+          <summary className="voltinha-accordion-summary">
+            <span>O que Portugal disse</span>
+          </summary>
+          <div className="voltinha-accordion-body stack-md">
             <span style={{ fontSize: '0.8rem', color: 'var(--ink-soft)' }}>
               {hasRealPercents
                 ? `${revealData.journey.totalPlayers} viajantes · % reais ativos`
                 : `Raridade pré-definida (% reais ativam a partir de ${revealData.journey.percentThreshold || 30} jogadores)`}
             </span>
-          </div>
           <div className="grid-3">
             <div className="stat-tile">
               <div className="stat-label">Avistamento mais raro</div>
@@ -1283,11 +1253,21 @@ export default function PlayView({
               )}
             </div>
           </div>
-        </div>
+          </div>
+        </details>
       )}
 
-      {/* Answer Explorer — Anti-cheat curated view today (Top 5 + mine + 2 rare highlights); full explorer unlocked in Archive */}
-      <div className="card stack-md" id="answer-explorer-card" style={{ userSelect: 'none', WebkitUserSelect: 'none' }}>
+      {/* Answer Explorer — Collapsed by default on Hoje; open in Archive */}
+      <details
+        className="card voltinha-accordion voltinha-accordion-card"
+        id="answer-explorer-card"
+        open={isArchivePlay || undefined}
+        style={{ userSelect: 'none', WebkitUserSelect: 'none' }}
+      >
+        <summary className="voltinha-accordion-summary">
+          <span>{isArchivePlay ? 'Respostas que contavam' : 'Estatísticas e destaques de hoje'}</span>
+        </summary>
+        <div className="voltinha-accordion-body stack-md">
         <div className="row-between" style={{ gap: '0.6rem', flexWrap: 'wrap' }}>
           <div>
             <h2 style={{ fontSize: '1.22rem' }}>
@@ -1449,8 +1429,24 @@ export default function PlayView({
               );
             })
         )}
-      </div>
-      {onOpenBomb && <BombFabOverlay onLaunch={onOpenBomb} soundEnabled={soundEnabled} />}
+        </div>
+      </details>
+
+      {onOpenBomb && (
+        <button
+          type="button"
+          className="district-battle-slim-cta"
+          onClick={onOpenBomb}
+        >
+          <span>
+            <strong>Bomba Voltinha</strong> · Joga ao vivo com amigos (2–10 telemóveis)
+          </span>
+          <ArrowRight size={15} style={{ flexShrink: 0 }} />
+        </button>
+      )}
+
+      <BicaSupportCard config={appConfig} compact />
+      <AdSenseSlot config={appConfig} placement="results" />
     </div>
   );
 }

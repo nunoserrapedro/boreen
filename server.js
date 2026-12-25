@@ -1969,7 +1969,24 @@ app.get('/api/leagues/global', async (_req, res) => {
       awardsById.set(aDoc.id, aDoc.data() || {});
     }
 
-    const rawPlayers = Array.from(playersById.values());
+    const dedupLeaderboard = (list) => {
+      const byName = new Map();
+      for (const p of list) {
+        const key = normalizePt(p.nickname || '') || p.id;
+        const prev = byName.get(key);
+        if (!prev) {
+          byName.set(key, p);
+        } else {
+          // Prefer signed-in account over guest, or higher today/week/allTime km
+          const prevScore = (prev.isGuest ? 0 : 1e9) + (prev.todayKm || 0) * 1e4 + (prev.allTimeKm || 0);
+          const curScore = (p.isGuest ? 0 : 1e9) + (p.todayKm || 0) * 1e4 + (p.allTimeKm || 0);
+          if (curScore > prevScore) byName.set(key, p);
+        }
+      }
+      return Array.from(byName.values());
+    };
+
+    const rawPlayers = dedupLeaderboard(Array.from(playersById.values()));
     const todayRankedIds = rawPlayers
       .filter((p) => p.todayKm >= 50)
       .sort((a, b) => b.todayKm - a.todayKm)
@@ -1999,7 +2016,7 @@ app.get('/api/leagues/global', async (_req, res) => {
       };
     });
 
-    const rawSub15 = Array.from(sub15ById.values());
+    const rawSub15 = dedupLeaderboard(Array.from(sub15ById.values()));
     const sub15TodayRanked = rawSub15
       .filter((p) => p.todayKm >= 50)
       .sort((a, b) => b.todayKm - a.todayKm)
@@ -6723,7 +6740,7 @@ function deduplicateBombPlayers(players = []) {
   const seen = new Set();
   const unique = [];
   for (const p of players) {
-    const key = String(p?.name || '').trim().toLowerCase();
+    const key = normalizePt(String(p?.name || '').trim());
     if (!key || seen.has(key)) continue;
     seen.add(key);
     unique.push(p);
@@ -6921,9 +6938,9 @@ app.post('/api/bomb/:code/join', async (req, res) => {
 
     // Reconnect if a player with the same nickname is already in this room
     // (prevents duplicate entries when a host/player re-opens their own WhatsApp invite link)
-    const normNick = nickname.toLowerCase();
+    const normNick = normalizePt(nickname);
     const existingPlayer = (room.players || []).find(
-      (p) => String(p.name || '').trim().toLowerCase() === normNick
+      (p) => normalizePt(String(p.name || '').trim()) === normNick
     );
     if (existingPlayer) {
       return res.json({ playerId: existingPlayer.id, reconnected: true, room: serializeBombRoom(room) });
