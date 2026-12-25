@@ -5288,7 +5288,8 @@ table th {
   top: 46%;
   left: 50%;
   transform: translate(-50%, -50%);
-  font-size: clamp(2.8rem, 13vw, 5.2rem);
+  text-align: center;
+  font-size: clamp(2.6rem, 12vw, 5rem);
   font-weight: 900;
   letter-spacing: 0.04em;
   color: #ffd21e;
@@ -5297,7 +5298,31 @@ table th {
     -3px -3px 0 #e11d48,
     0 12px 36px rgba(17, 24, 39, 0.55);
   white-space: nowrap;
-  animation: bomb-mega-boom-pop 0.62s cubic-bezier(0.18, 1, 0.3, 1) forwards;
+  animation: bomb-mega-boom-pop 0.78s cubic-bezier(0.18, 1, 0.3, 1) forwards;
+}
+
+.bomb-mega-sub {
+  margin-top: 0.2rem;
+  font-size: clamp(1rem, 4.2vw, 1.55rem);
+  font-weight: 800;
+  color: #ffffff;
+  text-shadow: 2px 2px 0 #111827, 0 4px 14px rgba(17, 24, 39, 0.7);
+}
+
+.bomb-shatter-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 6px rgba(17, 24, 39, 0.85)) drop-shadow(0 0 12px rgba(255, 210, 30, 0.7));
+  animation: bomb-shatter-fade 0.78s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes bomb-shatter-fade {
+  0% { opacity: 0; transform: scale(0.82); }
+  12% { opacity: 1; transform: scale(1.02); }
+  62% { opacity: 0.88; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.08); }
 }
 
 body.bomb-screen-shake {

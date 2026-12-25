@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Copy, Check, HelpCircle, MessageCircle, Play, RotateCcw, Send, Users } from 'lucide-react';
 import { apiFetch } from '../firebase.js';
 import { playChime, playSoftReject } from '../utils/sound.js';
@@ -6,6 +7,139 @@ import { loadGuestNickname, saveGuestNickname } from '../utils/guestStorage.js';
 import { trackEvent } from '../utils/analytics.js';
 
 const STORAGE_KEY = 'voltinha_bomb_room_v1';
+
+const BOMB_SHARDS = [
+  { dx: '-46vw', dy: '-38vh', rot: '-260deg', color: '#FFD21E', size: 18, delay: 0 },
+  { dx: '44vw', dy: '-36vh', rot: '250deg', color: '#FF5449', size: 20, delay: 10 },
+  { dx: '-50vw', dy: '12vh', rot: '-190deg', color: '#FF8C1A', size: 16, delay: 15 },
+  { dx: '48vw', dy: '16vh', rot: '210deg', color: '#FFD21E', size: 18, delay: 12 },
+  { dx: '-28vw', dy: '-44vh', rot: '-310deg', color: '#E11D48', size: 20, delay: 5 },
+  { dx: '26vw', dy: '-46vh', rot: '295deg', color: '#FFF066', size: 16, delay: 20 },
+  { dx: '-40vw', dy: '42vh', rot: '-270deg', color: '#FF5449', size: 19, delay: 10 },
+  { dx: '38vw', dy: '44vh', rot: '230deg', color: '#FF8C1A', size: 20, delay: 8 },
+  { dx: '0vw', dy: '-48vh', rot: '180deg', color: '#FFFFFF', size: 15, delay: 0 },
+  { dx: '-16vw', dy: '48vh', rot: '-195deg', color: '#FFD21E', size: 17, delay: 18 },
+  { dx: '18vw', dy: '50vh', rot: '255deg', color: '#E11D48', size: 16, delay: 6 },
+  { dx: '-54vw', dy: '-10vh', rot: '-330deg', color: '#FFFFFF', size: 14, delay: 25 },
+  { dx: '54vw', dy: '-8vh', rot: '320deg', color: '#FFFFFF', size: 14, delay: 22 },
+  { dx: '-22vw', dy: '-20vh', rot: '-145deg', color: '#FFF066', size: 22, delay: 0 },
+  { dx: '20vw', dy: '-18vh', rot: '155deg', color: '#FF6B2B', size: 22, delay: 0 },
+  { dx: '-26vw', dy: '24vh', rot: '-215deg', color: '#FFFFFF', size: 16, delay: 14 },
+  { dx: '24vw', dy: '26vh', rot: '205deg', color: '#FFD21E', size: 18, delay: 10 },
+  { dx: '-42vw', dy: '26vh', rot: '-265deg', color: '#E11D48', size: 17, delay: 28 },
+  { dx: '42vw', dy: '-24vh', rot: '245deg', color: '#FFD21E', size: 15, delay: 26 },
+  { dx: '-12vw', dy: '38vh', rot: '-165deg', color: '#FF8C1A', size: 17, delay: 18 },
+  { dx: '12vw', dy: '-36vh', rot: '175deg', color: '#FF5449', size: 19, delay: 12 },
+  { dx: '-34vw', dy: '4vh', rot: '-290deg', color: '#111827', size: 14, delay: 20 },
+  { dx: '34vw', dy: '6vh', rot: '280deg', color: '#111827', size: 14, delay: 20 },
+  { dx: '-8vw', dy: '-28vh', rot: '130deg', color: '#FFFFFF', size: 13, delay: 15 },
+];
+
+function playBombExplosionSound() {
+  if (typeof window === 'undefined') return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+
+    // Deep sub-bass boom
+    const osc = ctx.createOscillator();
+    const oscGain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(170, now);
+    osc.frequency.exponentialRampToValueAtTime(26, now + 0.5);
+    oscGain.gain.setValueAtTime(0.36, now);
+    oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.54);
+    osc.connect(oscGain);
+    oscGain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.56);
+
+    // Filtered explosion blast + shatter crackle
+    const bufferSize = Math.floor(ctx.sampleRate * 0.62);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.25);
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(2400, now);
+    filter.frequency.exponentialRampToValueAtTime(140, now + 0.6);
+
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.setValueAtTime(0.5, now);
+    noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.62);
+
+    noise.connect(filter);
+    filter.connect(noiseGain);
+    noiseGain.connect(ctx.destination);
+    noise.start(now);
+    noise.stop(now + 0.64);
+
+    setTimeout(() => ctx.close().catch(() => {}), 750);
+  } catch {
+    // ignore if audio blocked
+  }
+}
+
+function BombExplosionOverlay({ blast }) {
+  if (!blast || typeof document === 'undefined') return null;
+  const isElim = Boolean(blast.eliminated);
+  return createPortal(
+    <div className="bomb-fullscreen-blast" aria-hidden="true">
+      <div className="bomb-screen-flash" />
+      {/* Full-screen shatter crack lines */}
+      <svg className="bomb-shatter-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <g stroke="#FFFFFF" strokeWidth="0.55" fill="none" strokeLinecap="square">
+          <polyline points="50,50 42,35 28,22 10,8" />
+          <polyline points="50,50 61,34 78,18 94,4" />
+          <polyline points="50,50 66,46 84,54 100,62" />
+          <polyline points="50,50 58,68 72,82 88,98" />
+          <polyline points="50,50 41,66 26,84 12,100" />
+          <polyline points="50,50 32,54 14,48 0,40" />
+          <polyline points="50,50 48,26 52,12 46,0" />
+          <polyline points="50,50 53,74 47,89 52,100" />
+          <polyline points="42,35 55,28 61,34 68,46 58,68 41,66 32,54 42,35" strokeWidth="0.38" opacity="0.85" />
+          <polyline points="28,22 48,14 78,18 84,54 72,82 26,84 14,48 28,22" strokeWidth="0.28" opacity="0.65" />
+        </g>
+      </svg>
+      <div className="bomb-origin-burst" style={{ left: '50%', top: '48%' }}>
+        <span className="bomb-ring-mega bomb-ring-1" />
+        <span className="bomb-ring-mega bomb-ring-2" />
+        <span className="bomb-ring-mega bomb-ring-3" />
+        {BOMB_SHARDS.map((p, idx) => (
+          <span
+            key={idx}
+            className="bomb-debris-pixel"
+            style={{
+              '--dx': p.dx,
+              '--dy': p.dy,
+              '--rot': p.rot,
+              background: p.color,
+              width: `${p.size}px`,
+              height: `${p.size}px`,
+              animationDelay: `${p.delay}ms`,
+            }}
+          />
+        ))}
+      </div>
+      <div className="bomb-mega-boom">
+        <div>{isElim ? '💀 ELIMINADO!' : '💥 BOOM!'}</div>
+        {blast.playerName && (
+          <div className="bomb-mega-sub">
+            {blast.playerName} {isElim ? 'saiu do jogo' : 'perdeu -1 ❤️'}
+          </div>
+        )}
+      </div>
+    </div>,
+    document.body
+  );
+}
 
 const BOMB_RULES = [
   {
@@ -114,6 +248,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
   const [error, setError] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
   const [showRules, setShowRules] = useState(false);
+  const [boomBlast, setBoomBlast] = useState(null);
 
   // Active gameplay state
   const [guess, setGuess] = useState('');
@@ -127,6 +262,43 @@ export default function BombPartyView({ initialCode = '', profile }) {
 
   const isMyTurn = Boolean(room?.status === 'playing' && room?.activePlayerId === playerId);
   const mePlayer = (room?.players || []).find((p) => p.id === playerId) || null;
+
+  // Trigger dramatic full-screen shake + shatter + explosion on every fresh BOOM event!
+  useEffect(() => {
+    const ev = room?.lastEvent;
+    if (!ev?.at || ev.at === lastEventAtRef.current) return;
+    lastEventAtRef.current = ev.at;
+
+    // Ignore stale events older than 8s when first joining/reloading a room
+    const serverNow = Date.now() + clockOffsetRef.current;
+    if (serverNow - ev.at > 8000) return;
+
+    if (ev.type === 'boom') {
+      const eliminated = /eliminado|💀/i.test(ev.message || '');
+      playBombExplosionSound();
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        try {
+          navigator.vibrate([70, 30, 120]);
+        } catch {}
+      }
+      document.body.classList.remove('bomb-screen-shake');
+      // Force reflow so rapid consecutive shakes re-trigger cleanly
+      void document.body.offsetWidth;
+      document.body.classList.add('bomb-screen-shake');
+      setBoomBlast({ at: ev.at, playerName: ev.playerName || '', eliminated });
+      const t1 = setTimeout(() => document.body.classList.remove('bomb-screen-shake'), 560);
+      const t2 = setTimeout(() => setBoomBlast(null), 820);
+      return () => {
+        clearTimeout(t1);
+        clearTimeout(t2);
+      };
+    } else if (ev.type === 'rare_pass') {
+      playChime(100, true);
+    } else if (ev.type === 'pass') {
+      playChime(40, true);
+    }
+    return undefined;
+  }, [room?.lastEvent?.at]);
 
   // Sync URL ?bomba=CODE if user opens a new invite link while saved in another room
   useEffect(() => {
@@ -160,12 +332,6 @@ export default function BombPartyView({ initialCode = '', profile }) {
         }
         if (res.room.serverNowMs) {
           clockOffsetRef.current = res.room.serverNowMs - Date.now();
-        }
-        if (res.room.lastEvent?.at && res.room.lastEvent.at !== lastEventAtRef.current) {
-          lastEventAtRef.current = res.room.lastEvent.at;
-          if (res.room.lastEvent.type === 'boom') playSoftReject(true);
-          else if (res.room.lastEvent.type === 'rare_pass') playChime(100, true);
-          else if (res.room.lastEvent.type === 'pass') playChime(40, true);
         }
         setRoom(res.room);
       } catch (err) {
@@ -586,7 +752,9 @@ export default function BombPartyView({ initialCode = '', profile }) {
       .join('\n')}\nJoga grátis em https://voltinha.pt/?src=wa`;
 
     return (
-      <div className="card stack-md" style={{ textAlign: 'center' }}>
+      <>
+        <BombExplosionOverlay blast={boomBlast} />
+        <div className="card stack-md" style={{ textAlign: 'center' }}>
         <div style={{ fontSize: '2.4rem', lineHeight: 1 }}>👑</div>
         <h2 style={{ fontSize: '1.45rem', margin: 0 }}>
           {room.winnerName ? `${room.winnerName} sobreviveu à Bomba!` : 'Fim da Partida!'}
@@ -636,7 +804,8 @@ export default function BombPartyView({ initialCode = '', profile }) {
             Sair da sala
           </button>
         </div>
-      </div>
+        </div>
+      </>
     );
   }
 
@@ -651,6 +820,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
 
   return (
     <div className="stack-md">
+      <BombExplosionOverlay blast={boomBlast} />
       {/* Live players & hearts bar */}
       <div className="card" style={{ padding: '0.75rem 0.9rem' }}>
         <div className="row-between" style={{ marginBottom: '0.55rem', gap: '0.5rem' }}>
