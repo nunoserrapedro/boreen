@@ -26,7 +26,7 @@ import {
 import PlayView from './components/PlayView.jsx';
 import LeaguesView from './components/LeaguesView.jsx';
 import LiveRoomView from './components/LiveRoomView.jsx';
-import FamilyPartyView from './components/FamilyPartyView.jsx';
+import GroupRoomView from './components/GroupRoomView.jsx';
 import { ArchiveView, MoreView } from './components/ArchiveAndGuideView.jsx';
 import LegalPages from './components/LegalPages.jsx';
 import {
@@ -624,11 +624,10 @@ export default function App() {
         )}
 
         {tab === 'family' && (
-          <FamilyPartyView
+          <GroupRoomView
             journeys={archiveList}
             user={user}
             profile={profile}
-            visualTheme={visualTheme}
             soundEnabled={profile?.soundEnabled ?? true}
             initialGroupCode={initialGroupCode}
             onConsumeGroupCode={() => {

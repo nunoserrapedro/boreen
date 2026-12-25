@@ -3,18 +3,18 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  Clock,
   Copy,
   Crown,
+  Lock,
   MessageCircle,
   Play,
-  RefreshCw,
+  RotateCcw,
   SkipForward,
   Sparkles,
   Users,
 } from 'lucide-react';
 import { apiFetch } from '../firebase.js';
-import { ANIMAL_BY_ID, NO_MATCH_ANIMAL, getAnimalImage } from '../data/animals.js';
+import { ANIMAL_BY_ID, NO_MATCH_ANIMAL } from '../data/animals.js';
 import {
   getPersistentGuestId,
   loadGuestNickname,
@@ -24,47 +24,6 @@ import { VOLTINHA_SHARE_SLOGAN, getWhatsAppHref } from './ViralShareAndDuel.jsx'
 import { CelebrationBurst } from './CelebrationBurst.jsx';
 import { playChime, playSoftReject } from '../utils/sound.js';
 import { trackEvent } from '../utils/analytics.js';
-
-const RECENT_ROOMS_KEY = 'voltinha_recent_group_rooms_v1';
-
-function loadRecentRooms() {
-  try {
-    const raw = localStorage.getItem(RECENT_ROOMS_KEY);
-    const list = JSON.parse(raw || '[]');
-    if (!Array.isArray(list)) return [];
-    const now = Date.now();
-    return list.filter((r) => r?.code && (!r.expiresAt || Date.parse(r.expiresAt) > now - 24 * 3600 * 1000)).slice(0, 5);
-  } catch {
-    return [];
-  }
-}
-
-function saveRecentRoom(room) {
-  if (!room?.code) return;
-  try {
-    const prev = loadRecentRooms().filter((r) => r.code !== room.code);
-    const next = [
-      {
-        code: room.code,
-        theme: room.journeyTheme || 'Voltinha em Grupo',
-        expiresAt: room.expiresAt || '',
-      },
-      ...prev,
-    ].slice(0, 5);
-    localStorage.setItem(RECENT_ROOMS_KEY, JSON.stringify(next));
-  } catch {
-    // ignore
-  }
-}
-
-function formatRemaining24h(ms) {
-  if (!ms || ms <= 0) return 'Encerrada (24h)';
-  const totalMin = Math.floor(ms / 60000);
-  const h = Math.floor(totalMin / 60);
-  const m = totalMin % 60;
-  if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
-  return `${Math.max(1, m)} min`;
-}
 
 function getGroupInviteUrl(code) {
   const origin =
@@ -80,7 +39,6 @@ export default function GroupRoomView({
   journeys = [],
   user,
   profile,
-  visualTheme = 'board',
   soundEnabled = true,
   initialGroupCode = '',
   onConsumeGroupCode,
@@ -92,291 +50,292 @@ export default function GroupRoomView({
     loadGuestNickname() ||
     '';
 
-  const [phase, setPhase] = useState('lobby'); // 'lobby' | 'ready' | 'playing' | 'reveal_q' | 'standings'
   const [nickname, setNickname] = useState(defaultNick);
   const [joinCode, setJoinCode] = useState(initialGroupCode || '');
-  const [selectedJourneyId, setSelectedJourneyId] = useState('today');
+  const [selectedJourneyId, setSelectedJourneyId] = useState('natal-01');
+  const [nextRoundJourneyId, setNextRoundJourneyId] = useState('vinhos-01');
+  const [resetScoresNextRound, setResetScoresNextRound] = useState(false);
   const [timerSec, setTimerSec] = useState(30);
+  const [showAllPacks, setShowAllPacks] = useState(false);
+
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
-  const [recentRooms, setRecentRooms] = useState(loadRecentRooms);
-  const [showAllPacks, setShowAllPacks] = useState(false);
 
-  // Loaded room data
-  const [roomData, setRoomData] = useState(null); // { session, journey, isExpired, msRemaining, myResult, standings }
-  const [refreshing, setRefreshing] = useState(false);
+  // Live synchronized room state from /api/group-live/*
+  const [liveState, setLiveState] = useState(null); // { serverNowMs, room, isHost, joined, myAnswer, currentQuestion, players }
+  const [clockOffsetMs, setClockOffsetMs] = useState(0); // serverNowMs - Date.now()
+  const [secondsLeft, setSecondsLeft] = useState(30);
 
-  // Active gameplay state
-  const [qIndex, setQIndex] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(30);
+  // Active question input
   const [input, setInput] = useState('');
   const [checking, setChecking] = useState(false);
-  const [feedback, setFeedback] = useState(null);
-  const [answers, setAnswers] = useState([]);
-  const [currentReveal, setCurrentReveal] = useState(null);
-  const [submittingFinal, setSubmittingFinal] = useState(false);
-  const [selectedQTab, setSelectedQTab] = useState(0);
+  const [feedback, setFeedback] = useState(null); // { type, text, suggestions }
 
   const inputRef = useRef(null);
-
-  useEffect(() => {
-    if (defaultNick && !nickname) setNickname(defaultNick);
-  }, [defaultNick]);
+  const lastQKeyRef = useRef('');
 
   const packOptions = useMemo(() => {
-    const list = [
-      { id: 'today', title: '🧭 Voltinha de Hoje', subtitle: 'As 7 perguntas do dia em Portugal', badge: 'Hoje' },
-      { id: 'natal-01', title: '🎄 Especial Natal & Consoada', subtitle: 'Doces, Ceia, Filmes, Músicas e Tradições', badge: 'Especial' },
-      { id: 'vinhos-01', title: '🍷 Especial Vinhos, Castas & Mesa', subtitle: 'Castas, DOCs, Queijos, Enchidos e Petiscos', badge: 'Especial' },
-      { id: 'praias-01', title: '🏖️ Especial Praias de Portugal', subtitle: 'Algarve, Surf, Costa Vicentina e Ilhas', badge: 'Especial' },
-      { id: 'sub15-08', title: '🎒 Voltinha Jovem · Música, Moda & Gaming', subtitle: 'Música, Sapatilhas, Jogos, Gelados e Super-Heróis', badge: 'Jovem' },
-    ];
-    const seen = new Set(list.map((x) => x.id));
+    const map = new Map();
+    map.set('natal-01', {
+      id: 'natal-01',
+      title: '🎄 Especial Natal & Consoada',
+      subtitle: 'Doces, Ceia, Filmes, Músicas, Presépio e Tradições',
+      badge: 'Recomendado',
+    });
+    map.set('vinhos-01', {
+      id: 'vinhos-01',
+      title: '🍷 Especial Vinhos, Castas & Mesa',
+      subtitle: 'Castas, DOCs, Queijos, Enchidos, Petiscos e Doces',
+      badge: 'Especial',
+    });
+    map.set('praias-01', {
+      id: 'praias-01',
+      title: '🏖️ Especial Praias de Portugal',
+      subtitle: 'Algarve, Surf, Costa Vicentina e Cultura Balnear',
+      badge: 'Especial',
+    });
+    map.set('today', {
+      id: 'today',
+      title: '🧭 Voltinha de Hoje',
+      subtitle: 'As 7 perguntas do dia em Portugal',
+      badge: 'Hoje',
+    });
+    map.set('sub15-08', {
+      id: 'sub15-08',
+      title: '🎒 Voltinha Jovem · Música, Moda & Gaming',
+      subtitle: 'Música, Sapatilhas, Videojogos, Gelados e Super-Heróis',
+      badge: 'Jovem',
+    });
     for (const j of journeys || []) {
-      if (!j?.id || seen.has(j.id) || j.isToday) continue;
-      seen.add(j.id);
-      list.push({
+      if (!j?.id || map.has(j.id)) continue;
+      const numStr = j.isSub15
+        ? j.badgeLabel || `Jovem #${j.number}`
+        : j.number
+          ? `#${String(j.number).padStart(3, '0')}`
+          : j.badgeLabel || '';
+      map.set(j.id, {
         id: j.id,
         title: `${j.isSub15 ? '🎒 ' : ''}${j.theme || j.routeName || j.id}`,
-        subtitle: `${j.badgeLabel || `#${String(j.number || '').padStart(3, '0')}`} · ${j.routeName || 'Portugal'}`,
+        subtitle: `${numStr} · ${j.routeName || 'Portugal'}`,
         badge: j.isSub15 ? 'Jovem' : 'Arquivo',
       });
     }
-    return list.slice(0, 12);
+    return Array.from(map.values());
   }, [journeys]);
 
-  async function openRoomByCode(rawCode, { silent = false } = {}) {
-    const clean = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (!clean) {
-      setError('Escreve o código de 6 letras da sala.');
-      return;
-    }
-    if (!silent) setBusy(true);
-    else setRefreshing(true);
-    setError('');
-    try {
-      const guestId = getPersistentGuestId();
-      const url = user
-        ? `/api/group-sessions/${encodeURIComponent(clean)}`
-        : `/api/group-sessions/${encodeURIComponent(clean)}?guestId=${encodeURIComponent(guestId)}`;
-      const data = await apiFetch(url);
-      setRoomData(data);
-      saveRecentRoom(data.session);
-      setRecentRooms(loadRecentRooms());
-      if (data.myResult || data.isExpired) {
-        setPhase('standings');
-      } else if (phase === 'lobby') {
-        setPhase('ready');
-      }
-    } catch (err) {
-      if (!silent) setError(err.message || 'Não foi possível abrir esta sala.');
-    } finally {
-      setBusy(false);
-      setRefreshing(false);
-    }
-  }
+  useEffect(() => {
+    if (!nickname && defaultNick) setNickname(defaultNick);
+  }, [defaultNick]);
 
-  // Auto-open if arrived via ?grupo=CODIGO
   useEffect(() => {
     if (initialGroupCode) {
-      setJoinCode(initialGroupCode);
-      openRoomByCode(initialGroupCode);
+      setJoinCode(initialGroupCode.toUpperCase());
       onConsumeGroupCode?.();
     }
   }, [initialGroupCode]);
 
-  // Auto-refresh standings every 15s while on ready or standings screen
+  function applyLivePayload(res) {
+    if (!res?.room) return;
+    if (res.serverNowMs) {
+      setClockOffsetMs(res.serverNowMs - Date.now());
+    }
+    setLiveState(res);
+  }
+
+  // Poll live room every 1.5s while connected
+  const activeCode = liveState?.room?.code || '';
   useEffect(() => {
-    if ((phase !== 'standings' && phase !== 'ready') || !roomData?.session?.code) return;
-    const iv = setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        openRoomByCode(roomData.session.code, { silent: true });
+    if (!activeCode) return;
+    let cancelled = false;
+    const guestId = getPersistentGuestId();
+    const poll = async () => {
+      try {
+        const res = await apiFetch(
+          `/api/group-live/${encodeURIComponent(activeCode)}?guestId=${encodeURIComponent(guestId)}`
+        );
+        if (!cancelled && res?.room) {
+          applyLivePayload(res);
+        }
+      } catch {
+        // ignore transient network glitches
       }
-    }, 15000);
+    };
+    const iv = setInterval(poll, 1500);
+    return () => {
+      cancelled = true;
+      clearInterval(iv);
+    };
+  }, [activeCode]);
+
+  // Synchronized countdown timer (250ms tick against server questionEndsAtMs)
+  const roomStatus = liveState?.room?.status || '';
+  const questionEndsAtMs = liveState?.room?.questionEndsAtMs || 0;
+  const currentQKey = liveState?.room
+    ? `${liveState.room.roundNumber}_${liveState.room.qIndex}`
+    : '';
+
+  useEffect(() => {
+    if (currentQKey && currentQKey !== lastQKeyRef.current) {
+      lastQKeyRef.current = currentQKey;
+      setInput('');
+      setFeedback(null);
+      if (roomStatus === 'question') {
+        setTimeout(() => inputRef.current?.focus(), 80);
+      }
+    }
+  }, [currentQKey, roomStatus]);
+
+  useEffect(() => {
+    if (roomStatus !== 'question' || !questionEndsAtMs) return;
+    const tick = () => {
+      const approxServerNow = Date.now() + clockOffsetMs;
+      const rem = Math.max(0, Math.ceil((questionEndsAtMs - approxServerNow) / 1000));
+      setSecondsLeft(rem);
+    };
+    tick();
+    const iv = setInterval(tick, 250);
     return () => clearInterval(iv);
-  }, [phase, roomData?.session?.code]);
+  }, [roomStatus, questionEndsAtMs, clockOffsetMs]);
+
+  // Pick a fresh unplayed theme automatically when podium appears
+  useEffect(() => {
+    if (roomStatus === 'podium' && liveState?.room) {
+      const played = liveState.room.playedJourneyIds || [];
+      const next = packOptions.find((p) => !played.includes(p.id) && p.id !== 'today');
+      if (next) setNextRoundJourneyId(next.id);
+    }
+  }, [roomStatus, liveState?.room?.roundNumber]);
 
   async function handleCreateRoom(e) {
     e.preventDefault();
     const cleanNick = nickname.trim();
     if (cleanNick.length < 2) {
-      setError('Escreve a tua alcunha (mínimo 2 letras) para criar a sala.');
+      setError('Escreve a tua alcunha (mínimo 2 letras).');
       return;
     }
     setBusy(true);
     setError('');
     try {
-      if (!user) saveGuestNickname(cleanNick);
-      const data = await apiFetch('/api/group-sessions', {
+      saveGuestNickname(cleanNick);
+      const res = await apiFetch('/api/group-live', {
         method: 'POST',
         body: JSON.stringify({
-          nickname: cleanNick,
           journeyId: selectedJourneyId,
           timerSec,
-          guestId: user ? undefined : getPersistentGuestId(),
+          nickname: cleanNick,
+          guestId: getPersistentGuestId(),
         }),
       });
-      setRoomData(data);
-      saveRecentRoom(data.session);
-      setRecentRooms(loadRecentRooms());
-      setPhase('ready');
+      trackEvent('group_room_created', { mode: 'group_room', label: res.room?.code });
+      applyLivePayload(res);
     } catch (err) {
-      setError(err.message || 'Erro ao criar sala.');
+      setError(err.message || 'Erro ao criar mesa ao vivo.');
     } finally {
       setBusy(false);
     }
   }
 
-  function handleJoinSubmit(e) {
+  async function handleJoinRoom(e) {
     e.preventDefault();
-    if (nickname.trim().length >= 2 && !user) {
-      saveGuestNickname(nickname.trim());
-    }
-    openRoomByCode(joinCode);
-  }
-
-  function startPlayingRoom() {
+    const cleanCode = joinCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
     const cleanNick = nickname.trim();
+    if (cleanCode.length < 4) {
+      setError('Escreve o código de 6 letras da mesa.');
+      return;
+    }
     if (cleanNick.length < 2) {
-      setError('Escreve a tua alcunha (mínimo 2 letras) antes de começar!');
+      setError('Escreve a tua alcunha (mínimo 2 letras).');
       return;
     }
-    if (!user) saveGuestNickname(cleanNick);
+    setBusy(true);
     setError('');
-    setAnswers([]);
-    setQIndex(0);
-    setInput('');
-    setFeedback(null);
-    setCurrentReveal(null);
-    setTimeLeft(roomData?.session?.timerSec || 30);
-    setPhase('playing');
-    setTimeout(() => inputRef.current?.focus(), 60);
-  }
-
-  // Countdown during active question
-  useEffect(() => {
-    if (phase !== 'playing') return;
-    if (timeLeft <= 0) {
-      recordQuestionResult({
-        questionIndex: qIndex,
-        matched: false,
-        answerText: '',
-        canonicalName: null,
-        km: 0,
-        animal: NO_MATCH_ANIMAL,
-        timedOut: true,
+    try {
+      saveGuestNickname(cleanNick);
+      const res = await apiFetch(`/api/group-live/${encodeURIComponent(cleanCode)}/join`, {
+        method: 'POST',
+        body: JSON.stringify({
+          nickname: cleanNick,
+          guestId: getPersistentGuestId(),
+        }),
       });
-      return;
+      trackEvent('group_room_joined', { mode: 'group_room', label: cleanCode });
+      applyLivePayload(res);
+    } catch (err) {
+      setError(err.message || 'Não foi possível entrar nesta mesa.');
+    } finally {
+      setBusy(false);
     }
-    const t = setTimeout(() => {
-      setTimeLeft((prev) => prev - 1);
-    }, 1000);
-    return () => clearTimeout(t);
-  }, [phase, timeLeft, qIndex, soundEnabled]);
-
-  function recordQuestionResult(entry) {
-    const nextAnswers = [...answers, entry];
-    setAnswers(nextAnswers);
-    setCurrentReveal(entry);
-    setPhase('reveal_q');
   }
 
-  async function handleCheckAnswer(e) {
-    e.preventDefault();
-    if (checking || phase !== 'playing' || !roomData?.journey) return;
-    const trimmed = input.trim();
-    if (!trimmed) return;
+  async function handleHostAction(endpoint, body = {}) {
+    if (!activeCode) return;
+    setBusy(true);
+    setError('');
+    try {
+      const res = await apiFetch(`/api/group-live/${encodeURIComponent(activeCode)}/${endpoint}`, {
+        method: 'POST',
+        body: JSON.stringify({
+          ...body,
+          guestId: getPersistentGuestId(),
+        }),
+      });
+      applyLivePayload(res);
+    } catch (err) {
+      setError(err.message || 'Erro ao avançar o jogo.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitAnswer(rawText, isPass = false) {
+    if (!activeCode || checking) return;
+    const text = String(rawText ?? input).trim();
+    if (!isPass && !text) return;
     setChecking(true);
     setFeedback(null);
     try {
-      const res = await apiFetch(`/api/journeys/${roomData.journey.id}/check`, {
+      const res = await apiFetch(`/api/group-live/${encodeURIComponent(activeCode)}/answer`, {
         method: 'POST',
-        body: JSON.stringify({ questionIndex: qIndex, answer: trimmed }),
+        body: JSON.stringify({
+          answer: text,
+          pass: isPass,
+          guestId: getPersistentGuestId(),
+        }),
       });
-      if (res.status === 'matched') {
-        playChime(res.km, soundEnabled);
-        recordQuestionResult({
-          questionIndex: qIndex,
-          matched: true,
-          answerText: trimmed,
-          canonicalName: res.canonicalName,
-          km: res.km,
-          kmSeal: res.kmSeal,
-          animal: res.animal,
-        });
-      } else if (res.status === 'near_miss') {
-        playSoftReject(soundEnabled);
-        setFeedback({ type: 'warn', text: res.reason });
+      if (res.checkStatus === 'locked' || res.checkStatus === 'already_revealed') {
+        if (!isPass) playChime(40, soundEnabled);
+        else playSoftReject(soundEnabled);
+        applyLivePayload(res);
+        setInput('');
       } else {
         playSoftReject(soundEnabled);
-        setFeedback({ type: 'error', text: 'Não está na lista — tenta outra resposta!' });
+        setFeedback({
+          type: res.checkStatus === 'near_miss' || res.checkStatus === 'did_you_mean' ? 'warn' : 'error',
+          text: res.message || 'Não está na lista — tenta outra resposta!',
+          suggestions: res.suggestions || [],
+        });
       }
     } catch (err) {
-      setFeedback({ type: 'error', text: err.message || 'Erro ao verificar resposta.' });
+      setFeedback({ type: 'error', text: err.message || 'Erro ao enviar resposta.' });
     } finally {
       setChecking(false);
-    }
-  }
-
-  async function advanceQuestion() {
-    const totalQ = roomData?.journey?.questions?.length || 7;
-    if (qIndex + 1 < totalQ) {
-      setQIndex((prev) => prev + 1);
-      setInput('');
-      setFeedback(null);
-      setCurrentReveal(null);
-      setTimeLeft(roomData?.session?.timerSec || 30);
-      setPhase('playing');
-      setTimeout(() => inputRef.current?.focus(), 60);
-    } else {
-      // Submit final run to group session!
-      setSubmittingFinal(true);
-      setError('');
-      try {
-        const res = await apiFetch(`/api/group-sessions/${roomData.session.code}/submit`, {
-          method: 'POST',
-          body: JSON.stringify({
-            nickname: nickname.trim() || defaultNick || 'Viajante',
-            guestId: user ? undefined : getPersistentGuestId(),
-            answers: answers.map((a) => ({
-              answerText: a.answerText || a.canonicalName || '',
-              canonicalName: a.canonicalName || null,
-              km: a.km || 0,
-              kmSeal: a.kmSeal || '',
-            })),
-          }),
-        });
-        setRoomData((prev) => ({
-          ...prev,
-          session: res.session || prev.session,
-          myResult: res.myResult,
-          standings: res.standings || [],
-          msRemaining: res.msRemaining ?? prev.msRemaining,
-          isExpired: Boolean(res.isExpired),
-        }));
-        setPhase('standings');
-      } catch (err) {
-        setError(err.message || 'Erro ao guardar o teu resultado.');
-        setPhase('standings');
-      } finally {
-        setSubmittingFinal(false);
-      }
     }
   }
 
   function copyInvite(code) {
     const link = getGroupInviteUrl(code);
     navigator.clipboard?.writeText(link).then(() => {
+      trackEvent('copy_share', { mode: 'group_room', label: code });
       setCopied(true);
       setTimeout(() => setCopied(false), 2400);
     });
   }
 
-  // ========================
-  // PHASE: LOBBY (CREATE OR JOIN)
-  // ========================
-  if (phase === 'lobby') {
+  // =========================================================================
+  // SCREEN 1: ENTRY (CREATE OR JOIN LIVE TABLE)
+  // =========================================================================
+  if (!liveState?.room) {
     const visiblePacks = showAllPacks ? packOptions : packOptions.slice(0, 4);
     const hiddenPackCount = Math.max(0, packOptions.length - visiblePacks.length);
 
@@ -384,7 +343,7 @@ export default function GroupRoomView({
       <div className="stack-md">
         <div className="card stack-sm">
           <div className="row-between">
-            <span className="category-tag">🏆 COMPETIÇÃO PRIVADA · 24H</span>
+            <span className="category-tag">👥 JOGO AO VIVO · À VOLTA DA MESA</span>
             {onBack && (
               <button type="button" className="btn btn-secondary btn-sm" onClick={onBack}>
                 <ArrowLeft size={14} />
@@ -392,11 +351,11 @@ export default function GroupRoomView({
               </button>
             )}
           </div>
-          <h1 style={{ fontSize: '1.45rem', lineHeight: 1.18 }}>
-            Jogo Privado só para o teu grupo
+          <h1 style={{ fontSize: '1.5rem' }}>
+            Voltinha em Grupo — Ao Vivo
           </h1>
-          <p style={{ fontSize: '0.88rem', color: 'var(--ink-muted)' }}>
-            Uma ronda privada de <strong>7 perguntas</strong> só para quem convidardes no WhatsApp. <strong>Não precisam de jogar ao mesmo tempo</strong> nem criar conta!
+          <p style={{ fontSize: '0.9rem', color: 'var(--ink-muted)' }}>
+            Todos jogam <strong>ao mesmo tempo, cada um no seu telemóvel</strong>. A mesma pergunta e o mesmo relógio aparecem em sincronia, e no fim de cada ronda revelam-se as respostas de toda a mesa!
           </p>
 
           <div className="intro-goal-box" style={{ marginTop: '0.2rem' }}>
@@ -404,22 +363,22 @@ export default function GroupRoomView({
               <div className="intro-step">
                 <span className="intro-step-num">1</span>
                 <div>
-                  <strong>Escolhes o tema</strong>
-                  <span>Hoje, Natal, Vinhos, Praias ou Jovem.</span>
+                  <strong>Cria uma mesa</strong>
+                  <span>Gera um código de 6 letras sem precisar de login.</span>
                 </div>
               </div>
               <div className="intro-step">
                 <span className="intro-step-num">2</span>
                 <div>
-                  <strong>Mandas no WhatsApp</strong>
-                  <span>Só entra quem tiver o teu link ou código.</span>
+                  <strong>Todos entram no telemóvel</strong>
+                  <span>Com o código ou link no WhatsApp.</span>
                 </div>
               </div>
               <div className="intro-step">
                 <span className="intro-step-num">3</span>
                 <div>
-                  <strong>Pódio do grupo (24h)</strong>
-                  <span>Cada um joga à sua hora e vê as respostas de todos no fim!</span>
+                  <strong>Mesma pergunta ao vivo</strong>
+                  <span>Respondem em segredo e revelam tudo juntos!</span>
                 </div>
               </div>
             </div>
@@ -429,23 +388,57 @@ export default function GroupRoomView({
         {error && <div className="feedback-box error">{error}</div>}
 
         <div className="grid-2">
+          {/* JOIN CARD (shown first if arriving via ?grupo=CODE, otherwise side-by-side) */}
+          <form
+            className="card stack-sm"
+            onSubmit={handleJoinRoom}
+            style={{ order: joinCode ? -1 : 1 }}
+          >
+            <h2 style={{ fontSize: '1.18rem' }}>🔑 Entrar numa Mesa</h2>
+            <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
+              Alguém à mesa já criou o jogo? Escreve o código de 6 letras e a tua alcunha.
+            </p>
+            <input
+              className="input"
+              placeholder="Código da mesa (ex: TEJO42)"
+              value={joinCode}
+              onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+              maxLength={8}
+              required
+              style={{ letterSpacing: '0.14em', fontWeight: 800, textTransform: 'uppercase' }}
+            />
+            <input
+              className="input"
+              placeholder="A tua alcunha (ex: Maria)"
+              value={nickname}
+              onChange={(e) => setNickname(e.target.value)}
+              maxLength={24}
+              required
+            />
+            <button type="submit" className="btn btn-primary" disabled={busy}>
+              <Play size={16} />
+              {busy ? 'A entrar na mesa…' : 'Entrar na Mesa'}
+            </button>
+          </form>
+
+          {/* CREATE CARD */}
           <form className="card stack-sm" onSubmit={handleCreateRoom}>
-            <h2 style={{ fontSize: '1.18rem' }}>🚀 Criar Jogo Privado (24h)</h2>
+            <h2 style={{ fontSize: '1.18rem' }}>🚀 Criar Nova Mesa</h2>
 
             <input
               className="input"
-              placeholder="A tua alcunha (ex: Tiago)"
+              placeholder="A tua alcunha (ex: Nuno)"
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
-              maxLength={28}
+              maxLength={24}
               required
             />
 
             <div className="stack-sm">
               <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink-muted)' }}>
-                1. Escolhe o tema do desafio
+                1. Tema da 1.ª ronda (7 perguntas)
               </span>
-              <div className="group-pack-list" style={{ maxHeight: showAllPacks ? '260px' : 'none' }}>
+              <div className="group-pack-list" style={{ maxHeight: showAllPacks ? '250px' : 'none' }}>
                 {visiblePacks.map((pk) => (
                   <button
                     key={pk.id}
@@ -475,7 +468,7 @@ export default function GroupRoomView({
 
             <div className="stack-sm">
               <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink-muted)' }}>
-                2. Tempo por pergunta
+                2. Tempo por pergunta (para todos)
               </span>
               <div className="subtabs">
                 {[30, 60].map((sec) => (
@@ -493,103 +486,44 @@ export default function GroupRoomView({
 
             <button type="submit" className="btn btn-terracotta" disabled={busy}>
               <Sparkles size={16} />
-              {busy ? 'A criar jogo…' : 'Criar Jogo Privado & Gerar Link'}
+              {busy ? 'A criar mesa…' : 'Criar Mesa & Gerar Código'}
             </button>
           </form>
-
-          <div className="stack-md">
-            <form className="card stack-sm" onSubmit={handleJoinSubmit}>
-              <h2 style={{ fontSize: '1.15rem' }}>🔑 Já tens um código?</h2>
-              <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
-                Se um amigo criou um jogo privado, cola o código de 6 letras aqui para entrar.
-              </p>
-              <input
-                className="input"
-                placeholder="Código (ex: TEJO42)"
-                value={joinCode}
-                onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                maxLength={8}
-                required
-                style={{ letterSpacing: '0.12em', fontWeight: 800, textTransform: 'uppercase' }}
-              />
-              <input
-                className="input"
-                placeholder="A tua alcunha (ex: Maria)"
-                value={nickname}
-                onChange={(e) => setNickname(e.target.value)}
-                maxLength={28}
-              />
-              <button type="submit" className="btn btn-primary" disabled={busy}>
-                <Play size={16} />
-                {busy ? 'A abrir jogo…' : 'Entrar no Jogo'}
-              </button>
-            </form>
-
-            {recentRooms.length > 0 && (
-              <div className="card stack-sm">
-                <strong style={{ fontSize: '0.94rem' }}>🕒 Os teus jogos recentes</strong>
-                <div className="stack-sm">
-                  {recentRooms.map((r) => (
-                    <button
-                      key={r.code}
-                      type="button"
-                      className="group-pack-row"
-                      onClick={() => openRoomByCode(r.code)}
-                    >
-                      <div style={{ textAlign: 'left' }}>
-                        <strong>{r.code}</strong> · <span style={{ fontSize: '0.84rem' }}>{r.theme}</span>
-                      </div>
-                      <span className="party-pack-badge">Abrir →</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
         </div>
       </div>
     );
   }
 
-  const sess = roomData?.session;
-  const journey = roomData?.journey;
-  const standings = roomData?.standings || [];
-  const isExpired = Boolean(roomData?.isExpired);
-  const inviteUrl = sess ? getGroupInviteUrl(sess.code) : '';
-  const inviteWhatsAppText = sess
-    ? `🏆 Desafio privado para o nosso grupo! (7 perguntas · ${sess.timerSec}s)\nTema: ${sess.journeyTheme}\nCada um joga no seu telemóvel quando quiser nas próximas 24h — no fim vemos o pódio e as respostas de todos!\n👉 Entra aqui (sem login): ${inviteUrl}`
-    : '';
+  const { room, isHost, myAnswer, currentQuestion, players = [] } = liveState;
+  const inviteUrl = getGroupInviteUrl(room.code);
+  const inviteWhatsAppText = `👥 Entra na nossa Voltinha em Grupo AO VIVO!\nTema: ${room.journeyTheme} (7 perguntas · ${room.timerSec}s)\nCódigo: ${room.code}\n👉 Entra aqui no teu telemóvel: ${inviteUrl}`;
 
-  // ========================
-  // PHASE: READY (SHARE CODE & START PLAYING)
-  // ========================
-  if (phase === 'ready' && sess && journey) {
+  // =========================================================================
+  // SCREEN 2: WAITING LOBBY (SYNCHRONIZED LIVE PLAYER LIST)
+  // =========================================================================
+  if (room.status === 'lobby') {
     return (
       <div className="card stack-md">
         <div className="row-between">
-          <span className="category-tag">🏆 JOGO PRIVADO · ABERTO 24H</span>
+          <span className="category-tag">👥 MESA AO VIVO · À ESPERA DE JOGADORES</span>
           <button
             type="button"
             className="btn btn-secondary btn-sm"
-            onClick={() => {
-              setPhase('lobby');
-              setRoomData(null);
-            }}
+            onClick={() => setLiveState(null)}
           >
             <ArrowLeft size={14} />
-            Outros jogos
+            Sair
           </button>
         </div>
 
         <div className="group-code-hero">
           <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--ink-muted)', textTransform: 'uppercase' }}>
-            Código do Desafio Privado
+            Código da Mesa
           </span>
-          <div className="group-code-big">{sess.code}</div>
-          <div style={{ fontSize: '0.92rem', fontWeight: 700 }}>{sess.journeyTheme}</div>
+          <div className="group-code-big">{room.code}</div>
+          <div style={{ fontSize: '0.92rem', fontWeight: 700 }}>{room.journeyTheme}</div>
           <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
-            <Clock size={12} style={{ verticalAlign: '-2px', marginRight: '0.25rem' }} />
-            Aberto durante <strong>{formatRemaining24h(roomData.msRemaining)}</strong> · ⏱️ {sess.timerSec}s por pergunta · Criado por {sess.hostName}
+            ⏱️ {room.timerSec}s por pergunta · Anfitrião: <strong>{room.hostName}</strong>
           </div>
         </div>
 
@@ -599,100 +533,122 @@ export default function GroupRoomView({
             href={getWhatsAppHref(inviteWhatsAppText)}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={() => trackEvent('whatsapp_share', { mode: 'group_room', label: sess.code })}
+            onClick={() => trackEvent('whatsapp_share', { mode: 'group_room', label: room.code })}
           >
             <MessageCircle size={17} />
-            Mandar Convite no WhatsApp
+            Mandar Código no WhatsApp
           </a>
           <button
             type="button"
             className="btn btn-secondary btn-sm"
-            onClick={() => {
-              trackEvent('copy_share', { mode: 'group_room', label: sess.code });
-              copyInvite(sess.code);
-            }}
+            onClick={() => copyInvite(room.code)}
             style={{ width: '100%' }}
           >
             {copied ? <Check size={15} /> : <Copy size={15} />}
-            {copied ? 'Link copiado!' : 'Copiar link de convite'}
+            {copied ? 'Link copiado!' : 'Copiar link da mesa'}
           </button>
         </div>
 
-        {standings.length > 0 && (
-          <div className="banner banner-blue" style={{ fontSize: '0.86rem' }}>
-            <span>
-              👥 <strong>{standings.length}</strong> {standings.length === 1 ? 'jogador já terminou' : 'jogadores já terminaram'}:{' '}
-              {standings.map((s) => s.nickname).join(', ')} (os km revelam-se assim que jogares!)
+        <div className="card-subtle stack-sm">
+          <div className="row-between">
+            <strong style={{ fontSize: '0.92rem' }}>
+              <Users size={15} style={{ verticalAlign: '-2px', marginRight: '0.35rem' }} />
+              Jogadores à mesa ({players.length})
+            </strong>
+            <span style={{ fontSize: '0.76rem', color: 'var(--olive)', fontWeight: 700 }}>
+              ● Ao vivo
             </span>
           </div>
-        )}
+          <div className="party-mini-scores">
+            {players.map((p) => (
+              <span key={p.actorId} className="party-mini-chip">
+                <span>{p.isHost ? '👑 ' : ''}{p.nickname}</span>
+              </span>
+            ))}
+          </div>
+        </div>
 
         {error && <div className="feedback-box error">{error}</div>}
 
-        <div className="stack-sm">
-          <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--ink-muted)' }}>
-            A tua alcunha nesta sala
-          </label>
-          <input
-            className="input"
-            placeholder="Escreve a tua alcunha"
-            value={nickname}
-            onChange={(e) => setNickname(e.target.value)}
-            maxLength={28}
-          />
+        {isHost ? (
           <button
             type="button"
             className="btn btn-terracotta btn-lg"
-            onClick={startPlayingRoom}
+            disabled={busy}
+            onClick={() => handleHostAction('start')}
             style={{ width: '100%' }}
           >
             <Play size={18} />
-            Jogar Agora (7 perguntas · {sess.timerSec}s)
+            {busy ? 'A arrancar…' : `Começar Jogo para Todos (${players.length} ${players.length === 1 ? 'jogador' : 'jogadores'})`}
           </button>
-        </div>
+        ) : (
+          <div className="banner banner-blue" style={{ justifyContent: 'center', textAlign: 'center' }}>
+            <span>
+              ⏳ Estás na mesa! A aguardar que <strong>{room.hostName}</strong> carregue em Começar…
+            </span>
+          </div>
+        )}
       </div>
     );
   }
 
-  // ========================
-  // PHASE: PLAYING OR REVEAL_Q
-  // ========================
-  if ((phase === 'playing' || phase === 'reveal_q') && sess && journey) {
-    const q = journey.questions[qIndex];
-    const maxSec = sess.timerSec || 30;
-    const pctTime = (timeLeft / maxSec) * 100;
-    const timerClass = timeLeft <= 10 ? 'urgent' : timeLeft <= 20 ? 'warn' : '';
-    const revAnimal = currentReveal?.animal || NO_MATCH_ANIMAL;
-    const revSprite = getAnimalImage(revAnimal, visualTheme);
+  // =========================================================================
+  // SCREEN 3: LIVE SYNCHRONIZED QUESTION (SAME QUESTION & TIMER FOR EVERYONE)
+  // =========================================================================
+  if (room.status === 'question' && currentQuestion) {
+    const maxSec = room.timerSec || 30;
+    const pctTime = (secondsLeft / maxSec) * 100;
+    const timerClass = secondsLeft <= 8 ? 'urgent' : secondsLeft <= 15 ? 'warn' : '';
 
     return (
       <div className="card stack-md">
         <div className="row-between">
           <span className="category-tag">
-            👥 Sala {sess.code} · Pergunta {qIndex + 1} de {journey.questions.length}
+            Ronda {room.roundNumber} · Pergunta {room.qIndex + 1} de {room.totalQuestions}
           </span>
           <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--azulejo)' }}>
-            {answers.reduce((s, a) => s + (a.km || 0), 0)} km
+            ✓ {room.readyCount}/{room.playerCount} prontos
           </span>
         </div>
 
         <div className="stack-sm">
-          <span className="category-tag" style={{ width: 'fit-content' }}>{q.category}</span>
-          <h2 style={{ fontSize: '1.35rem', lineHeight: 1.25 }}>{q.prompt}</h2>
-          {q.ruleNote && (
-            <p style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', margin: 0 }}>{q.ruleNote}</p>
+          <span className="category-tag" style={{ width: 'fit-content' }}>
+            {currentQuestion.category}
+          </span>
+          <h2 style={{ fontSize: '1.38rem', lineHeight: 1.22 }}>{currentQuestion.prompt}</h2>
+          {currentQuestion.ruleNote && (
+            <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>{currentQuestion.ruleNote}</p>
           )}
         </div>
 
-        {phase === 'playing' ? (
+        {myAnswer ? (
+          <div className="card-subtle stack-sm" style={{ textAlign: 'center', padding: '1.1rem' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', fontWeight: 800, fontSize: '1.02rem', color: 'var(--olive)' }}>
+              <Lock size={17} />
+              {myAnswer.passed ? 'Passaste esta pergunta' : 'Resposta trancada em segredo!'}
+            </div>
+            <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
+              A aguardar os restantes jogadores ({room.readyCount}/{room.playerCount}) · ⏱️ {secondsLeft}s
+            </p>
+            <div className="party-mini-scores" style={{ justifyContent: 'center', marginTop: '0.25rem' }}>
+              {players.map((p) => (
+                <span key={p.actorId} className="party-mini-chip">
+                  <span>{p.locked ? '✅ ' : '⏳ '}{p.nickname}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+        ) : (
           <div className="stack-sm">
             <div className={`answer-dock boreen-input-dock ${timerClass}`}>
-              <form className="boreen-dock-form" onSubmit={handleCheckAnswer}>
-                <div
-                  className={`boreen-ring-wrap ${timerClass}`}
-                  aria-live="polite"
-                  title={`${timeLeft}s restantes`}
-                >
+              <form
+                className="boreen-dock-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  submitAnswer(input, false);
+                }}
+              >
+                <div className={`boreen-ring-wrap ${timerClass}`} aria-live="polite">
                   <svg viewBox="0 0 44 44" className="boreen-ring-svg">
                     <circle cx="22" cy="22" r="18" className="boreen-ring-track" />
                     <circle
@@ -704,7 +660,7 @@ export default function GroupRoomView({
                       strokeDashoffset={(2 * Math.PI * 18) * (1 - Math.max(0, Math.min(1, pctTime / 100)))}
                     />
                   </svg>
-                  <span className={`boreen-ring-num ${timerClass}`}>{timeLeft}</span>
+                  <span className={`boreen-ring-num ${timerClass}`}>{secondsLeft}</span>
                 </div>
                 <input
                   ref={inputRef}
@@ -717,72 +673,62 @@ export default function GroupRoomView({
                   spellCheck="false"
                   disabled={checking}
                 />
-                <button type="submit" className="btn btn-primary boreen-dock-go" disabled={checking || !input.trim()}>
+                <button
+                  type="submit"
+                  className="btn btn-primary boreen-dock-go"
+                  disabled={checking || !input.trim()}
+                >
                   {checking ? '…' : 'Ir'}
                 </button>
               </form>
             </div>
 
             {feedback && (
-              <div className={`feedback-box ${feedback.type}`}>{feedback.text}</div>
+              <div className={`feedback-box ${feedback.type} stack-sm`}>
+                <div>{feedback.text}</div>
+                {Array.isArray(feedback.suggestions) && feedback.suggestions.length > 0 && (
+                  <div className="row" style={{ gap: '0.35rem', flexWrap: 'wrap' }}>
+                    {feedback.suggestions.map((s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => submitAnswer(s, false)}
+                      >
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             )}
 
-            <div className="row" style={{ justifyContent: 'flex-end' }}>
+            <div className="row-between">
+              <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+                Mesa <strong>{room.code}</strong>
+              </span>
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
-                onClick={() =>
-                  recordQuestionResult({
-                    questionIndex: qIndex,
-                    matched: false,
-                    answerText: '',
-                    canonicalName: null,
-                    km: 0,
-                    animal: NO_MATCH_ANIMAL,
-                  })
-                }
+                disabled={checking}
+                onClick={() => submitAnswer('', true)}
               >
                 <SkipForward size={14} />
                 Passar
               </button>
             </div>
           </div>
-        ) : (
-          <div className="stack-md" style={{ textAlign: 'center', position: 'relative' }}>
-            {currentReveal?.matched && <CelebrationBurst km={currentReveal.km} />}
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.45rem' }}>
-              {revSprite && (
-                <img
-                  src={revSprite}
-                  alt={revAnimal.name}
-                  style={{ width: '76px', height: '76px', borderRadius: '16px', objectFit: 'cover' }}
-                />
-              )}
-              <strong style={{ fontSize: '1.25rem' }}>
-                {currentReveal?.matched
-                  ? `${revAnimal.emoji} ${currentReveal.canonicalName} (+${currentReveal.km} km)`
-                  : currentReveal?.timedOut
-                    ? '⏰ Tempo esgotado (0 km)'
-                    : 'Sem resposta (0 km)'}
-              </strong>
-              <span style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
-                {revAnimal.name} · {revAnimal.rarityLabel}
-              </span>
-            </div>
+        )}
 
+        {isHost && (
+          <div className="row" style={{ justifyContent: 'flex-end', borderTop: '1px solid var(--border)', paddingTop: '0.6rem' }}>
             <button
               type="button"
-              className="btn btn-terracotta btn-lg"
-              onClick={advanceQuestion}
-              disabled={submittingFinal}
-              style={{ width: '100%' }}
+              className="btn btn-secondary btn-sm"
+              disabled={busy}
+              onClick={() => handleHostAction('reveal')}
             >
-              {submittingFinal
-                ? 'A guardar resultado no grupo…'
-                : qIndex + 1 < journey.questions.length
-                  ? `Próxima pergunta (${qIndex + 2}/${journey.questions.length})`
-                  : 'Ver Pódio da Sala 🏆'}
-              <ArrowRight size={18} />
+              Revelar respostas agora
             </button>
           </div>
         )}
@@ -790,67 +736,132 @@ export default function GroupRoomView({
     );
   }
 
-  // ========================
-  // PHASE: STANDINGS (LIVE 24H GROUP PODIUM + ANSWERS BY QUESTION)
-  // ========================
-  const winner = standings[0];
-  const podiumShareLines = standings
-    .slice(0, 8)
-    .map((p, idx) => {
-      const m = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
-      return `${m} ${p.nickname}: ${p.totalKm ?? 0} km (${p.hits ?? 0}/7)`;
-    })
-    .join('\n');
-  const podiumWhatsAppText = sess
-    ? `🏆 Voltinha em Grupo (${sess.code}) · ${sess.journeyTheme}\n${podiumShareLines}\n${VOLTINHA_SHARE_SLOGAN}\nEntra também: ${inviteUrl}`
-    : '';
+  // =========================================================================
+  // SCREEN 4: GROUP REVEAL AFTER EACH QUESTION
+  // =========================================================================
+  if (room.status === 'reveal' && currentQuestion) {
+    const byRoundScore = [...players].sort(
+      (a, b) => (b.currentAnswer?.km || 0) - (a.currentAnswer?.km || 0)
+    );
+    const isLastQ = room.qIndex + 1 >= room.totalQuestions;
 
-  return (
-    <div className="stack-lg">
-      {error && <div className="feedback-box error">{error}</div>}
-
-      <div className="card stack-md">
+    return (
+      <div className="card stack-md" style={{ position: 'relative' }}>
+        {myAnswer?.matched && <CelebrationBurst km={myAnswer.km} />}
         <div className="row-between">
-          <div>
-            <span className="category-tag">
-              👥 SALA {sess?.code} · {isExpired ? 'ENCERRADA (24H)' : `ABERTA ${formatRemaining24h(roomData?.msRemaining)}`}
-            </span>
-            <h2 style={{ fontSize: '1.45rem', marginTop: '0.3rem' }}>
-              {winner ? (
-                <>
-                  <Crown size={20} color="var(--ochre)" style={{ verticalAlign: '-3px', marginRight: '0.35rem' }} />
-                  {winner.nickname} lidera com {winner.totalKm} km!
-                </>
-              ) : (
-                'Pódio da Sala'
-              )}
-            </h2>
-            <p style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', margin: '0.15rem 0 0' }}>
-              {sess?.journeyTheme} · {standings.length} {standings.length === 1 ? 'jogador' : 'jogadores'}
-            </p>
-          </div>
-          <div className="row" style={{ gap: '0.35rem' }}>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => openRoomByCode(sess?.code, { silent: true })}
-              disabled={refreshing}
-            >
-              <RefreshCw size={14} />
-              {refreshing ? '…' : 'Atualizar'}
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => {
-                setPhase('lobby');
-                setRoomData(null);
-              }}
-            >
-              Nova sala
-            </button>
+          <span className="category-tag">
+            🎉 REVELAÇÃO · PERGUNTA {room.qIndex + 1}/{room.totalQuestions}
+          </span>
+          <span style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', fontWeight: 700 }}>
+            Mesa {room.code}
+          </span>
+        </div>
+
+        <h2 style={{ fontSize: '1.2rem' }}>{currentQuestion.prompt}</h2>
+
+        <div className="stack-sm">
+          {byRoundScore.map((p) => {
+            const ans = p.currentAnswer;
+            const animal = ans?.animalId ? ANIMAL_BY_ID[ans.animalId] : NO_MATCH_ANIMAL;
+            return (
+              <div key={p.actorId} className="group-answer-row">
+                <div>
+                  <strong>{p.nickname}</strong>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
+                    {ans?.matched
+                      ? `${animal?.emoji || ans.emoji || '✨'} ${ans.canonicalName}`
+                      : ans?.passed
+                        ? 'Passou'
+                        : 'Sem resposta'}
+                  </div>
+                </div>
+                <span
+                  className="recap-km-pill"
+                  style={{ background: ans?.matched ? animal?.color || 'var(--azulejo)' : 'var(--ink-soft)' }}
+                >
+                  +{ans?.km || 0} km
+                </span>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="card-subtle stack-sm">
+          <strong style={{ fontSize: '0.88rem' }}>🏆 Classificação da Mesa (Ronda {room.roundNumber})</strong>
+          <div className="party-mini-scores">
+            {players.map((p, idx) => (
+              <span key={p.actorId} className="party-mini-chip">
+                <span>
+                  {idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`} {p.nickname}
+                </span>
+                <strong>{p.totalKm} km</strong>
+              </span>
+            ))}
           </div>
         </div>
+
+        {error && <div className="feedback-box error">{error}</div>}
+
+        {isHost ? (
+          <button
+            type="button"
+            className="btn btn-terracotta btn-lg"
+            disabled={busy}
+            onClick={() => handleHostAction('next')}
+            style={{ width: '100%' }}
+          >
+            {busy
+              ? 'A avançar…'
+              : isLastQ
+                ? 'Ver Pódio Final 🏆'
+                : `Próxima Pergunta (${room.qIndex + 2}/${room.totalQuestions})`}
+            <ArrowRight size={18} />
+          </button>
+        ) : (
+          <div className="banner banner-blue" style={{ justifyContent: 'center', textAlign: 'center' }}>
+            <span>
+              ⏳ A aguardar que <strong>{room.hostName}</strong> avance para {isLastQ ? 'o pódio final' : 'a próxima pergunta'}…
+            </span>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // SCREEN 5: FINAL PODIUM + PLAY ANOTHER ROUND IN THE SAME TABLE SESSION
+  // =========================================================================
+  const winner = players[0];
+  const podiumLines = players
+    .slice(0, 10)
+    .map((p, i) => `${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}.`} ${p.nickname}: ${p.totalKm} km`)
+    .join('\n');
+  const podiumWhatsApp = `🏆 Voltinha em Grupo (${room.code}) · ${room.journeyTheme}\n${podiumLines}\n${VOLTINHA_SHARE_SLOGAN}\nhttps://voltinha.pt`;
+
+  return (
+    <div className="stack-md">
+      <div className="card stack-md" style={{ position: 'relative' }}>
+        <CelebrationBurst km={100} />
+        <div className="row-between">
+          <span className="category-tag">🏆 PÓDIO FINAL · RONDA {room.roundNumber}</span>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => setLiveState(null)}
+          >
+            Sair da mesa
+          </button>
+        </div>
+
+        {winner && (
+          <div className="group-code-hero">
+            <Crown size={26} color="var(--ochre)" />
+            <strong style={{ fontSize: '1.35rem' }}>{winner.nickname} lidera a mesa!</strong>
+            <span style={{ fontSize: '0.92rem', color: 'var(--ink-muted)' }}>
+              {winner.totalKm} km acumulados · {room.journeyTheme}
+            </span>
+          </div>
+        )}
 
         <div className="table-wrap">
           <table>
@@ -858,99 +869,103 @@ export default function GroupRoomView({
               <tr>
                 <th>#</th>
                 <th>Jogador</th>
-                <th>Distância</th>
+                <th>Total</th>
                 <th>Certas</th>
               </tr>
             </thead>
             <tbody>
-              {standings.map((p, idx) => {
-                const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}`;
-                const isMe = roomData?.myResult?.actorId === p.actorId;
-                return (
-                  <tr key={p.actorId} className={isMe ? 'ranking-row-me' : ''}>
-                    <td style={{ fontWeight: 800, color: 'var(--ink-muted)' }}>{medal}</td>
-                    <td style={{ fontWeight: isMe ? 800 : 600 }}>
-                      {p.nickname}
-                      {isMe ? ' (tu)' : ''}
-                    </td>
-                    <td style={{ fontWeight: 800, color: 'var(--azulejo)' }}>{p.totalKm ?? 0} km</td>
-                    <td style={{ color: 'var(--ink-muted)' }}>{p.hits ?? 0}/7</td>
-                  </tr>
-                );
-              })}
+              {players.map((p, idx) => (
+                <tr key={p.actorId}>
+                  <td>{idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : idx + 1}</td>
+                  <td><strong>{p.nickname}</strong></td>
+                  <td><strong>{p.totalKm} km</strong></td>
+                  <td>{p.hits}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
 
-        <div className="viral-share-layout">
-          <a
-            className="btn btn-whatsapp viral-whatsapp-primary"
-            href={getWhatsAppHref(podiumWhatsAppText)}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <MessageCircle size={17} />
-            {isExpired ? 'Partilhar Pódio no WhatsApp' : 'Convidar / Partilhar no WhatsApp'}
-          </a>
-          {!isExpired && (
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => copyInvite(sess?.code)}
-              style={{ width: '100%' }}
-            >
-              {copied ? <Check size={15} /> : <Copy size={15} />}
-              {copied ? 'Link copiado!' : `Copiar link de convite (${sess?.code})`}
-            </button>
-          )}
-        </div>
+        <a
+          className="btn btn-whatsapp viral-whatsapp-primary"
+          href={getWhatsAppHref(podiumWhatsApp)}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => trackEvent('whatsapp_share', { mode: 'group_room', label: room.code })}
+        >
+          <MessageCircle size={17} />
+          Partilhar Pódio no WhatsApp
+        </a>
       </div>
 
-      {/* Answer breakdown by question */}
-      {journey?.questions?.length > 0 && standings.length > 0 && (
-        <div className="card stack-md">
-          <div>
-            <h3 style={{ fontSize: '1.15rem' }}>👀 Respostas do Grupo por Pergunta</h3>
-            <p style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', margin: '0.1rem 0 0' }}>
-              Vê o que cada pessoa respondeu em cada uma das 7 perguntas!
-            </p>
-          </div>
-          <div className="subtabs">
-            {journey.questions.map((q, idx) => (
-              <button
-                key={idx}
-                type="button"
-                className={`subtab ${selectedQTab === idx ? 'active' : ''}`}
-                onClick={() => setSelectedQTab(idx)}
-              >
-                P{idx + 1}
-              </button>
-            ))}
-          </div>
-          <div className="stack-sm">
-            <strong style={{ fontSize: '0.96rem' }}>
-              {selectedQTab + 1}. {journey.questions[selectedQTab]?.prompt}
-            </strong>
-            {standings.map((p) => {
-              const ans = p.answers?.[selectedQTab];
-              const animal = ans?.matched ? ANIMAL_BY_ID[ans.animalId] || NO_MATCH_ANIMAL : NO_MATCH_ANIMAL;
+      {isHost ? (
+        <div className="card stack-sm">
+          <h2 style={{ fontSize: '1.15rem' }}>🔄 Jogar Outra Ronda na Mesma Mesa</h2>
+          <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
+            Todos continuam ligados sem precisar de novo código — escolhe o próximo tema e arranca!
+          </p>
+
+          <div className="group-pack-list" style={{ maxHeight: '210px' }}>
+            {packOptions.slice(0, 12).map((pk) => {
+              const alreadyPlayed = (room.playedJourneyIds || []).includes(pk.id);
               return (
-                <div key={p.actorId} className="group-answer-row">
-                  <span style={{ fontWeight: 700 }}>{p.nickname}</span>
-                  <span>
-                    {ans?.matched ? (
-                      <>
-                        {animal.emoji} <strong>{ans.canonicalName}</strong>{' '}
-                        <span style={{ color: 'var(--azulejo)', fontWeight: 800 }}>+{ans.km} km</span>
-                      </>
-                    ) : (
-                      <span style={{ color: 'var(--ink-muted)' }}>Sem resposta (0 km)</span>
-                    )}
-                  </span>
-                </div>
+                <button
+                  key={pk.id}
+                  type="button"
+                  className={`group-pack-row ${nextRoundJourneyId === pk.id ? 'selected' : ''}`}
+                  onClick={() => setNextRoundJourneyId(pk.id)}
+                >
+                  <div style={{ minWidth: 0, textAlign: 'left' }}>
+                    <strong style={{ fontSize: '0.86rem', display: 'block' }}>{pk.title}</strong>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>{pk.subtitle}</span>
+                  </div>
+                  <span className="party-pack-badge">{alreadyPlayed ? '✓ Jogado' : pk.badge}</span>
+                </button>
               );
             })}
           </div>
+
+          <div className="subtabs">
+            <button
+              type="button"
+              className={`subtab ${!resetScoresNextRound ? 'active' : ''}`}
+              onClick={() => setResetScoresNextRound(false)}
+            >
+              Acumular km da sessão
+            </button>
+            <button
+              type="button"
+              className={`subtab ${resetScoresNextRound ? 'active' : ''}`}
+              onClick={() => setResetScoresNextRound(true)}
+            >
+              Recomeçar do zero
+            </button>
+          </div>
+
+          {error && <div className="feedback-box error">{error}</div>}
+
+          <button
+            type="button"
+            className="btn btn-terracotta btn-lg"
+            disabled={busy}
+            onClick={() =>
+              handleHostAction('new-round', {
+                journeyId: nextRoundJourneyId,
+                timerSec: room.timerSec,
+                resetScores: resetScoresNextRound,
+              })
+            }
+            style={{ width: '100%' }}
+          >
+            <RotateCcw size={17} />
+            {busy ? 'A iniciar nova ronda…' : `Começar Ronda ${room.roundNumber + 1} para Todos`}
+          </button>
+        </div>
+      ) : (
+        <div className="banner banner-blue" style={{ justifyContent: 'center', textAlign: 'center' }}>
+          <span>
+            ⏳ A aguardar se <strong>{room.hostName}</strong> inicia uma nova ronda nesta mesa…
+          </span>
         </div>
       )}
     </div>

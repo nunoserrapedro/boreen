@@ -2971,6 +2971,520 @@ app.post('/api/group-sessions/:code/submit', optionalAuth, async (req, res) => {
 });
 
 // =========================================================================
+// VOLTINHA EM GRUPO AO VIVO (LIVE SYNCHRONIZED TABLE ROOMS — MULTI-ROUND)
+// Everyone on their own phone around the table, same question & timer,
+// secret answers, group reveal after each question, multi-round sessions.
+// =========================================================================
+const LIVE_GROUP_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours per table session
+
+function buildLiveGroupPayload(room, actorId, journey, nowMs = Date.now()) {
+  const playersMap = room.players || {};
+  const playerList = Object.values(playersMap);
+  const qIdx = Number(room.qIndex || 0);
+  const qKey = `${room.roundNumber || 1}_${qIdx}`;
+  const roundAnswers = room.answersByQ?.[qKey] || {};
+
+  const totalQuestions = (journey?.questions || []).length || 7;
+  const currentQ = journey?.questions?.[qIdx] || null;
+  const status = room.status || 'lobby';
+  const showAnswers = status === 'reveal' || status === 'podium';
+
+  const playersPublic = playerList
+    .map((p) => {
+      const a = roundAnswers[p.actorId] || null;
+      const locked = Boolean(a);
+      return {
+        actorId: p.actorId,
+        nickname: p.nickname,
+        isHost: p.actorId === room.hostId,
+        totalKm: Number(p.totalKm) || 0,
+        roundKm: Number(p.roundKm) || 0,
+        hits: Number(p.hits) || 0,
+        locked,
+        currentAnswer: showAnswers && a
+          ? {
+              matched: Boolean(a.matched),
+              canonicalName: a.canonicalName || null,
+              km: Number(a.km) || 0,
+              animalId: a.animalId || null,
+              emoji: a.emoji || '',
+              passed: Boolean(a.passed),
+            }
+          : null,
+      };
+    })
+    .sort((a, b) => b.totalKm - a.totalKm || b.hits - a.hits || a.nickname.localeCompare(b.nickname, 'pt'));
+
+  const myPlayer = actorId ? playersMap[actorId] || null : null;
+  const myAnswer = actorId ? roundAnswers[actorId] || null : null;
+  const readyCount = playersPublic.filter((p) => p.locked).length;
+
+  return {
+    serverNowMs: nowMs,
+    room: {
+      code: room.code,
+      status,
+      roundNumber: room.roundNumber || 1,
+      journeyId: room.journeyId,
+      journeyTheme: room.journeyTheme,
+      isSub15: Boolean(room.isSub15),
+      hostId: room.hostId,
+      hostName: room.hostName,
+      timerSec: room.timerSec || 30,
+      qIndex: qIdx,
+      totalQuestions,
+      questionStartedAtMs: room.questionStartedAtMs || 0,
+      questionEndsAtMs: room.questionEndsAtMs || 0,
+      createdAt: room.createdAt,
+      expiresAt: room.expiresAt,
+      playedJourneyIds: Array.isArray(room.playedJourneyIds) ? room.playedJourneyIds : [room.journeyId],
+      readyCount,
+      playerCount: playersPublic.length,
+    },
+    isHost: Boolean(actorId && actorId === room.hostId),
+    joined: Boolean(myPlayer),
+    myAnswer: myAnswer
+      ? {
+          matched: Boolean(myAnswer.matched),
+          canonicalName: myAnswer.canonicalName || null,
+          km: Number(myAnswer.km) || 0,
+          animalId: myAnswer.animalId || null,
+          emoji: myAnswer.emoji || '',
+          passed: Boolean(myAnswer.passed),
+        }
+      : null,
+    currentQuestion: currentQ
+      ? {
+          index: qIdx,
+          category: currentQ.category,
+          prompt: currentQ.prompt,
+          ruleNote: currentQ.ruleNote || '',
+        }
+      : null,
+    players: playersPublic,
+  };
+}
+
+async function resolveLiveJourney(requestedJourneyId) {
+  let journey = null;
+  if (requestedJourneyId && requestedJourneyId !== 'today') {
+    const jSnap = await db.collection('journeys').doc(requestedJourneyId).get();
+    if (jSnap.exists) journey = { id: jSnap.id, ...jSnap.data() };
+  }
+  if (!journey) {
+    const { todayJourney } = await getLisbonPartition();
+    journey = todayJourney;
+  }
+  return journey;
+}
+
+// 1. Create a live synchronized table room (host joins automatically as player #1)
+app.post('/api/group-live', optionalAuth, async (req, res) => {
+  try {
+    await ensureSeeded();
+    const actor = resolveLeagueActor(req);
+    if (!actor) {
+      return res.status(400).json({ error: 'Sessão inválida — recarrega a página.' });
+    }
+    const nickname = String(req.body?.nickname || actor.defaultName || 'Anfitrião').trim().slice(0, 24);
+    if (nickname.length < 2) {
+      return res.status(400).json({ error: 'Escreve a tua alcunha (mínimo 2 letras).' });
+    }
+    const requestedJourneyId = String(req.body?.journeyId || 'natal-01').trim();
+    const timerSec = Number(req.body?.timerSec) === 60 ? 60 : 30;
+    const journey = await resolveLiveJourney(requestedJourneyId);
+    if (!journey) {
+      return res.status(404).json({ error: 'Tema de perguntas não encontrado.' });
+    }
+
+    let code = generateGroupCode();
+    for (let i = 0; i < 6; i++) {
+      const snap = await db.collection('liveGroupRooms').doc(code).get();
+      if (!snap.exists) break;
+      code = generateGroupCode();
+    }
+
+    const nowMs = Date.now();
+    const roomData = {
+      code,
+      status: 'lobby', // 'lobby' | 'question' | 'reveal' | 'podium'
+      roundNumber: 1,
+      journeyId: journey.id,
+      journeyTheme: journey.theme || journey.badgeLabel || `Voltinha #${journey.number || ''}`,
+      isSub15: Boolean(journey.isSub15),
+      hostId: actor.actorId,
+      hostName: nickname,
+      timerSec,
+      qIndex: 0,
+      questionStartedAtMs: 0,
+      questionEndsAtMs: 0,
+      createdAt: new Date(nowMs).toISOString(),
+      expiresAt: new Date(nowMs + LIVE_GROUP_TTL_MS).toISOString(),
+      playedJourneyIds: [journey.id],
+      players: {
+        [actor.actorId]: {
+          actorId: actor.actorId,
+          nickname,
+          totalKm: 0,
+          roundKm: 0,
+          hits: 0,
+          joinedAt: new Date(nowMs).toISOString(),
+        },
+      },
+      answersByQ: {},
+    };
+
+    await db.collection('liveGroupRooms').doc(code).set(roomData);
+    return res.json(buildLiveGroupPayload(roomData, actor.actorId, journey, nowMs));
+  } catch (err) {
+    console.error('POST /api/group-live error:', err);
+    return res.status(500).json({ error: 'Erro ao criar mesa ao vivo.' });
+  }
+});
+
+// 2. Poll live room state (auto-transitions to 'reveal' when timer expires or all players locked)
+app.get('/api/group-live/:code', optionalAuth, async (req, res) => {
+  try {
+    await ensureSeeded();
+    const code = String(req.params.code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!code) return res.status(400).json({ error: 'Código inválido.' });
+
+    const roomRef = db.collection('liveGroupRooms').doc(code);
+    const snap = await roomRef.get();
+    if (!snap.exists) {
+      return res.status(404).json({ error: 'Mesa não encontrada. Confirma o código de 6 letras.' });
+    }
+    const room = snap.data();
+    const nowMs = Date.now();
+
+    // Auto-reveal if question timer has elapsed (with 1.5s grace buffer for in-flight answers)
+    if (room.status === 'question' && room.questionEndsAtMs && nowMs >= room.questionEndsAtMs + 1200) {
+      room.status = 'reveal';
+      await roomRef.update({ status: 'reveal' });
+    }
+
+    const journey = await resolveLiveJourney(room.journeyId);
+    const actor = resolveLeagueActor(req);
+    return res.json(buildLiveGroupPayload(room, actor?.actorId || null, journey, nowMs));
+  } catch (err) {
+    console.error('GET /api/group-live/:code error:', err);
+    return res.status(500).json({ error: 'Erro ao atualizar estado da mesa.' });
+  }
+});
+
+// 3. Join live table room (works in lobby or mid-game!)
+app.post('/api/group-live/:code/join', optionalAuth, async (req, res) => {
+  try {
+    await ensureSeeded();
+    const actor = resolveLeagueActor(req);
+    if (!actor) return res.status(400).json({ error: 'Sessão inválida — recarrega a página.' });
+    const code = String(req.params.code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const nickname = String(req.body?.nickname || actor.defaultName || 'Jogador').trim().slice(0, 24);
+    if (nickname.length < 2) {
+      return res.status(400).json({ error: 'Escreve a tua alcunha (mínimo 2 letras).' });
+    }
+
+    const roomRef = db.collection('liveGroupRooms').doc(code);
+    const snap = await roomRef.get();
+    if (!snap.exists) {
+      return res.status(404).json({ error: 'Mesa não encontrada. Confirma o código de 6 letras.' });
+    }
+    const room = snap.data();
+    const nowMs = Date.now();
+    if (room.expiresAt && nowMs > Date.parse(room.expiresAt)) {
+      return res.status(410).json({ error: 'Esta sessão já terminou. Cria uma nova mesa!' });
+    }
+
+    const players = { ...(room.players || {}) };
+    const existing = players[actor.actorId];
+    if (!existing && Object.keys(players).length >= 20) {
+      return res.status(400).json({ error: 'Esta mesa já atingiu o limite de 20 jogadores.' });
+    }
+    players[actor.actorId] = existing
+      ? { ...existing, nickname }
+      : {
+          actorId: actor.actorId,
+          nickname,
+          totalKm: 0,
+          roundKm: 0,
+          hits: 0,
+          joinedAt: new Date(nowMs).toISOString(),
+        };
+
+    room.players = players;
+    await roomRef.update({ players });
+
+    const journey = await resolveLiveJourney(room.journeyId);
+    return res.json(buildLiveGroupPayload(room, actor.actorId, journey, nowMs));
+  } catch (err) {
+    console.error('POST /api/group-live/:code/join error:', err);
+    return res.status(500).json({ error: 'Erro ao entrar na mesa.' });
+  }
+});
+
+// 4. Host starts Question 1 from lobby
+app.post('/api/group-live/:code/start', optionalAuth, async (req, res) => {
+  try {
+    await ensureSeeded();
+    const actor = resolveLeagueActor(req);
+    const code = String(req.params.code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const roomRef = db.collection('liveGroupRooms').doc(code);
+    const snap = await roomRef.get();
+    if (!snap.exists) return res.status(404).json({ error: 'Mesa não encontrada.' });
+    const room = snap.data();
+    if (!actor || actor.actorId !== room.hostId) {
+      return res.status(403).json({ error: 'Só o anfitrião pode iniciar o jogo.' });
+    }
+
+    const nowMs = Date.now();
+    const timerSec = room.timerSec || 30;
+    const updates = {
+      status: 'question',
+      qIndex: 0,
+      questionStartedAtMs: nowMs,
+      questionEndsAtMs: nowMs + timerSec * 1000,
+    };
+    Object.assign(room, updates);
+    await roomRef.update(updates);
+
+    const journey = await resolveLiveJourney(room.journeyId);
+    return res.json(buildLiveGroupPayload(room, actor.actorId, journey, nowMs));
+  } catch (err) {
+    console.error('POST /api/group-live/:code/start error:', err);
+    return res.status(500).json({ error: 'Erro ao iniciar a ronda.' });
+  }
+});
+
+// 5. Player submits an answer (or passes) for the active question
+app.post('/api/group-live/:code/answer', optionalAuth, async (req, res) => {
+  try {
+    await ensureSeeded();
+    const actor = resolveLeagueActor(req);
+    if (!actor) return res.status(400).json({ error: 'Sessão inválida.' });
+    const code = String(req.params.code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const roomRef = db.collection('liveGroupRooms').doc(code);
+    const snap = await roomRef.get();
+    if (!snap.exists) return res.status(404).json({ error: 'Mesa não encontrada.' });
+    const room = snap.data();
+
+    const nowMs = Date.now();
+    if (room.status !== 'question') {
+      const journey = await resolveLiveJourney(room.journeyId);
+      return res.json({ checkStatus: 'already_revealed', ...buildLiveGroupPayload(room, actor.actorId, journey, nowMs) });
+    }
+
+    const players = { ...(room.players || {}) };
+    if (!players[actor.actorId]) {
+      return res.status(403).json({ error: 'Não estás nesta mesa.' });
+    }
+
+    const qIdx = Number(room.qIndex || 0);
+    const qKey = `${room.roundNumber || 1}_${qIdx}`;
+    const answersByQ = { ...(room.answersByQ || {}) };
+    const qAnswers = { ...(answersByQ[qKey] || {}) };
+    const journey = await resolveLiveJourney(room.journeyId);
+    const question = journey?.questions?.[qIdx];
+    if (!question) return res.status(404).json({ error: 'Pergunta não encontrada.' });
+
+    if (qAnswers[actor.actorId]) {
+      return res.json({ checkStatus: 'locked', ...buildLiveGroupPayload(room, actor.actorId, journey, nowMs) });
+    }
+
+    const isPass = Boolean(req.body?.pass);
+    const rawAnswer = String(req.body?.answer || '').trim().slice(0, 80);
+
+    if (!isPass) {
+      const result = matchAnswer(question, rawAnswer, { relaxedSpelling: Boolean(journey.isSub15) });
+      if (result.status !== 'matched') {
+        return res.json({
+          checkStatus: result.status,
+          message:
+            result.status === 'near_miss' || result.status === 'disambiguate'
+              ? result.message
+              : result.status === 'did_you_mean'
+                ? 'Quiseste dizer…'
+                : 'Não está na lista — tenta outra resposta!',
+          suggestions: result.suggestions || [],
+        });
+      }
+
+      const counts = journey.answerCounts?.[String(qIdx)] || {};
+      const otherCount = counts[result.answer.name] || 0;
+      const dyn = computeDynamicKm(result.answer.km, otherCount, counts);
+      const animal = getAnimalForKm(dyn.km);
+
+      qAnswers[actor.actorId] = {
+        matched: true,
+        canonicalName: result.answer.name,
+        km: dyn.km,
+        animalId: animal.id,
+        emoji: animal.emoji,
+        passed: false,
+        answeredAtMs: nowMs,
+      };
+      players[actor.actorId] = {
+        ...players[actor.actorId],
+        totalKm: (Number(players[actor.actorId].totalKm) || 0) + dyn.km,
+        roundKm: (Number(players[actor.actorId].roundKm) || 0) + dyn.km,
+        hits: (Number(players[actor.actorId].hits) || 0) + 1,
+      };
+    } else {
+      qAnswers[actor.actorId] = {
+        matched: false,
+        canonicalName: null,
+        km: 0,
+        animalId: null,
+        emoji: '—',
+        passed: true,
+        answeredAtMs: nowMs,
+      };
+    }
+
+    answersByQ[qKey] = qAnswers;
+    const playerIds = Object.keys(players);
+    const allLocked = playerIds.length > 0 && playerIds.every((id) => Boolean(qAnswers[id]));
+    const nextStatus = allLocked ? 'reveal' : 'question';
+
+    const updates = {
+      players,
+      answersByQ,
+      status: nextStatus,
+    };
+    Object.assign(room, updates);
+    await roomRef.update(updates);
+
+    return res.json({
+      checkStatus: 'locked',
+      ...buildLiveGroupPayload(room, actor.actorId, journey, nowMs),
+    });
+  } catch (err) {
+    console.error('POST /api/group-live/:code/answer error:', err);
+    return res.status(500).json({ error: 'Erro ao validar resposta.' });
+  }
+});
+
+// 6. Host forces reveal early (e.g. if someone stepped away)
+app.post('/api/group-live/:code/reveal', optionalAuth, async (req, res) => {
+  try {
+    await ensureSeeded();
+    const actor = resolveLeagueActor(req);
+    const code = String(req.params.code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const roomRef = db.collection('liveGroupRooms').doc(code);
+    const snap = await roomRef.get();
+    if (!snap.exists) return res.status(404).json({ error: 'Mesa não encontrada.' });
+    const room = snap.data();
+    if (!actor || actor.actorId !== room.hostId) {
+      return res.status(403).json({ error: 'Só o anfitrião pode revelar a ronda.' });
+    }
+    const nowMs = Date.now();
+    room.status = 'reveal';
+    await roomRef.update({ status: 'reveal' });
+    const journey = await resolveLiveJourney(room.journeyId);
+    return res.json(buildLiveGroupPayload(room, actor.actorId, journey, nowMs));
+  } catch (err) {
+    console.error('POST /api/group-live/:code/reveal error:', err);
+    return res.status(500).json({ error: 'Erro ao revelar respostas.' });
+  }
+});
+
+// 7. Host advances from reveal -> next question or final podium
+app.post('/api/group-live/:code/next', optionalAuth, async (req, res) => {
+  try {
+    await ensureSeeded();
+    const actor = resolveLeagueActor(req);
+    const code = String(req.params.code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const roomRef = db.collection('liveGroupRooms').doc(code);
+    const snap = await roomRef.get();
+    if (!snap.exists) return res.status(404).json({ error: 'Mesa não encontrada.' });
+    const room = snap.data();
+    if (!actor || actor.actorId !== room.hostId) {
+      return res.status(403).json({ error: 'Só o anfitrião pode avançar.' });
+    }
+
+    const journey = await resolveLiveJourney(room.journeyId);
+    const totalQ = (journey?.questions || []).length || 7;
+    const nextIdx = Number(room.qIndex || 0) + 1;
+    const nowMs = Date.now();
+    const timerSec = room.timerSec || 30;
+
+    let updates;
+    if (nextIdx >= totalQ) {
+      updates = { status: 'podium' };
+    } else {
+      updates = {
+        status: 'question',
+        qIndex: nextIdx,
+        questionStartedAtMs: nowMs,
+        questionEndsAtMs: nowMs + timerSec * 1000,
+      };
+    }
+
+    Object.assign(room, updates);
+    await roomRef.update(updates);
+    return res.json(buildLiveGroupPayload(room, actor.actorId, journey, nowMs));
+  } catch (err) {
+    console.error('POST /api/group-live/:code/next error:', err);
+    return res.status(500).json({ error: 'Erro ao avançar para a próxima pergunta.' });
+  }
+});
+
+// 8. Host launches a NEW 7-question round inside the SAME live table room (for 1-2h sessions!)
+app.post('/api/group-live/:code/new-round', optionalAuth, async (req, res) => {
+  try {
+    await ensureSeeded();
+    const actor = resolveLeagueActor(req);
+    const code = String(req.params.code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const roomRef = db.collection('liveGroupRooms').doc(code);
+    const snap = await roomRef.get();
+    if (!snap.exists) return res.status(404).json({ error: 'Mesa não encontrada.' });
+    const room = snap.data();
+    if (!actor || actor.actorId !== room.hostId) {
+      return res.status(403).json({ error: 'Só o anfitrião pode iniciar nova ronda.' });
+    }
+
+    const requestedJourneyId = String(req.body?.journeyId || 'today').trim();
+    const timerSec = Number(req.body?.timerSec) === 60 ? 60 : Number(req.body?.timerSec) === 30 ? 30 : room.timerSec || 30;
+    const resetScores = Boolean(req.body?.resetScores);
+    const journey = await resolveLiveJourney(requestedJourneyId);
+    if (!journey) return res.status(404).json({ error: 'Tema não encontrado.' });
+
+    const nowMs = Date.now();
+    const players = { ...(room.players || {}) };
+    for (const id of Object.keys(players)) {
+      players[id] = {
+        ...players[id],
+        roundKm: 0,
+        ...(resetScores ? { totalKm: 0, hits: 0 } : {}),
+      };
+    }
+    const played = Array.isArray(room.playedJourneyIds) ? [...room.playedJourneyIds] : [];
+    if (!played.includes(journey.id)) played.push(journey.id);
+
+    const updates = {
+      status: 'question',
+      roundNumber: (Number(room.roundNumber) || 1) + 1,
+      journeyId: journey.id,
+      journeyTheme: journey.theme || journey.badgeLabel || `Voltinha #${journey.number || ''}`,
+      isSub15: Boolean(journey.isSub15),
+      timerSec,
+      qIndex: 0,
+      questionStartedAtMs: nowMs,
+      questionEndsAtMs: nowMs + timerSec * 1000,
+      expiresAt: new Date(nowMs + LIVE_GROUP_TTL_MS).toISOString(),
+      playedJourneyIds: played,
+      players,
+    };
+    Object.assign(room, updates);
+    await roomRef.update(updates);
+
+    return res.json(buildLiveGroupPayload(room, actor.actorId, journey, nowMs));
+  } catch (err) {
+    console.error('POST /api/group-live/:code/new-round error:', err);
+    return res.status(500).json({ error: 'Erro ao começar nova ronda.' });
+  }
+});
+
+// =========================================================================
 // PLAYER NUDGES & KUDOS (Cheer / Banter reactions in Rankings & Leagues)
 // =========================================================================
 const NUDGE_TYPES = {
