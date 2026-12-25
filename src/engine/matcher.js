@@ -219,6 +219,100 @@ export function matchAnswer(question, rawInput) {
     }
   }
 
+  // 3.5 Smart phrase matching for multi-word answers (e.g. proverbs / sayings):
+  // Allows typing just the well-known first half (e.g. "cão que ladra", "casa roubada", "de pequenino")
+  // OR minor wording variations (e.g. "a cavalo dado não se olha ao dente", "depois de casa roubada trancas à porta").
+  const inputWords = norm.split(' ').filter(Boolean);
+  if (inputWords.length >= 2 && norm.length >= 8) {
+    const STOP_WORDS = new Set([
+      'o', 'a', 'os', 'as', 'um', 'uma', 'uns', 'umas',
+      'de', 'da', 'do', 'dos', 'das', 'em', 'no', 'na', 'nos', 'nas',
+      'ao', 'aos', 'e', 'ou', 'que', 'se', 'por', 'para', 'com', 'sem',
+      'nao', 'mais', 'muito', 'muita', 'todo', 'toda', 'todos', 'todas',
+      'ha', 'tem', 'sao', 'ser', 'esta', 'estao', 'foi', 'vai', 'vem',
+    ]);
+    const toContentWords = (str) =>
+      singularizePhrasePt(str)
+        .split(' ')
+        .filter((w) => w.length >= 3 && !STOP_WORDS.has(w));
+
+    const prefixMatches = [];
+    for (const ans of answers) {
+      const forms = getAllForms(ans);
+      const isLongPhrase = forms.some((f) => f.split(' ').length >= 4);
+      if (!isLongPhrase) continue;
+      const hit = forms.some(
+        (f) => f.startsWith(`${norm} `) || norm.startsWith(`${f} `)
+      );
+      if (hit) prefixMatches.push(ans);
+    }
+    if (prefixMatches.length === 1) {
+      return { status: 'matched', answer: prefixMatches[0] };
+    }
+    if (prefixMatches.length > 1 && prefixMatches.length <= 3) {
+      return {
+        status: 'did_you_mean',
+        suggestions: prefixMatches.map((a) => a.name),
+      };
+    }
+
+    // Content-word overlap for wording variations of multi-word proverbs/sayings
+    const inputContent = Array.from(new Set(toContentWords(norm)));
+    if (inputContent.length >= 2) {
+      let bestAns = null;
+      let bestScore = 0;
+      let tieCount = 0;
+
+      for (const ans of answers) {
+        const forms = getAllForms(ans);
+        const isLongPhrase = forms.some((f) => f.split(' ').length >= 4);
+        if (!isLongPhrase) continue;
+
+        let ansBest = 0;
+        for (const f of forms) {
+          const formContent = Array.from(new Set(toContentWords(f)));
+          if (formContent.length < 2) continue;
+          const formSet = new Set(formContent);
+          let shared = 0;
+          for (const w of inputContent) {
+            if (formSet.has(w)) {
+              shared += 1;
+            } else if (w.length >= 5) {
+              // Forgive 1-char typo in a content word inside a proverb
+              for (const fw of formContent) {
+                if (fw.length >= 5 && Math.abs(fw.length - w.length) <= 1 && levenshtein(w, fw) <= 1) {
+                  shared += 1;
+                  break;
+                }
+              }
+            }
+          }
+          const precision = shared / inputContent.length;
+          const recall = shared / formContent.length;
+          const ok =
+            (shared >= 3 && precision >= 0.75 && recall >= 0.5) ||
+            (shared >= 2 && inputContent.length === 2 && precision === 1 && recall >= 0.5 && norm.length >= 11);
+          if (ok) {
+            const score = shared + precision + recall;
+            if (score > ansBest) ansBest = score;
+          }
+        }
+
+        if (ansBest > bestScore) {
+          bestScore = ansBest;
+          bestAns = ans;
+          tieCount = 1;
+        } else if (ansBest > 0 && ansBest === bestScore) {
+          tieCount += 1;
+        }
+      }
+
+      if (bestAns && tieCount === 1) {
+        return { status: 'matched', answer: bestAns };
+      }
+    }
+  }
+
   // 4. Typo-only "Quis dizer…?" suggestions (skip pure numbers and very short words)
   if (norm.length >= 4 && !/^\d+$/.test(norm)) {
     const maxDist = norm.length <= 6 ? 1 : 2;

@@ -224,7 +224,7 @@ export const LAUNCH_WEEK_JOURNEYS = [
         category: 'Cultura & Língua',
         topicTag: 'cultura:proverbios',
         prompt: 'Diz um provérbio ou ditado popular português',
-        ruleNote: 'Podes escrever o provérbio completo ou a primeira metade bem conhecida.',
+        ruleNote: 'Basta escrever o início do provérbio (ex.: «grão a grão» ou «cão que ladra») — pequenas variações também contam!',
         answers: [
           { name: 'Grão a grão enche a galinha o papo', aliases: ['grao a grao'], km: 10 },
           { name: 'Água mole em pedra dura', aliases: ['agua mole em pedra dura tanto bate ate que fura'], km: 10 },
@@ -241,7 +241,7 @@ export const LAUNCH_WEEK_JOURNEYS = [
           { name: 'O barato sai caro', km: 40 },
           { name: 'Abril, águas mil', aliases: ['abril aguas mil'], km: 40 },
           { name: 'Em casa de ferreiro, espeto de pau', aliases: ['em casa de ferreiro espeto de pau'], km: 55 },
-          { name: 'Santos da casa não fazem milagres', aliases: ['santos da casa nao fazem milagres'], km: 55 },
+          { name: 'Santos da casa não fazem milagres', aliases: ['santos da casa nao fazem milagres', 'santo de casa nao faz milagres'], km: 55 },
           { name: 'Longe da vista, longe do coração', aliases: ['longe da vista longe do coracao'], km: 55 },
           { name: 'Gato escaldado de água fria tem medo', aliases: ['gato escaldado'], km: 55 },
           { name: 'Nem tudo o que luz é ouro', aliases: ['nem tudo o que luz e ouro'], km: 55 },
