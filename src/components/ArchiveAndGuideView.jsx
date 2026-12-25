@@ -115,7 +115,7 @@ export function ArchiveView({ journeys, user, appConfig = {}, onRequireSignIn, o
                     className="km-badge"
                     style={
                       j.isSub15
-                        ? { background: '#dcfce7', color: '#15803d' }
+                        ? { background: 'var(--olive-soft)', color: 'var(--olive)' }
                         : { background: 'var(--azulejo-soft)', color: 'var(--azulejo)' }
                     }
                   >

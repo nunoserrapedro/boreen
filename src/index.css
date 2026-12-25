@@ -6272,3 +6272,107 @@ body.bomb-screen-shake {
   50% { opacity: 0.95; transform: translateY(-5px); }
   100% { opacity: 0.35; transform: translateY(4px); }
 }
+
+/* =========================================================================
+   COMPREHENSIVE DARK MODE CONTRAST AUDIT OVERRIDES
+   ========================================================================= */
+[data-theme='dark'] .bica-card,
+[data-theme='dark'] .bica-compact,
+[data-theme='dark'] .sponsor-card,
+[data-theme='dark'] .duel-intro-banner,
+[data-theme='dark'] .duel-result-card {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--ink) !important;
+}
+
+[data-theme='dark'] .bica-tier,
+[data-theme='dark'] .suggestion-pill,
+[data-theme='dark'] .reveal-ladder-item,
+[data-theme='dark'] .nudge-inbox-chip {
+  background: var(--bg-subtle) !important;
+  border-color: var(--border-strong) !important;
+  color: var(--ink) !important;
+}
+
+[data-theme='dark'] .reveal-emoji {
+  background: var(--surface-raised) !important;
+  border-color: var(--border-strong) !important;
+}
+
+[data-theme='dark'] .fauna-reveal-img,
+[data-theme='dark'] .fauna-recap-img {
+  background: var(--surface-raised) !important;
+  border-color: var(--border-strong) !important;
+}
+
+[data-theme='dark'] .duel-verdict-win,
+[data-theme='dark'] .duel-side.stage-win,
+[data-theme='dark'] .traffic-live-pill {
+  background: var(--olive-soft) !important;
+  color: var(--olive) !important;
+  border-color: rgba(66, 168, 110, 0.3) !important;
+}
+
+[data-theme='dark'] .duel-score-box.winner {
+  background: var(--terracotta-soft) !important;
+  border-color: rgba(224, 99, 60, 0.35) !important;
+}
+
+[data-theme='dark'] .inline-timer-pill.warn {
+  background: var(--ochre-soft) !important;
+  color: var(--ochre) !important;
+}
+
+[data-theme='dark'] .inline-timer-pill.urgent {
+  background: var(--danger-soft) !important;
+  color: var(--danger) !important;
+}
+
+[data-theme='dark'] .banner-blue,
+[data-theme='dark'] .banner-gold {
+  background: var(--surface) !important;
+  border-color: var(--border-strong) !important;
+  color: var(--ink) !important;
+}
+
+[data-theme='dark'] .ranking-table tr:hover td {
+  background: rgba(245, 243, 238, 0.04);
+}
+
+[data-theme='dark'] .nudge-bar-row {
+  background: var(--bg-subtle);
+}
+
+[data-theme='dark'] .nudge-pill-btn {
+  background: var(--surface-raised);
+  color: var(--ink);
+  border-color: var(--border-strong);
+}
+
+[data-theme='dark'] .explorer-word-chip.mine {
+  background: var(--terracotta-soft);
+  border-color: var(--terracotta);
+  color: var(--terracotta);
+}
+
+[data-theme='dark'] .explorer-q-tab.active {
+  background: var(--terracotta);
+  border-color: var(--terracotta);
+  color: #ffffff;
+}
+
+[data-theme='dark'] .intro-step {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+[data-theme='dark'] .intro-step-num {
+  background: var(--terracotta);
+  color: #ffffff;
+}
+
+[data-theme='dark'] .mode-toggle-btn.sub15.active {
+  background: #2b2926 !important;
+  color: #f5f3ee !important;
+}
