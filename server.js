@@ -5231,8 +5231,15 @@ app.get('/api/curator/missed-answers', requireAuth, requireAdmin, async (_req, r
           if (!norm || norm.length < 3 || norm.length > 48 || /^\d+$/.test(norm)) continue;
           const sKey = singularizePhrasePt(norm) || norm;
           if (qDismissed.has(sKey)) continue;
-          // Skip if it now already matches an existing answer (e.g. after enrichment!)
-          if (matchAnswer(q, rawText, { relaxedSpelling: Boolean(j.isSub15) }).status === 'matched') continue;
+          // Skip if it is now handled by the engine or database (matched, near_miss hint, or auto-disambiguate)
+          const currentEval = matchAnswer(q, rawText, { relaxedSpelling: Boolean(j.isSub15) });
+          if (
+            currentEval.status === 'matched' ||
+            currentEval.status === 'near_miss' ||
+            currentEval.status === 'disambiguate'
+          ) {
+            continue;
+          }
 
           const cur = grouped.get(sKey) || {
             id: `${j.id}_${qIdx}_${sKey}`,
