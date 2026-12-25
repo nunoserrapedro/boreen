@@ -48,31 +48,31 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
 }
 
 const POSTAL_THEMES = {
-  pixel: {
-    id: 'pixel',
-    paper: '#FAF1DE',
-    tileBase: '#F2E5C7',
-    primary: '#0F5E63',
-    primaryDark: '#093F43',
-    primarySoft: '#DDF1F2',
-    petal: '#19868D',
-    accent: '#D95A36',
-    gold: '#F4B942',
-    ink: '#1E2D35',
-    muted: '#4B5D66',
+  dark: {
+    id: 'dark',
+    paper: '#161513',
+    tileBase: '#21201D',
+    primary: '#E0633C',
+    primaryDark: '#B84422',
+    primarySoft: '#2C211C',
+    petal: '#E88261',
+    accent: '#E0633C',
+    gold: '#E0A638',
+    ink: '#F5F3EE',
+    muted: '#A8A39A',
   },
   board: {
     id: 'board',
-    paper: '#F6F1E6',
-    tileBase: '#EDE5D4',
-    primary: '#257582',
-    primaryDark: '#18545E',
-    primarySoft: '#E2F2F5',
-    petal: '#3494A3',
-    accent: '#CC5632',
-    gold: '#D69622',
-    ink: '#24211B',
-    muted: '#5F584D',
+    paper: '#F7F5F0',
+    tileBase: '#EFECE5',
+    primary: '#1C1B18',
+    primaryDark: '#000000',
+    primarySoft: '#EFECE5',
+    petal: '#5C5850',
+    accent: '#C44B27',
+    gold: '#B57C16',
+    ink: '#1C1B18',
+    muted: '#5C5850',
   },
   pop: {
     id: 'pop',
@@ -91,8 +91,8 @@ const POSTAL_THEMES = {
 
 function getActivePostalPalette() {
   const active =
-    (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme')) || 'pixel';
-  return POSTAL_THEMES[active] || POSTAL_THEMES.pixel;
+    (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme')) || 'board';
+  return POSTAL_THEMES[active] || POSTAL_THEMES.board;
 }
 
 function drawAzulejoTile(ctx, cx, cy, size, pal) {

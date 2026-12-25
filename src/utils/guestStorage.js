@@ -1,20 +1,20 @@
 const GUEST_RUNS_KEY = 'voltinha_guest_runs_v1';
-const THEME_KEY = 'voltinha_game_skin_v4';
+const THEME_KEY = 'voltinha_game_skin_v5';
 
 export const VISUAL_THEMES = [
   {
     id: 'board',
-    icon: '✨',
+    icon: '☀️',
     name: 'Minimalista',
     desc: 'Papel quente português, linhas finas estilo Apple e um único tom terracota',
     swatches: ['#F7F5F0', '#1C1B18', '#C44B27'],
   },
   {
-    id: 'pixel',
-    icon: '🕹️',
-    name: 'Costa Pixel',
-    desc: '16-bit indie · praia em pixel art, carrinha animada e insígnias colecionáveis',
-    swatches: ['#0F5E63', '#D95A36', '#F4B942'],
+    id: 'dark',
+    icon: '🌙',
+    name: 'Escuro',
+    desc: 'Versão noturna do Minimalista — preto carvão Apple, bordas finas e terracota quente',
+    swatches: ['#111110', '#1C1B19', '#E0633C'],
   },
   {
     id: 'pop',

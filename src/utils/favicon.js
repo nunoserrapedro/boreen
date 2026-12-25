@@ -1,16 +1,14 @@
 // Dynamic browser favicon & theme-color synced with the active Voltinha design skin
 
 const FAVICON_SVGS = {
-  pixel: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <rect x="7" y="7" width="53" height="53" rx="8" fill="#093B3F"/>
-  <rect x="3" y="3" width="53" height="53" rx="8" fill="#F4B942" stroke="#163A3E" stroke-width="4.5"/>
-  <path d="M15 16 H23 V26 H26 V34 H29 V40 H30 V34 H33 V26 H36 V16 H44 V28 H41 V36 H38 V43 H34 V47 H25 V43 H21 V36 H18 V28 H15 Z" fill="#163A3E"/>
+  board: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect x="4" y="4" width="56" height="56" rx="16" fill="#1C1B18"/>
+  <text x="32" y="43" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-weight="800" font-size="36" fill="#F7F5F0">V</text>
 </svg>`,
 
-  board: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <rect x="3" y="7" width="58" height="54" rx="16" fill="#185660"/>
-  <rect x="3" y="3" width="58" height="54" rx="16" fill="#257582"/>
-  <text x="32" y="43" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="38" fill="#FFFDF9">V</text>
+  dark: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect x="4" y="4" width="56" height="56" rx="16" fill="#1C1B19" stroke="#E0633C" stroke-width="3"/>
+  <text x="32" y="43" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-weight="800" font-size="36" fill="#F5F3EE">V</text>
 </svg>`,
 
   pop: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
@@ -21,8 +19,8 @@ const FAVICON_SVGS = {
 };
 
 const THEME_COLORS = {
-  pixel: '#0F5E63',
-  board: '#257582',
+  board: '#F7F5F0',
+  dark: '#111110',
   pop: '#FFD21E',
 };
 

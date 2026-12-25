@@ -7,7 +7,9 @@ import {
   Compass,
   ExternalLink,
   Flame,
+  Moon,
   Radio,
+  Sun,
   Trophy,
   User,
   Users,
@@ -498,16 +500,12 @@ export default function App() {
           <div className="nav-actions">
             <button
               type="button"
-              className="skin-cycle-mobile-btn"
-              onClick={() => {
-                const idx = VISUAL_THEMES.findIndex((t) => t.id === visualTheme);
-                const next = VISUAL_THEMES[(idx + 1) % VISUAL_THEMES.length];
-                setVisualTheme(next.id);
-              }}
-              title={`Estilo: ${(VISUAL_THEMES.find((t) => t.id === visualTheme) || VISUAL_THEMES[0]).name} (clica para mudar)`}
-              aria-label="Mudar estilo visual"
+              className="skin-cycle-mobile-btn theme-mode-toggle"
+              onClick={() => setVisualTheme(visualTheme === 'dark' ? 'board' : 'dark')}
+              title={visualTheme === 'dark' ? 'Mudar para Minimalista Claro' : 'Mudar para Minimalista Escuro'}
+              aria-label={visualTheme === 'dark' ? 'Mudar para modo claro' : 'Mudar para modo escuro'}
             >
-              {(VISUAL_THEMES.find((t) => t.id === visualTheme) || VISUAL_THEMES[0]).icon}
+              {visualTheme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
             </button>
             {user && (profile?.streak || 0) > 0 && (
               <span
