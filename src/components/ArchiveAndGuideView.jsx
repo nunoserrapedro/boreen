@@ -729,27 +729,7 @@ export function MoreView({
                         <select
                           className="select"
                           style={{ width: 'auto', padding: '0.32rem 0.55rem', fontSize: '0.84rem' }}
-                          value={missedAliasTarget[key] || item.existingAnswers?.[0] || ''}
-                          onChange={(e) => setMissedAliasTarget({ ...missedAliasTarget, [key]: e.target.value })}
-                        >
-                          {(item.existingAnswers || []).map((ansName) => (
-                            <option key={ansName} value={ansName}>
-                              Alcunha de: {ansName}
-                            </option>
-                          ))}
-                        </select>
-                        <button
-                          type="button"
-                          className="btn btn-primary btn-sm"
-                          onClick={() => handleResolveMissed(item, 'add_alias')}
-                        >
-                          <Check size={14} /> Adicionar alcunha
-                        </button>
-
-                        <select
-                          className="select"
-                          style={{ width: 'auto', padding: '0.32rem 0.55rem', fontSize: '0.84rem' }}
-                          value={missedKmChoice[key] || 75}
+                          value={missedKmChoice[key] || 55}
                           onChange={(e) => setMissedKmChoice({ ...missedKmChoice, [key]: Number(e.target.value) })}
                         >
                           {ANIMALS.map((a) => (
@@ -763,15 +743,38 @@ export function MoreView({
                           className="btn btn-terracotta btn-sm"
                           onClick={() => handleResolveMissed(item, 'add_answer')}
                         >
-                          + Nova resposta
+                          + Adicionar como nova resposta
                         </button>
-
                         <button
                           type="button"
                           className="btn btn-secondary btn-sm"
                           onClick={() => handleResolveMissed(item, 'dismiss')}
                         >
                           <X size={14} /> Ignorar
+                        </button>
+                      </div>
+
+                      <div className="row" style={{ flexWrap: 'wrap', gap: '0.4rem', paddingTop: '0.3rem', borderTop: '1px dashed var(--border)' }}>
+                        <select
+                          className="select"
+                          style={{ flex: '1 1 180px', padding: '0.3rem 0.55rem', fontSize: '0.8rem' }}
+                          value={missedAliasTarget[key] || ''}
+                          onChange={(e) => setMissedAliasTarget({ ...missedAliasTarget, [key]: e.target.value })}
+                        >
+                          <option value="">Ou juntar como sinónimo de…</option>
+                          {(item.existingAnswers || []).map((ansName) => (
+                            <option key={ansName} value={ansName}>
+                              Sinónimo de: {ansName}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          disabled={!missedAliasTarget[key]}
+                          onClick={() => handleResolveMissed(item, 'add_alias')}
+                        >
+                          <Check size={14} /> Guardar sinónimo
                         </button>
                       </div>
                     </div>

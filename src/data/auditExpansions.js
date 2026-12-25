@@ -1,6 +1,7 @@
 import { normalizePt } from '../engine/matcher.js';
 import { EXPANSIONS_PART_2 } from './auditExpansionsPart2.js';
 import { LAUNCH_WEEK_QUESTION_REPLACEMENTS } from './launchWeekUpgrades.js';
+import { WIKIDATA_ENRICHMENTS } from './wikidataEnrichments.js';
 
 /**
  * Comprehensive Portuguese trivia audit expansions across Journeys #001–#015.
@@ -1449,6 +1450,28 @@ export function applyAuditExpansions(journeys) {
             byNorm.set(k, merged.length);
             merged.push(addAns);
           }
+        }
+      }
+
+      const wikiAdds = WIKIDATA_ENRICHMENTS[slotKey];
+      if (Array.isArray(wikiAdds) && wikiAdds.length > 0) {
+        const nearMissNorms = new Set(
+          [...(q.nearMisses || []), ...(patch?.nearMisses || [])].map((nm) => normalizePt(nm.text))
+        );
+        const existingNorms = new Set();
+        for (const a of merged) {
+          const kn = normalizePt(a.name);
+          if (kn) existingNorms.add(kn);
+          for (const al of a.aliases || []) {
+            const ka = normalizePt(al);
+            if (ka) existingNorms.add(ka);
+          }
+        }
+        for (const wa of wikiAdds) {
+          const wk = normalizePt(wa.name);
+          if (!wk || existingNorms.has(wk) || nearMissNorms.has(wk)) continue;
+          existingNorms.add(wk);
+          merged.push(wa);
         }
       }
 

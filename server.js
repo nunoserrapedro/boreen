@@ -298,7 +298,7 @@ function randomCode(len = 5) {
 
 // Seed journeys into Firestore Enterprise (idempotent)
 let seededPromise = null;
-const SEED_VERSION = 12;
+const SEED_VERSION = 13;
 const DYNAMIC_PRIOR_WEIGHT = 20; // Curated prior equivalent to 20 virtual responses; blends smoothly with live player answers from response #1
 const CURATED_KM_PRIOR_SHARE = {
   10: 0.28,
