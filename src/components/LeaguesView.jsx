@@ -1057,7 +1057,7 @@ export default function LeaguesView({
               className={`mode-toggle-btn sub15 ${rankingDivision === 'sub15' ? 'active' : ''}`}
               onClick={() => setRankingDivision('sub15')}
             >
-              🎒 Ranking Sub-15
+              🎒 Ranking Jovem
             </button>
           </div>
 

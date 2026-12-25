@@ -95,16 +95,16 @@ export default function FamilyPartyView({
       subtitle: 'Algarve, Surf, Costa Vicentina e Cultura Balnear',
       badge: 'Especial',
     });
-    map.set('sub15-01', {
-      id: 'sub15-01',
-      title: '🎒 Sub-15 · Rota dos Descobridores',
-      subtitle: 'Seleção, Animais, Cidades, Doces, Descobrimentos e Transportes (8–14 anos)',
-      badge: 'Sub-15',
+    map.set('sub15-08', {
+      id: 'sub15-08',
+      title: '🎒 Voltinha Jovem · Música, Moda & Gaming',
+      subtitle: 'Música, Sapatilhas, Videojogos, Gelados, Dinossauros e Super-Heróis',
+      badge: 'Jovem',
     });
     for (const j of journeys || []) {
       if (!j?.id || map.has(j.id)) continue;
       const numStr = j.isSub15
-        ? (j.badgeLabel || `Sub-15 #${j.number}`)
+        ? (j.badgeLabel || `Jovem #${j.number}`)
         : j.number
           ? `#${String(j.number).padStart(3, '0')}`
           : j.badgeLabel || '';
@@ -112,7 +112,7 @@ export default function FamilyPartyView({
         id: j.id,
         title: `${j.isSub15 ? '🎒 ' : j.isToday ? '🧭 Hoje · ' : ''}${j.theme || j.routeName || j.id}`,
         subtitle: `${numStr} · ${j.routeName || 'Portugal'}`,
-        badge: j.isSub15 ? 'Sub-15' : j.isToday ? 'Hoje' : 'Arquivo',
+        badge: j.isSub15 ? 'Jovem' : j.isToday ? 'Hoje' : 'Arquivo',
       });
     }
     return Array.from(map.values());

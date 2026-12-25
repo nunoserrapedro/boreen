@@ -477,7 +477,7 @@ export default function PlayView({
                   className={`mode-toggle-btn sub15 ${gameMode === 'sub15' ? 'active' : ''}`}
                   onClick={() => onChangeGameMode('sub15')}
                 >
-                  🎒 Sub-15 <span className="mode-toggle-tag">Júnior</span>
+                  🎒 Jovem <span className="mode-toggle-tag">Sub-15</span>
                 </button>
               </div>
             )}
@@ -492,21 +492,21 @@ export default function PlayView({
                 {matchingChallenge
                   ? 'Aceitar desafio e começar'
                   : isSub15
-                    ? 'Jogar Voltinha Sub-15'
+                    ? 'Jogar Voltinha Jovem'
                     : journey.isSpecial
                       ? `Começar ${journey.badgeLabel || 'Edição Especial'}`
                       : 'Jogar a Voltinha de hoje'}
                 <ArrowRight size={18} />
               </button>
               <span className="hero-play-meta">
-                {timerEnabled ? `⏱️ ${questionSeconds}s por pergunta` : '🌿 Sem temporizador'} · {isSub15 ? 'Perguntas para os 8–14 anos' : 'Grátis e sem login'}
+                {timerEnabled ? `⏱️ ${questionSeconds}s por pergunta` : '🌿 Sem temporizador'} · {isSub15 ? 'Música, Moda, Gaming, Desporto e Portugal' : 'Grátis e sem login'}
               </span>
             </div>
 
             <div className="intro-goal-box" aria-label="Objetivo do jogo">
               <div className="intro-goal-title">
                 {isSub15
-                  ? '🎒 Versão Sub-15: perguntas divertidas sobre Portugal para crianças e jovens!'
+                  ? '🎒 Voltinha Jovem: perguntas divertidas (Música, Moda, Gaming, Desporto & Portugal)!'
                   : '🎯 Objetivo: pensa fora da caixa e faz o máximo de km por Portugal!'}
               </div>
               <div className="intro-steps-grid">
