@@ -1255,13 +1255,18 @@ export default function PlayView({
             .filter((q) => (searchNorm ? true : q.index === explorerTab))
             .map((q) => {
               const myAnswerName = answers[q.index]?.canonicalName;
+              const hasPositivePct = q.answers.some((a) => (a.percent || 0) > 0);
+              const baseList =
+                !searchNorm && hasPositivePct
+                  ? q.answers.filter((a) => (a.percent || 0) > 0 || a.name === myAnswerName)
+                  : q.answers;
               const filtered = searchNorm
-                ? q.answers.filter(
+                ? baseList.filter(
                     (a) =>
                       a.name.toLowerCase().includes(searchNorm) ||
                       (a.aliases || []).some((al) => al.toLowerCase().includes(searchNorm))
                   )
-                : q.answers;
+                : baseList;
 
               if (searchNorm && filtered.length === 0) return null;
 
@@ -1303,15 +1308,16 @@ export default function PlayView({
                         <div className="explorer-word-flow">
                           {tier.items.map((a) => {
                             const isMine = a.name === myAnswerName;
+                            const showPct = a.percent !== null && a.percent !== undefined && a.percent > 0;
                             return (
                               <span
                                 key={a.name}
                                 className={`explorer-word-chip ${isMine ? 'mine' : ''}`}
-                                title={`${a.name} · ${a.km} km${a.percent !== null && a.percent !== undefined ? ` · ${a.percent}% dos jogadores` : ''}`}
+                                title={`${a.name} · ${a.km} km${showPct ? ` · ${a.percent}% dos jogadores` : ''}`}
                               >
                                 {a.name}
                                 {isMine ? ' ✓' : ''}
-                                {a.percent !== null && a.percent !== undefined && (
+                                {showPct && (
                                   <span className="explorer-word-pct">{a.percent}%</span>
                                 )}
                               </span>
