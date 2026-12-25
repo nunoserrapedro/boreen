@@ -85,7 +85,22 @@ export async function apiFetch(url, options = {}) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetch(url, { ...options, headers });
+  const controller = new AbortController();
+  const timeoutMs = Number(options.timeoutMs) || 12000;
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  let res;
+  try {
+    res = await fetch(url, { ...options, headers, signal: options.signal || controller.signal });
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      throw new Error('Ligação lenta ou interrompida — tenta novamente!');
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error || `Erro HTTP ${res.status}`);

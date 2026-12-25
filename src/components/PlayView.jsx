@@ -4,6 +4,7 @@ import {
   Clock,
   Compass,
   Flag,
+  RotateCcw,
   Search,
   Sparkles,
   Trophy,
@@ -36,6 +37,56 @@ import DailyReminderCard from './DailyReminderCard.jsx';
 
 const QUESTION_SECONDS = 30;
 const SUB15_QUESTION_SECONDS = 45;
+const IN_PROGRESS_KEY = 'voltinha_inprogress_v1';
+
+function loadInProgressRun(journeyId) {
+  if (!journeyId || typeof localStorage === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(IN_PROGRESS_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (
+      parsed?.journeyId !== journeyId ||
+      !Array.isArray(parsed.answers) ||
+      parsed.answers.length === 0 ||
+      parsed.answers.length >= 7
+    ) {
+      return null;
+    }
+    if (Date.now() - Number(parsed.savedAt || 0) > 18 * 3600 * 1000) {
+      localStorage.removeItem(IN_PROGRESS_KEY);
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function saveInProgressRun(journeyId, answers) {
+  if (!journeyId || typeof localStorage === 'undefined') return;
+  try {
+    if (!Array.isArray(answers) || answers.length === 0 || answers.length >= 7) {
+      localStorage.removeItem(IN_PROGRESS_KEY);
+      return;
+    }
+    localStorage.setItem(
+      IN_PROGRESS_KEY,
+      JSON.stringify({ journeyId, qIndex: answers.length, answers, savedAt: Date.now() })
+    );
+  } catch {}
+}
+
+function clearInProgressRun(journeyId) {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    const raw = localStorage.getItem(IN_PROGRESS_KEY);
+    if (!raw) return;
+    if (!journeyId || JSON.parse(raw)?.journeyId === journeyId) {
+      localStorage.removeItem(IN_PROGRESS_KEY);
+    }
+  } catch {}
+}
 
 function formatCountdown(sec) {
   const s = Math.max(0, Math.floor(sec));
@@ -87,6 +138,10 @@ export default function PlayView({
   }, [msUntilMidnight]);
   const [qIndex, setQIndex] = useState(0);
   const [timeLeft, setTimeLeft] = useState(questionSeconds);
+  const [tabHidden, setTabHidden] = useState(false);
+  const [interruptedRun, setInterruptedRun] = useState(() =>
+    !existingRun ? loadInProgressRun(journey?.id) : null
+  );
   const [input, setInput] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState(null);
@@ -109,34 +164,53 @@ export default function PlayView({
   const inputRef = useRef(null);
 
   useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const onVis = () => setTabHidden(Boolean(document.hidden));
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+
+  useEffect(() => {
     if (existingRun) {
       setAnswers(existingRun.answers || []);
       setPhase('summary');
       setSavedToAccount(true);
+      setInterruptedRun(null);
+      clearInProgressRun(journey?.id);
     } else {
       setAnswers([]);
       setQIndex(0);
+      const saved = loadInProgressRun(journey?.id);
+      setInterruptedRun(saved);
       const hasChallengeForThisJourney = Boolean(
         activeChallenge && activeChallenge.journeyId === journey?.id
       );
-      setPhase(isArchivePlay && !hasChallengeForThisJourney ? 'playing' : 'intro');
+      setPhase(isArchivePlay && !hasChallengeForThisJourney && !saved ? 'playing' : 'intro');
       setSavedToAccount(false);
     }
     setRevealData(null);
     setFeedback(null);
     setInput('');
+    setSubmitting(false);
     setTimeLeft(questionSeconds);
   }, [journey?.id, existingRun?.completedAt, isArchivePlay, activeChallenge?.code]);
 
   useEffect(() => {
-    if (phase !== 'playing' || !timerEnabled) return;
+    if (!journey?.id || existingRun) return;
+    if ((phase === 'playing' || phase === 'reveal_q') && answers.length > 0 && answers.length < journey.questions.length) {
+      saveInProgressRun(journey.id, answers);
+    }
+  }, [journey?.id, phase, answers, existingRun]);
+
+  useEffect(() => {
+    if (phase !== 'playing' || !timerEnabled || tabHidden) return;
     if (timeLeft <= 0) {
       handleTimeout();
       return;
     }
     const id = setTimeout(() => setTimeLeft((t) => Math.max(0, Number((t - 0.25).toFixed(2)))), 250);
     return () => clearTimeout(id);
-  }, [phase, timerEnabled, timeLeft]);
+  }, [phase, timerEnabled, timeLeft, tabHidden]);
 
   useEffect(() => {
     if (phase === 'playing') {
@@ -187,11 +261,15 @@ export default function PlayView({
   const currentQuestion = journey.questions[qIndex];
 
   function startJourney() {
+    clearInProgressRun(journey?.id);
+    setInterruptedRun(null);
     setAnswers([]);
     setQIndex(0);
     setTimeLeft(questionSeconds);
     setInput('');
+    setSubmitting(false);
     setFeedback(null);
+    setCurrentReveal(null);
     setLastRejectedText('');
     setAppealStatus('');
     setPhase('playing');
@@ -208,6 +286,24 @@ export default function PlayView({
                 ? 'archive'
                 : 'today';
     trackEvent('journey_started', { mode, label: journey?.id });
+  }
+
+  function resumeInterruptedJourney() {
+    if (!interruptedRun) {
+      startJourney();
+      return;
+    }
+    setAnswers(interruptedRun.answers || []);
+    setQIndex(Math.min(interruptedRun.answers.length, journey.questions.length - 1));
+    setTimeLeft(questionSeconds);
+    setInput('');
+    setSubmitting(false);
+    setFeedback(null);
+    setCurrentReveal(null);
+    setLastRejectedText('');
+    setAppealStatus('');
+    setInterruptedRun(null);
+    setPhase('playing');
   }
 
   function handleTimeout() {
@@ -359,6 +455,7 @@ export default function PlayView({
   async function goNextQuestion() {
     const nextIdx = qIndex + 1;
     if (nextIdx >= journey.questions.length) {
+      clearInProgressRun(journey?.id);
       setPhase('summary');
       if (typeof window !== 'undefined') {
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -491,21 +588,44 @@ export default function PlayView({
             )}
 
             <div className="hero-cta-block">
-              <button
-                id="start-journey-btn"
-                className="btn btn-terracotta btn-lg hero-play-btn"
-                onClick={startJourney}
-              >
-                <Compass size={20} />
-                {matchingChallenge
-                  ? 'Aceitar desafio e começar'
-                  : isSub15
-                    ? 'Jogar Voltinha Jovem'
-                    : journey.isSpecial
-                      ? `Começar ${journey.badgeLabel || 'Edição Especial'}`
-                      : 'Jogar a Voltinha de hoje'}
-                <ArrowRight size={18} />
-              </button>
+              {interruptedRun ? (
+                <>
+                  <button
+                    id="resume-journey-btn"
+                    className="btn btn-terracotta btn-lg hero-play-btn"
+                    onClick={resumeInterruptedJourney}
+                  >
+                    <Compass size={20} />
+                    Continuar da Pergunta {Math.min(interruptedRun.answers.length + 1, journey.questions.length)}/{journey.questions.length} ({interruptedRun.answers.reduce((s, a) => s + (a?.km || 0), 0)} km)
+                    <ArrowRight size={18} />
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={startJourney}
+                    style={{ alignSelf: 'center' }}
+                  >
+                    <RotateCcw size={14} />
+                    Recomeçar do início
+                  </button>
+                </>
+              ) : (
+                <button
+                  id="start-journey-btn"
+                  className="btn btn-terracotta btn-lg hero-play-btn"
+                  onClick={startJourney}
+                >
+                  <Compass size={20} />
+                  {matchingChallenge
+                    ? 'Aceitar desafio e começar'
+                    : isSub15
+                      ? 'Jogar Voltinha Jovem'
+                      : journey.isSpecial
+                        ? `Começar ${journey.badgeLabel || 'Edição Especial'}`
+                        : 'Jogar a Voltinha de hoje'}
+                  <ArrowRight size={18} />
+                </button>
+              )}
               <span className="hero-play-meta">
                 {timerEnabled ? `⏱️ ${questionSeconds}s por pergunta` : '🌿 Sem temporizador'} · {isSub15 ? 'Música, Moda, Gaming, Desporto e Portugal' : 'Grátis e sem login'}
               </span>
@@ -637,15 +757,42 @@ export default function PlayView({
         </div>
 
         <div className="card stack-md play-question-card">
-          <div className="row-between">
+          <div className="row-between" style={{ gap: '0.4rem', flexWrap: 'wrap' }}>
             <span className="category-tag">
               Pergunta {qIndex + 1} de {journey.questions.length} · {currentQuestion.category}
             </span>
-            {!timerEnabled && (
-              <span style={{ fontSize: '0.82rem', color: 'var(--olive)', fontWeight: 600 }}>
-                🌿 Sem temporizador
-              </span>
-            )}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              {!timerEnabled && (
+                <span style={{ fontSize: '0.82rem', color: 'var(--olive)', fontWeight: 600 }}>
+                  🌿 Sem temporizador
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  if (answers.length === 0 || window.confirm('Recomeçar a Voltinha desde a Pergunta 1?')) {
+                    startJourney();
+                  }
+                }}
+                title="Recomeçar desde a Pergunta 1"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.28rem',
+                  background: 'transparent',
+                  border: '1px solid var(--border)',
+                  borderRadius: '999px',
+                  padding: '0.22rem 0.55rem',
+                  fontSize: '0.75rem',
+                  fontWeight: 600,
+                  color: 'var(--ink-muted)',
+                  cursor: 'pointer',
+                }}
+              >
+                <RotateCcw size={12} />
+                Recomeçar
+              </button>
+            </div>
           </div>
 
           <h2 className="question-prompt">{currentQuestion.prompt}</h2>
