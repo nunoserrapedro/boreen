@@ -358,8 +358,8 @@ export default function BombPartyView({ initialCode = '', profile }) {
     return (
       <div className="card stack-md">
         <div className="row-between" style={{ flexWrap: 'wrap', gap: '0.5rem' }}>
-          <span className="category-tag" style={{ background: '#fee2e2', color: '#b91c1c' }}>
-            💣 SALA BOMBA · {room.division === 'sub15' ? '🎒 JOVEM SUB-15' : '🧭 CLÁSSICO'}
+          <span className="category-tag">
+            💣 SALA BOMBA · {room.division === 'sub15' ? 'JOVEM SUB-15' : 'CLÁSSICO'}
           </span>
           <button type="button" className="btn btn-secondary btn-sm" onClick={handleLeave}>
             Sair
@@ -367,10 +367,10 @@ export default function BombPartyView({ initialCode = '', profile }) {
         </div>
 
         <div style={{ textAlign: 'center', padding: '0.6rem 0' }}>
-          <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
+          <div style={{ fontSize: '0.76rem', color: 'var(--ink-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
             Código da Sala
           </div>
-          <div style={{ fontSize: '2.2rem', fontWeight: 900, letterSpacing: '0.16em', color: 'var(--ink)' }}>
+          <div style={{ fontSize: '2.2rem', fontWeight: 800, letterSpacing: '0.16em', color: 'var(--ink)', fontVariantNumeric: 'tabular-nums' }}>
             {room.code}
           </div>
           <div className="row" style={{ justifyContent: 'center', gap: '0.5rem', marginTop: '0.6rem', flexWrap: 'wrap' }}>
@@ -399,8 +399,8 @@ export default function BombPartyView({ initialCode = '', profile }) {
         </div>
 
         <div className="stack-sm">
-          <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>
-            Jogadores na sala ({room.players.length}/10):
+          <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--ink-muted)' }}>
+            Jogadores na sala ({room.players.length}/10)
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
             {room.players.map((p) => (
@@ -408,9 +408,10 @@ export default function BombPartyView({ initialCode = '', profile }) {
                 key={p.id}
                 className="km-badge"
                 style={{
-                  background: p.id === playerId ? '#dcfce7' : 'var(--bg-subtle)',
-                  color: p.id === playerId ? '#15803d' : 'var(--ink)',
-                  padding: '0.35rem 0.7rem',
+                  background: p.id === playerId ? 'var(--terracotta-soft)' : 'var(--bg-subtle)',
+                  color: p.id === playerId ? 'var(--terracotta)' : 'var(--ink)',
+                  border: p.id === playerId ? '1px solid rgba(196, 75, 39, 0.28)' : '1px solid var(--border)',
+                  padding: '0.34rem 0.72rem',
                 }}
               >
                 {p.id === room.hostPlayerId ? '👑 ' : ''}
@@ -448,8 +449,8 @@ export default function BombPartyView({ initialCode = '', profile }) {
 
     return (
       <div className="card stack-md" style={{ textAlign: 'center' }}>
-        <div style={{ fontSize: '2.6rem', lineHeight: 1 }}>👑💣</div>
-        <h2 style={{ fontSize: '1.5rem', margin: 0 }}>
+        <div style={{ fontSize: '2.4rem', lineHeight: 1 }}>👑</div>
+        <h2 style={{ fontSize: '1.45rem', margin: 0 }}>
           {room.winnerName ? `${room.winnerName} sobreviveu à Bomba!` : 'Fim da Ronda!'}
         </h2>
         {room.lastEvent?.message && (
@@ -462,17 +463,17 @@ export default function BombPartyView({ initialCode = '', profile }) {
               key={p.id}
               className="row-between"
               style={{
-                padding: '0.6rem 0.8rem',
-                borderRadius: '10px',
-                background: idx === 0 ? '#fef9c3' : 'var(--bg-subtle)',
-                border: '1px solid var(--border)',
+                padding: '0.62rem 0.85rem',
+                borderRadius: '12px',
+                background: idx === 0 ? 'var(--terracotta-soft)' : 'var(--bg-subtle)',
+                border: idx === 0 ? '1px solid rgba(196, 75, 39, 0.25)' : '1px solid var(--border)',
               }}
             >
               <strong>
                 {idx === 0 ? '👑 ' : `${idx + 1}. `}
                 {p.name} {p.id === playerId ? '(Tu)' : ''}
               </strong>
-              <span style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', fontWeight: 700 }}>
+              <span style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
                 {p.totalPasses} passes {p.rareSaves > 0 ? `· ⚡${p.rareSaves}` : ''} · 🏆 {p.wins}
               </span>
             </div>
@@ -518,13 +519,13 @@ export default function BombPartyView({ initialCode = '', profile }) {
               <div
                 key={p.id}
                 style={{
-                  padding: '0.32rem 0.62rem',
+                  padding: '0.32rem 0.66rem',
                   borderRadius: '999px',
                   fontSize: '0.82rem',
                   fontWeight: 700,
-                  border: isActive ? '2px solid #dc2626' : '1px solid var(--border)',
-                  background: !p.alive ? '#f3f4f6' : isActive ? '#fee2e2' : 'var(--surface)',
-                  color: !p.alive ? '#9ca3af' : isActive ? '#b91c1c' : 'var(--ink)',
+                  border: isActive ? '1.5px solid var(--terracotta)' : '1px solid var(--border)',
+                  background: !p.alive ? 'var(--bg-subtle)' : isActive ? 'var(--terracotta-soft)' : 'var(--surface)',
+                  color: !p.alive ? 'var(--ink-soft)' : isActive ? 'var(--terracotta)' : 'var(--ink)',
                   textDecoration: !p.alive ? 'line-through' : 'none',
                 }}
               >
@@ -541,8 +542,9 @@ export default function BombPartyView({ initialCode = '', profile }) {
       <div
         className="card stack-md"
         style={{
-          borderColor: isMyTurn ? (urgent ? '#dc2626' : '#ea580c') : 'var(--border)',
-          background: isMyTurn ? (urgent ? '#fef2f2' : '#fff7ed') : 'var(--surface)',
+          borderColor: isMyTurn ? (urgent ? 'var(--danger)' : 'var(--terracotta)') : 'var(--border)',
+          borderWidth: isMyTurn ? '1.5px' : '1px',
+          background: 'var(--surface)',
         }}
       >
         <div className="row-between" style={{ gap: '0.5rem' }}>
@@ -551,10 +553,10 @@ export default function BombPartyView({ initialCode = '', profile }) {
           </span>
           <span
             style={{
-              fontWeight: 900,
+              fontWeight: 800,
               fontSize: '1.15rem',
               fontVariantNumeric: 'tabular-nums',
-              color: urgent ? '#dc2626' : 'var(--ink)',
+              color: urgent ? 'var(--danger)' : 'var(--ink)',
             }}
           >
             💣 {Math.ceil(timeLeft)}s
@@ -570,8 +572,8 @@ export default function BombPartyView({ initialCode = '', profile }) {
 
         {isMyTurn ? (
           <div className="stack-sm">
-            <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#b91c1c' }}>
-              🔥 A BOMBA ESTÁ CONTIGO! Escreve uma resposta sem repetir:
+            <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--terracotta)' }}>
+              A bomba está contigo — escreve uma resposta sem repetir:
             </div>
             <form
               onSubmit={(e) => {
@@ -595,7 +597,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
               </button>
             </form>
             {feedback && (
-              <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#b91c1c' }}>
+              <div style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--danger)' }}>
                 {feedback.message}
                 {(feedback.suggestions || []).length > 0 && (
                   <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginTop: '0.35rem' }}>
@@ -620,12 +622,14 @@ export default function BombPartyView({ initialCode = '', profile }) {
               padding: '0.85rem',
               borderRadius: '12px',
               background: 'var(--bg-subtle)',
+              border: '1px solid var(--border)',
               textAlign: 'center',
-              fontWeight: 700,
-              fontSize: '0.94rem',
+              fontWeight: 600,
+              fontSize: '0.92rem',
+              color: 'var(--ink-muted)',
             }}
           >
-            👀 A bomba está nas mãos de <strong>{activePlayer?.name || '…'}</strong> — prepara a tua resposta!
+            A bomba está nas mãos de <strong style={{ color: 'var(--ink)' }}>{activePlayer?.name || '…'}</strong> — prepara a tua resposta.
           </div>
         )}
 
@@ -633,21 +637,19 @@ export default function BombPartyView({ initialCode = '', profile }) {
           <div
             style={{
               fontSize: '0.84rem',
-              fontWeight: 700,
-              padding: '0.45rem 0.7rem',
+              fontWeight: 600,
+              padding: '0.5rem 0.75rem',
               borderRadius: '10px',
-              background:
+              background: 'var(--bg-subtle)',
+              border: '1px solid var(--border)',
+              borderLeft: `3px solid ${
                 room.lastEvent.type === 'boom'
-                  ? '#fee2e2'
+                  ? 'var(--danger)'
                   : room.lastEvent.type === 'rare_pass'
-                    ? '#fef9c3'
-                    : '#ecfdf5',
-              color:
-                room.lastEvent.type === 'boom'
-                  ? '#991b1b'
-                  : room.lastEvent.type === 'rare_pass'
-                    ? '#854d0e'
-                    : '#065f46',
+                    ? 'var(--terracotta)'
+                    : 'var(--olive)'
+              }`,
+              color: 'var(--ink)',
             }}
           >
             {room.lastEvent.message}
