@@ -482,26 +482,6 @@ export function ViralSharePanel({
           </button>
 
           <button
-            id="challenge-friend-btn"
-            type="button"
-            className={`btn btn-secondary btn-sm viral-sec-btn ${showChallengeBox ? 'active' : ''}`}
-            onClick={() => setShowChallengeBox((v) => !v)}
-          >
-            <Swords size={14} />
-            Desafiar 1v1
-          </button>
-
-          <button
-            id="share-results-btn"
-            type="button"
-            className="btn btn-secondary btn-sm viral-sec-btn"
-            onClick={handleCopyText}
-          >
-            {copiedText ? <Check size={14} /> : <Copy size={14} />}
-            {copiedText ? 'Copiado!' : 'Copiar'}
-          </button>
-
-          <button
             type="button"
             className={`btn btn-secondary btn-sm viral-sec-btn share-note-inline-btn ${showComposer || customNote ? 'active' : ''}`}
             onClick={() => setShowComposer((v) => !v)}
