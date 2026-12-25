@@ -101,6 +101,7 @@ export default function GroupRoomView({
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
   const [recentRooms, setRecentRooms] = useState(loadRecentRooms);
+  const [showAllPacks, setShowAllPacks] = useState(false);
 
   // Loaded room data
   const [roomData, setRoomData] = useState(null); // { session, journey, isExpired, msRemaining, myResult, standings }
@@ -376,16 +377,60 @@ export default function GroupRoomView({
   // PHASE: LOBBY (CREATE OR JOIN)
   // ========================
   if (phase === 'lobby') {
+    const visiblePacks = showAllPacks ? packOptions : packOptions.slice(0, 4);
+    const hiddenPackCount = Math.max(0, packOptions.length - visiblePacks.length);
+
     return (
-      <div className="stack-lg">
+      <div className="stack-md">
+        <div className="card stack-sm">
+          <div className="row-between">
+            <span className="category-tag">🏆 COMPETIÇÃO PRIVADA · 24H</span>
+            {onBack && (
+              <button type="button" className="btn btn-secondary btn-sm" onClick={onBack}>
+                <ArrowLeft size={14} />
+                Voltar
+              </button>
+            )}
+          </div>
+          <h1 style={{ fontSize: '1.45rem', lineHeight: 1.18 }}>
+            Jogo Privado só para o teu grupo
+          </h1>
+          <p style={{ fontSize: '0.88rem', color: 'var(--ink-muted)' }}>
+            Uma ronda privada de <strong>7 perguntas</strong> só para quem convidardes no WhatsApp. <strong>Não precisam de jogar ao mesmo tempo</strong> nem criar conta!
+          </p>
+
+          <div className="intro-goal-box" style={{ marginTop: '0.2rem' }}>
+            <div className="intro-steps-grid">
+              <div className="intro-step">
+                <span className="intro-step-num">1</span>
+                <div>
+                  <strong>Escolhes o tema</strong>
+                  <span>Hoje, Natal, Vinhos, Praias ou Jovem.</span>
+                </div>
+              </div>
+              <div className="intro-step">
+                <span className="intro-step-num">2</span>
+                <div>
+                  <strong>Mandas no WhatsApp</strong>
+                  <span>Só entra quem tiver o teu link ou código.</span>
+                </div>
+              </div>
+              <div className="intro-step">
+                <span className="intro-step-num">3</span>
+                <div>
+                  <strong>Pódio do grupo (24h)</strong>
+                  <span>Cada um joga à sua hora e vê as respostas de todos no fim!</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         {error && <div className="feedback-box error">{error}</div>}
 
         <div className="grid-2">
           <form className="card stack-sm" onSubmit={handleCreateRoom}>
-            <h2 style={{ fontSize: '1.2rem' }}>🚀 Criar nova Sala (24h)</h2>
-            <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
-              Gera um código e partilha no WhatsApp — cada pessoa joga no seu telemóvel durante as próximas 24 horas!
-            </p>
+            <h2 style={{ fontSize: '1.18rem' }}>🚀 Criar Jogo Privado (24h)</h2>
 
             <input
               className="input"
@@ -398,7 +443,39 @@ export default function GroupRoomView({
 
             <div className="stack-sm">
               <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink-muted)' }}>
-                Tempo por pergunta
+                1. Escolhe o tema do desafio
+              </span>
+              <div className="group-pack-list" style={{ maxHeight: showAllPacks ? '260px' : 'none' }}>
+                {visiblePacks.map((pk) => (
+                  <button
+                    key={pk.id}
+                    type="button"
+                    className={`group-pack-row ${selectedJourneyId === pk.id ? 'selected' : ''}`}
+                    onClick={() => setSelectedJourneyId(pk.id)}
+                  >
+                    <div style={{ minWidth: 0, textAlign: 'left' }}>
+                      <strong style={{ fontSize: '0.88rem', display: 'block' }}>{pk.title}</strong>
+                      <span style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>{pk.subtitle}</span>
+                    </div>
+                    <span className="party-pack-badge">{pk.badge}</span>
+                  </button>
+                ))}
+              </div>
+              {packOptions.length > 4 && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setShowAllPacks((v) => !v)}
+                  style={{ alignSelf: 'flex-start' }}
+                >
+                  {showAllPacks ? 'Mostrar menos temas' : `Ver outros temas (+${hiddenPackCount})`}
+                </button>
+              )}
+            </div>
+
+            <div className="stack-sm">
+              <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink-muted)' }}>
+                2. Tempo por pergunta
               </span>
               <div className="subtabs">
                 {[30, 60].map((sec) => (
@@ -414,43 +491,21 @@ export default function GroupRoomView({
               </div>
             </div>
 
-            <div className="stack-sm">
-              <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink-muted)' }}>
-                Escolhe o Pack de Perguntas
-              </span>
-              <div className="group-pack-list">
-                {packOptions.map((pk) => (
-                  <button
-                    key={pk.id}
-                    type="button"
-                    className={`group-pack-row ${selectedJourneyId === pk.id ? 'selected' : ''}`}
-                    onClick={() => setSelectedJourneyId(pk.id)}
-                  >
-                    <div style={{ minWidth: 0, textAlign: 'left' }}>
-                      <strong style={{ fontSize: '0.86rem', display: 'block' }}>{pk.title}</strong>
-                      <span style={{ fontSize: '0.74rem', color: 'var(--ink-muted)' }}>{pk.subtitle}</span>
-                    </div>
-                    <span className="party-pack-badge">{pk.badge}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
             <button type="submit" className="btn btn-terracotta" disabled={busy}>
               <Sparkles size={16} />
-              {busy ? 'A criar sala…' : 'Criar Sala e Gerar Código'}
+              {busy ? 'A criar jogo…' : 'Criar Jogo Privado & Gerar Link'}
             </button>
           </form>
 
           <div className="stack-md">
             <form className="card stack-sm" onSubmit={handleJoinSubmit}>
-              <h2 style={{ fontSize: '1.2rem' }}>🔑 Entrar com Código</h2>
+              <h2 style={{ fontSize: '1.15rem' }}>🔑 Já tens um código?</h2>
               <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
-                Recebeste um código de 6 letras de um amigo? Cola-o aqui e entra na sala!
+                Se um amigo criou um jogo privado, cola o código de 6 letras aqui para entrar.
               </p>
               <input
                 className="input"
-                placeholder="Código da sala (ex: TEJO42)"
+                placeholder="Código (ex: TEJO42)"
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                 maxLength={8}
@@ -466,13 +521,13 @@ export default function GroupRoomView({
               />
               <button type="submit" className="btn btn-primary" disabled={busy}>
                 <Play size={16} />
-                {busy ? 'A abrir sala…' : 'Entrar na Sala'}
+                {busy ? 'A abrir jogo…' : 'Entrar no Jogo'}
               </button>
             </form>
 
             {recentRooms.length > 0 && (
               <div className="card stack-sm">
-                <strong style={{ fontSize: '0.94rem' }}>🕒 Salas recentes neste telemóvel</strong>
+                <strong style={{ fontSize: '0.94rem' }}>🕒 Os teus jogos recentes</strong>
                 <div className="stack-sm">
                   {recentRooms.map((r) => (
                     <button
@@ -502,7 +557,7 @@ export default function GroupRoomView({
   const isExpired = Boolean(roomData?.isExpired);
   const inviteUrl = sess ? getGroupInviteUrl(sess.code) : '';
   const inviteWhatsAppText = sess
-    ? `👥 Entra na minha Voltinha em Grupo!\nPack: ${sess.journeyTheme}\nCada um joga no seu telemóvel (válido durante 24h)!\nCódigo: ${sess.code}\n${inviteUrl}`
+    ? `🏆 Desafio privado para o nosso grupo! (7 perguntas · ${sess.timerSec}s)\nTema: ${sess.journeyTheme}\nCada um joga no seu telemóvel quando quiser nas próximas 24h — no fim vemos o pódio e as respostas de todos!\n👉 Entra aqui (sem login): ${inviteUrl}`
     : '';
 
   // ========================
@@ -512,7 +567,7 @@ export default function GroupRoomView({
     return (
       <div className="card stack-md">
         <div className="row-between">
-          <span className="category-tag">👥 SALA DE GRUPO · VÁLIDA 24H</span>
+          <span className="category-tag">🏆 JOGO PRIVADO · ABERTO 24H</span>
           <button
             type="button"
             className="btn btn-secondary btn-sm"
@@ -522,19 +577,19 @@ export default function GroupRoomView({
             }}
           >
             <ArrowLeft size={14} />
-            Outras salas
+            Outros jogos
           </button>
         </div>
 
         <div className="group-code-hero">
           <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--ink-muted)', textTransform: 'uppercase' }}>
-            Código da Sala
+            Código do Desafio Privado
           </span>
           <div className="group-code-big">{sess.code}</div>
-          <div style={{ fontSize: '0.9rem', fontWeight: 700 }}>{sess.journeyTheme}</div>
+          <div style={{ fontSize: '0.92rem', fontWeight: 700 }}>{sess.journeyTheme}</div>
           <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
             <Clock size={12} style={{ verticalAlign: '-2px', marginRight: '0.25rem' }} />
-            Aberta durante <strong>{formatRemaining24h(roomData.msRemaining)}</strong> · ⏱️ {sess.timerSec}s por pergunta · Criada por {sess.hostName}
+            Aberto durante <strong>{formatRemaining24h(roomData.msRemaining)}</strong> · ⏱️ {sess.timerSec}s por pergunta · Criado por {sess.hostName}
           </div>
         </div>
 
@@ -547,7 +602,7 @@ export default function GroupRoomView({
             onClick={() => trackEvent('whatsapp_share', { mode: 'group_room', label: sess.code })}
           >
             <MessageCircle size={17} />
-            Convidar Amigos no WhatsApp
+            Mandar Convite no WhatsApp
           </a>
           <button
             type="button"
