@@ -4146,6 +4146,142 @@ body {
   text-decoration: none !important;
 }
 
+/* =========================================================================
+   PLAYER NUDGES / KUDOS & BANTER REACTIONS
+   ========================================================================= */
+.nudge-hint {
+  margin: -0.2rem 0 0.1rem;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.ranking-row-clickable {
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.ranking-row-clickable:hover,
+.ranking-row-clickable.active {
+  background: rgba(15, 76, 129, 0.06);
+}
+
+.nudge-row-cue {
+  display: inline-block;
+  margin-left: 0.35rem;
+  font-size: 0.78rem;
+  opacity: 0.42;
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+
+.ranking-row-clickable:hover .nudge-row-cue,
+.ranking-row-clickable.active .nudge-row-cue {
+  opacity: 1;
+  transform: scale(1.12);
+}
+
+.nudge-bar-row {
+  background: var(--bg-subtle, #f7f4ec);
+}
+
+.nudge-bar-cell {
+  padding: 0.55rem 0.65rem !important;
+  border-bottom: 1px solid var(--border);
+}
+
+.nudge-bar-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.nudge-bar-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.nudge-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.38rem;
+}
+
+.nudge-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.34rem 0.64rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: var(--surface, #ffffff);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.14s ease, background 0.14s ease;
+  white-space: nowrap;
+}
+
+.nudge-pill-btn:hover:not(:disabled) {
+  border-color: var(--azulejo);
+  background: rgba(15, 76, 129, 0.06);
+  transform: translateY(-1px);
+}
+
+.nudge-pill-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.nudge-pill-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.nudge-feedback {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.nudge-feedback.ok {
+  color: var(--olive, #2d6a4f);
+}
+
+.nudge-feedback.error {
+  color: var(--terracotta, #b91c1c);
+}
+
+.nudge-inbox-banner {
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.nudge-inbox-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.nudge-inbox-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.nudge-inbox-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(214, 150, 34, 0.35);
+  font-size: 0.82rem;
+  line-height: 1.25;
+}
+
 
 
 

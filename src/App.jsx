@@ -32,6 +32,7 @@ import LegalPages from './components/LegalPages.jsx';
 import {
   VISUAL_THEMES,
   clearSyncedGuestRuns,
+  getPersistentGuestId,
   loadGuestRuns,
   loadVisualTheme,
   saveVisualTheme,
@@ -59,6 +60,7 @@ export default function App() {
   const [msUntilMidnight, setMsUntilMidnight] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [approvedAppeals, setApprovedAppeals] = useState([]);
+  const [nudges, setNudges] = useState([]);
   const [archiveList, setArchiveList] = useState([]);
 
   // Playing an archive journey
@@ -253,16 +255,22 @@ export default function App() {
 
   async function fetchGameData() {
     try {
-      const [todayRes, listRes, cfgRes] = await Promise.all([
+      const guestId = getPersistentGuestId();
+      const inboxUrl = user
+        ? '/api/nudges/inbox'
+        : `/api/nudges/inbox?guestId=${encodeURIComponent(guestId)}`;
+      const [todayRes, listRes, cfgRes, nudgeRes] = await Promise.all([
         apiFetch('/api/journeys/today'),
         apiFetch('/api/journeys'),
         apiFetch('/api/config').catch(() => ({})),
+        apiFetch(inboxUrl).catch(() => ({ nudges: [] })),
       ]);
       setTodayJourney(todayRes.journey);
       setTodayRun(todayRes.existingRun || null);
       setMsUntilMidnight(todayRes.msUntilLisbonMidnight ?? null);
       setIsAdmin(Boolean(todayRes.isAdmin));
       setApprovedAppeals(todayRes.newlyApprovedAppeals || []);
+      setNudges(Array.isArray(nudgeRes?.nudges) ? nudgeRes.nudges : []);
       setArchiveList(listRes.journeys || []);
       setAppConfig(cfgRes || {});
     } catch (err) {
@@ -345,6 +353,16 @@ export default function App() {
         body: JSON.stringify({ ids }),
       }).catch(() => {});
     }
+  }
+
+  async function dismissNudges() {
+    setNudges([]);
+    await apiFetch('/api/nudges/seen', {
+      method: 'POST',
+      body: JSON.stringify({
+        guestId: user ? undefined : getPersistentGuestId(),
+      }),
+    }).catch(() => {});
   }
 
   const showingArchiveGame = tab === 'today' && Boolean(activeArchiveJourney);
@@ -491,6 +509,29 @@ export default function App() {
             </div>
             <button className="btn btn-secondary btn-sm" onClick={dismissApprovedAppeals}>
               Fantástico!
+            </button>
+          </div>
+        )}
+
+        {nudges.length > 0 && (
+          <div className="banner banner-gold nudge-inbox-banner" style={{ marginBottom: '1rem' }} role="status">
+            <div className="nudge-inbox-content">
+              <strong>
+                {nudges.length === 1 ? 'Recebeste uma reação no ranking!' : `Recebeste ${nudges.length} reações no ranking!`}
+              </strong>
+              <div className="nudge-inbox-list">
+                {nudges.slice(0, 5).map((n) => (
+                  <span key={n.id} className="nudge-inbox-chip">
+                    {n.emoji} <strong>{n.fromName}</strong>: “{n.label}”
+                  </span>
+                ))}
+                {nudges.length > 5 && (
+                  <span className="nudge-inbox-chip">+{nudges.length - 5} mais</span>
+                )}
+              </div>
+            </div>
+            <button className="btn btn-secondary btn-sm" onClick={dismissNudges}>
+              OK
             </button>
           </div>
         )}

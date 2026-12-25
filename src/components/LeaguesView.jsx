@@ -51,6 +51,14 @@ const SPECIAL_PACKS = [
   { id: 'natal-01', label: '🎄 Natal & Consoada' },
 ];
 
+const NUDGE_OPTIONS = [
+  { type: 'clap', emoji: '👏', label: 'Boa!' },
+  { type: 'fire', emoji: '🔥', label: 'Máquina!' },
+  { type: 'crown', emoji: '👑', label: 'Lenda!' },
+  { type: 'turtle', emoji: '🐢', label: 'Devagar…' },
+  { type: 'clown', emoji: '🤡', label: 'A sério?!' },
+];
+
 function getLeagueWhatsAppHref(leagueName, code, focusLabel = '') {
   const link = getLeagueInviteUrl(code);
   const themeLine = focusLabel && !focusLabel.includes('Todas') ? `\nTema: ${focusLabel}` : '';
@@ -96,6 +104,91 @@ export default function LeaguesView({
   const [copiedCode, setCopiedCode] = useState('');
   const [optInNick, setOptInNick] = useState(profile?.nickname || '');
   const [optBusy, setOptBusy] = useState(false);
+
+  // Player nudges / kudos state
+  const [activeNudgeKey, setActiveNudgeKey] = useState(null);
+  const [nudgeSending, setNudgeSending] = useState(false);
+  const [nudgeFeedback, setNudgeFeedback] = useState(null); // { key, text, isError }
+
+  function toggleNudgeRow(rowKey) {
+    setActiveNudgeKey((prev) => (prev === rowKey ? null : rowKey));
+    setNudgeFeedback((prev) => (prev && prev.key === rowKey ? prev : null));
+  }
+
+  async function handleSendNudge(rowKey, toId, toName, type) {
+    if (nudgeSending) return;
+    setNudgeSending(true);
+    setNudgeFeedback(null);
+    try {
+      const senderName =
+        profile?.nickname ||
+        user?.displayName ||
+        loadGuestNickname() ||
+        'Um viajante';
+      const res = await apiFetch('/api/nudges/send', {
+        method: 'POST',
+        body: JSON.stringify({
+          toId,
+          toName,
+          type,
+          senderName,
+          guestId: user ? undefined : getPersistentGuestId(),
+        }),
+      });
+      const rem = typeof res.remainingToday === 'number' ? ` (${res.remainingToday} restantes hoje)` : '';
+      setNudgeFeedback({
+        key: rowKey,
+        text: `✅ ${res.emoji} Enviado a ${toName}!${rem}`,
+        isError: false,
+      });
+      setTimeout(() => {
+        setActiveNudgeKey((curr) => (curr === rowKey ? null : curr));
+      }, 2200);
+    } catch (err) {
+      setNudgeFeedback({
+        key: rowKey,
+        text: err.message || 'Erro ao enviar reação.',
+        isError: true,
+      });
+    } finally {
+      setNudgeSending(false);
+    }
+  }
+
+  function renderNudgeBarRow(rowKey, toId, toName, colSpan) {
+    const fb = nudgeFeedback && nudgeFeedback.key === rowKey ? nudgeFeedback : null;
+    return (
+      <tr className="nudge-bar-row">
+        <td colSpan={colSpan} className="nudge-bar-cell">
+          <div className="nudge-bar-inner">
+            <span className="nudge-bar-label">Mandar a {toName}:</span>
+            <div className="nudge-pills">
+              {NUDGE_OPTIONS.map((opt) => (
+                <button
+                  key={opt.type}
+                  type="button"
+                  className="nudge-pill-btn"
+                  disabled={nudgeSending}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleSendNudge(rowKey, toId, toName, opt.type);
+                  }}
+                >
+                  <span>{opt.emoji}</span>
+                  <span>{opt.label}</span>
+                </button>
+              ))}
+            </div>
+            {fb && (
+              <div className={`nudge-feedback ${fb.isError ? 'error' : 'ok'}`}>
+                {fb.text}
+              </div>
+            )}
+          </div>
+        </td>
+      </tr>
+    );
+  }
 
   function selectSubtab(next) {
     setSubtab(next);
@@ -383,7 +476,7 @@ export default function LeaguesView({
           )}
 
           {/* Show user's existing leagues FIRST so they are immediately visible when coming back */}
-          {user && !loading && myLeagues.length > 0 && (
+          {!loading && myLeagues.length > 0 && (
             <div className="stack-md">
               <div className="row-between">
                 <h2 style={{ fontSize: '1.3rem' }}>As tuas Ligas ({myLeagues.length})</h2>
@@ -465,6 +558,12 @@ export default function LeaguesView({
                     </div>
                   )}
 
+                  {lg.members.length > 1 && (
+                    <p className="nudge-hint">
+                      Toca num jogador para mandar um aplauso ou picardia 👏🔥👑🐢🤡
+                    </p>
+                  )}
+
                   <div className="table-wrap">
                     <table>
                       <thead>
@@ -477,6 +576,9 @@ export default function LeaguesView({
                       </thead>
                       <tbody>
                         {sortMembers(lg.members).map((m, idx) => {
+                          const isMe = m.uid === myRankingId;
+                          const rowKey = `league_${lg.id}_${m.uid}`;
+                          const isExpanded = activeNudgeKey === rowKey;
                           const val =
                             lg.focusType === 'special'
                               ? `${m.allTimeKm || m.todayKm || 0} km`
@@ -492,16 +594,27 @@ export default function LeaguesView({
                                     ? `${m.monthKm} km`
                                     : `${m.allTimeKm} km`;
                           return (
-                            <tr key={m.uid}>
-                              <td style={{ fontWeight: 700, color: 'var(--ink-muted)' }}>{idx + 1}</td>
-                              <td style={{ fontWeight: m.uid === user?.uid ? 700 : 500 }}>
-                                {m.hasCrown && <Crown size={15} color="var(--ochre)" style={{ marginRight: '0.35rem', verticalAlign: '-2px' }} />}
-                                {m.nickname}
-                                {m.uid === user?.uid ? ' (tu)' : ''}
-                              </td>
-                              <td style={{ fontWeight: 700, color: 'var(--azulejo)' }}>{val}</td>
-                              <td style={{ color: 'var(--ink-muted)' }}>{m.daysPlayed}</td>
-                            </tr>
+                            <React.Fragment key={m.uid}>
+                              <tr
+                                className={
+                                  isMe
+                                    ? 'ranking-row-me'
+                                    : `ranking-row-clickable${isExpanded ? ' active' : ''}`
+                                }
+                                onClick={!isMe ? () => toggleNudgeRow(rowKey) : undefined}
+                                title={!isMe ? `Toca para mandar uma reação a ${m.nickname}` : undefined}
+                              >
+                                <td style={{ fontWeight: 700, color: 'var(--ink-muted)' }}>{idx + 1}</td>
+                                <td style={{ fontWeight: isMe ? 700 : 500 }}>
+                                  {m.hasCrown && <Crown size={15} color="var(--ochre)" style={{ marginRight: '0.35rem', verticalAlign: '-2px' }} />}
+                                  {m.nickname}
+                                  {isMe ? ' (tu)' : <span className="nudge-row-cue" aria-hidden="true">👋</span>}
+                                </td>
+                                <td style={{ fontWeight: 700, color: 'var(--azulejo)' }}>{val}</td>
+                                <td style={{ color: 'var(--ink-muted)' }}>{m.daysPlayed}</td>
+                              </tr>
+                              {isExpanded && renderNudgeBarRow(rowKey, m.uid, m.nickname, 4)}
+                            </React.Fragment>
                           );
                         })}
                       </tbody>
@@ -512,7 +625,7 @@ export default function LeaguesView({
             </div>
           )}
 
-          {loading && user && (
+          {loading && (
             <div className="card">A carregar as tuas ligas…</div>
           )}
 
@@ -739,62 +852,80 @@ export default function LeaguesView({
               Ainda ninguém concluiu a Voltinha de hoje no Ranking Geral — joga hoje para inaugurar o pódio de Portugal!
             </p>
           ) : (
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>#</th>
-                    <th>Jogador</th>
-                    <th>{period === 'streak' ? 'Série' : 'Distância'}</th>
-                    <th className="hide-mobile-col">Dias</th>
-                    <th className="hide-mobile-col">Melhor série</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {sortedGlobal.map((p, idx) => {
-                    const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}`;
-                    const isMe = p.id === myRankingId;
-                    return (
-                      <tr key={p.id} className={isMe ? 'ranking-row-me' : ''}>
-                        <td style={{ fontWeight: 800, color: 'var(--ink-muted)' }}>{medal}</td>
-                        <td style={{ fontWeight: isMe ? 800 : 600 }}>
-                          {p.nickname}
-                          {isMe ? ' (tu)' : ''}
-                          {p.isGuest && (
-                            <span
-                              style={{
-                                marginLeft: '0.38rem',
-                                fontSize: '0.7rem',
-                                fontWeight: 600,
-                                color: 'var(--ink-soft)',
-                                background: 'var(--bg-subtle)',
-                                padding: '0.1rem 0.4rem',
-                                borderRadius: '999px',
-                              }}
-                            >
-                              Convidado
-                            </span>
-                          )}
-                        </td>
-                        <td style={{ fontWeight: 800, color: 'var(--azulejo)', whiteSpace: 'nowrap' }}>
-                          {period === 'streak'
-                            ? `${p.streak} dias`
-                            : period === 'today'
-                              ? `${p.todayKm} km`
-                              : period === 'week'
-                                ? `${p.weekKm} km`
-                                : period === 'month'
-                                  ? `${p.monthKm} km`
-                                  : `${p.allTimeKm} km`}
-                        </td>
-                        <td className="hide-mobile-col" style={{ color: 'var(--ink-muted)' }}>{p.daysPlayed || 1}</td>
-                        <td className="hide-mobile-col" style={{ color: 'var(--ink-muted)' }}>{p.bestStreak} dias</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <>
+              <p className="nudge-hint">
+                Toca num jogador para mandar um aplauso ou picardia 👏🔥👑🐢🤡
+              </p>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Jogador</th>
+                      <th>{period === 'streak' ? 'Série' : 'Distância'}</th>
+                      <th className="hide-mobile-col">Dias</th>
+                      <th className="hide-mobile-col">Melhor série</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sortedGlobal.map((p, idx) => {
+                      const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}`;
+                      const isMe = p.id === myRankingId;
+                      const rowKey = `global_${p.id}`;
+                      const isExpanded = activeNudgeKey === rowKey;
+                      return (
+                        <React.Fragment key={p.id}>
+                          <tr
+                            className={
+                              isMe
+                                ? 'ranking-row-me'
+                                : `ranking-row-clickable${isExpanded ? ' active' : ''}`
+                            }
+                            onClick={!isMe ? () => toggleNudgeRow(rowKey) : undefined}
+                            title={!isMe ? `Toca para mandar uma reação a ${p.nickname}` : undefined}
+                          >
+                            <td style={{ fontWeight: 800, color: 'var(--ink-muted)' }}>{medal}</td>
+                            <td style={{ fontWeight: isMe ? 800 : 600 }}>
+                              {p.nickname}
+                              {isMe ? ' (tu)' : <span className="nudge-row-cue" aria-hidden="true">👋</span>}
+                              {p.isGuest && (
+                                <span
+                                  style={{
+                                    marginLeft: '0.38rem',
+                                    fontSize: '0.7rem',
+                                    fontWeight: 600,
+                                    color: 'var(--ink-soft)',
+                                    background: 'var(--bg-subtle)',
+                                    padding: '0.1rem 0.4rem',
+                                    borderRadius: '999px',
+                                  }}
+                                >
+                                  Convidado
+                                </span>
+                              )}
+                            </td>
+                            <td style={{ fontWeight: 800, color: 'var(--azulejo)', whiteSpace: 'nowrap' }}>
+                              {period === 'streak'
+                                ? `${p.streak} dias`
+                                : period === 'today'
+                                  ? `${p.todayKm} km`
+                                  : period === 'week'
+                                    ? `${p.weekKm} km`
+                                    : period === 'month'
+                                      ? `${p.monthKm} km`
+                                      : `${p.allTimeKm} km`}
+                            </td>
+                            <td className="hide-mobile-col" style={{ color: 'var(--ink-muted)' }}>{p.daysPlayed || 1}</td>
+                            <td className="hide-mobile-col" style={{ color: 'var(--ink-muted)' }}>{p.bestStreak} dias</td>
+                          </tr>
+                          {isExpanded && renderNudgeBarRow(rowKey, p.id, p.nickname, 5)}
+                        </React.Fragment>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </div>
       )}

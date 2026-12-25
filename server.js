@@ -2331,6 +2331,139 @@ app.get('/api/leagues/mine', optionalAuth, async (req, res) => {
   }
 });
 
+// =========================================================================
+// PLAYER NUDGES & KUDOS (Cheer / Banter reactions in Rankings & Leagues)
+// =========================================================================
+const NUDGE_TYPES = {
+  clap: { emoji: '👏', label: 'Boa!' },
+  fire: { emoji: '🔥', label: 'Máquina!' },
+  crown: { emoji: '👑', label: 'Lenda!' },
+  turtle: { emoji: '🐢', label: 'Tão devagar…' },
+  clown: { emoji: '🤡', label: 'A sério?!' },
+};
+const MAX_NUDGES_PER_DAY = 5;
+
+app.post('/api/nudges/send', optionalAuth, async (req, res) => {
+  try {
+    const actor = resolveLeagueActor(req);
+    if (!actor) {
+      return res.status(400).json({ error: 'Sessão inválida — recarrega a página.' });
+    }
+    const fromId = actor.actorId;
+    const toId = String(req.body?.toId || '').trim().slice(0, 80);
+    const toName = String(req.body?.toName || 'Jogador').trim().slice(0, 32);
+    const type = String(req.body?.type || '').trim();
+    const nudgeDef = NUDGE_TYPES[type];
+
+    if (!toId || !nudgeDef) {
+      return res.status(400).json({ error: 'Reação ou destinatário inválido.' });
+    }
+    if (toId === fromId) {
+      return res.status(400).json({ error: 'Não podes mandar uma reação a ti próprio!' });
+    }
+
+    const todayStr = getLisbonDateStr();
+    const docId = `${todayStr}_${fromId}_${toId}`;
+    const docRef = db.collection('playerNudges').doc(docId);
+    const existingSnap = await docRef.get();
+
+    // Check daily limit (max 5 distinct recipients per day)
+    const sentTodaySnap = await db
+      .collection('playerNudges')
+      .where('fromId', '==', fromId)
+      .where('dateStr', '==', todayStr)
+      .get();
+
+    if (!existingSnap.exists && sentTodaySnap.size >= MAX_NUDGES_PER_DAY) {
+      return res.status(429).json({
+        error: `Já enviaste ${MAX_NUDGES_PER_DAY} reações hoje — guarda mais picardias para amanhã!`,
+      });
+    }
+
+    let fromName = String(req.body?.senderName || '').trim().slice(0, 32);
+    if (!fromName && !actor.isGuest) {
+      const pSnap = await db.collection('userProfiles').doc(fromId).get().catch(() => null);
+      fromName = pSnap?.exists ? pSnap.data()?.nickname || actor.defaultName : actor.defaultName;
+    }
+    if (!fromName) fromName = 'Um viajante';
+
+    const nowIso = new Date().toISOString();
+    await docRef.set({
+      fromId,
+      fromName,
+      toId,
+      toName,
+      type,
+      emoji: nudgeDef.emoji,
+      label: nudgeDef.label,
+      dateStr: todayStr,
+      seen: false,
+      createdAt: nowIso,
+    });
+
+    const usedCount = existingSnap.exists ? sentTodaySnap.size : sentTodaySnap.size + 1;
+    return res.json({
+      ok: true,
+      emoji: nudgeDef.emoji,
+      label: nudgeDef.label,
+      toName,
+      remainingToday: Math.max(0, MAX_NUDGES_PER_DAY - usedCount),
+    });
+  } catch (err) {
+    console.error('POST /api/nudges/send error:', err);
+    return res.status(500).json({ error: 'Erro ao enviar reação.' });
+  }
+});
+
+app.get('/api/nudges/inbox', optionalAuth, async (req, res) => {
+  try {
+    const actor = resolveLeagueActor(req);
+    if (!actor) return res.json({ nudges: [] });
+
+    const snap = await db
+      .collection('playerNudges')
+      .where('toId', '==', actor.actorId)
+      .where('seen', '==', false)
+      .limit(15)
+      .get();
+
+    const nudges = snap.docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+
+    return res.json({ nudges });
+  } catch (err) {
+    console.error('GET /api/nudges/inbox error:', err);
+    return res.json({ nudges: [] });
+  }
+});
+
+app.post('/api/nudges/seen', optionalAuth, async (req, res) => {
+  try {
+    const actor = resolveLeagueActor(req);
+    if (!actor) return res.json({ ok: true });
+
+    const snap = await db
+      .collection('playerNudges')
+      .where('toId', '==', actor.actorId)
+      .where('seen', '==', false)
+      .limit(30)
+      .get();
+
+    if (!snap.empty) {
+      const batch = db.batch();
+      for (const d of snap.docs) {
+        batch.update(d.ref, { seen: true });
+      }
+      await batch.commit();
+    }
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error('POST /api/nudges/seen error:', err);
+    return res.status(500).json({ error: 'Erro ao marcar reações como vistas.' });
+  }
+});
+
 // Submit "Isso devia contar" appeal
 app.post('/api/appeals', requireAuth, async (req, res) => {
   try {
