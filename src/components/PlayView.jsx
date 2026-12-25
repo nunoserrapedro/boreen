@@ -36,6 +36,7 @@ import DailyReminderCard from './DailyReminderCard.jsx';
 import DistrictBattleCard from './DistrictBattleCard.jsx';
 
 const QUESTION_SECONDS = 30;
+const SUB15_QUESTION_SECONDS = 45;
 
 function formatCountdown(sec) {
   const s = Math.max(0, Math.floor(sec));
@@ -55,6 +56,8 @@ export default function PlayView({
   appConfig = {},
   visualTheme = 'pixel',
   avatarId = 'classic',
+  gameMode = 'classic',
+  onChangeGameMode,
   activeChallenge = null,
   onDismissChallenge,
   onPlayPraias,
@@ -65,6 +68,8 @@ export default function PlayView({
   onRunSaved,
   onBackToToday,
 }) {
+  const isSub15 = Boolean(journey?.isSub15 || (!isArchivePlay && gameMode === 'sub15'));
+  const questionSeconds = isSub15 ? SUB15_QUESTION_SECONDS : QUESTION_SECONDS;
   const timerEnabled = profile?.timerEnabled ?? true;
   const soundEnabled = profile?.soundEnabled ?? true;
   const matchingChallenge =
@@ -82,7 +87,7 @@ export default function PlayView({
     return () => clearInterval(iv);
   }, [msUntilMidnight]);
   const [qIndex, setQIndex] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(QUESTION_SECONDS);
+  const [timeLeft, setTimeLeft] = useState(questionSeconds);
   const [input, setInput] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState(null);
@@ -121,7 +126,7 @@ export default function PlayView({
     setRevealData(null);
     setFeedback(null);
     setInput('');
-    setTimeLeft(QUESTION_SECONDS);
+    setTimeLeft(questionSeconds);
   }, [journey?.id, existingRun?.completedAt, isArchivePlay, activeChallenge?.code]);
 
   useEffect(() => {
@@ -185,7 +190,7 @@ export default function PlayView({
   function startJourney() {
     setAnswers([]);
     setQIndex(0);
-    setTimeLeft(QUESTION_SECONDS);
+    setTimeLeft(questionSeconds);
     setInput('');
     setFeedback(null);
     setLastRejectedText('');
@@ -377,7 +382,7 @@ export default function PlayView({
       }
     } else {
       setQIndex(nextIdx);
-      setTimeLeft(QUESTION_SECONDS);
+      setTimeLeft(questionSeconds);
       setInput('');
       setFeedback(null);
       setLastRejectedText('');
@@ -454,6 +459,29 @@ export default function PlayView({
           </div>
 
           <div className="hero-body stack-md">
+            {!isArchivePlay && !matchingChallenge && onChangeGameMode && (
+              <div className="mode-toggle-bar" role="tablist" aria-label="Versão do jogo">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={gameMode !== 'sub15'}
+                  className={`mode-toggle-btn ${gameMode !== 'sub15' ? 'active' : ''}`}
+                  onClick={() => onChangeGameMode('classic')}
+                >
+                  🧭 Clássico
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={gameMode === 'sub15'}
+                  className={`mode-toggle-btn sub15 ${gameMode === 'sub15' ? 'active' : ''}`}
+                  onClick={() => onChangeGameMode('sub15')}
+                >
+                  🎒 Sub-15 <span className="mode-toggle-tag">Júnior</span>
+                </button>
+              </div>
+            )}
+
             <div className="hero-cta-block">
               <button
                 id="start-journey-btn"
@@ -463,26 +491,30 @@ export default function PlayView({
                 <Compass size={20} />
                 {matchingChallenge
                   ? 'Aceitar desafio e começar'
-                  : journey.isSpecial
-                    ? `Começar ${journey.badgeLabel || 'Edição Especial'}`
-                    : 'Jogar a Voltinha de hoje'}
+                  : isSub15
+                    ? 'Jogar Voltinha Sub-15'
+                    : journey.isSpecial
+                      ? `Começar ${journey.badgeLabel || 'Edição Especial'}`
+                      : 'Jogar a Voltinha de hoje'}
                 <ArrowRight size={18} />
               </button>
               <span className="hero-play-meta">
-                {timerEnabled ? '⏱️ 30s por pergunta' : '🌿 Sem temporizador'} · Grátis e sem login
+                {timerEnabled ? `⏱️ ${questionSeconds}s por pergunta` : '🌿 Sem temporizador'} · {isSub15 ? 'Perguntas para os 8–14 anos' : 'Grátis e sem login'}
               </span>
             </div>
 
             <div className="intro-goal-box" aria-label="Objetivo do jogo">
               <div className="intro-goal-title">
-                🎯 Objetivo: pensa fora da caixa e faz o máximo de km por Portugal!
+                {isSub15
+                  ? '🎒 Versão Sub-15: perguntas divertidas sobre Portugal para crianças e jovens!'
+                  : '🎯 Objetivo: pensa fora da caixa e faz o máximo de km por Portugal!'}
               </div>
               <div className="intro-steps-grid">
                 <div className="intro-step">
                   <span className="intro-step-num">1</span>
                   <div>
                     <strong>7 perguntas sobre Portugal</strong>
-                    <span>Tens 30s para cada uma.</span>
+                    <span>Tens {questionSeconds}s para cada uma.</span>
                   </div>
                 </div>
                 <div className="intro-step">
@@ -546,7 +578,7 @@ export default function PlayView({
   // ACTIVE GAMEPLAY + REVEAL (strictly ad-free!)
   // ========================
   if (phase === 'playing' || phase === 'reveal_q') {
-    const pctTime = (timeLeft / QUESTION_SECONDS) * 100;
+    const pctTime = (timeLeft / questionSeconds) * 100;
     const timerClass = timeLeft <= 10 ? 'urgent' : timeLeft <= 20 ? 'warn' : '';
     const revAnimal = currentReveal?.animal;
 

@@ -148,3 +148,22 @@ export function saveSavedDistrict(districtId) {
     // ignore storage errors
   }
 }
+
+const GAME_MODE_KEY = 'voltinha_game_mode_v1';
+
+export function loadGameMode() {
+  try {
+    const v = localStorage.getItem(GAME_MODE_KEY);
+    return v === 'sub15' ? 'sub15' : 'classic';
+  } catch {
+    return 'classic';
+  }
+}
+
+export function saveGameMode(mode) {
+  try {
+    localStorage.setItem(GAME_MODE_KEY, mode === 'sub15' ? 'sub15' : 'classic');
+  } catch {
+    // ignore storage errors
+  }
+}

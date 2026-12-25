@@ -72,6 +72,7 @@ export default function LeaguesView({
   profile,
   garage = { avatarId: 'classic', unlockedAvatars: ['classic'], trophies: {} },
   onGarageUpdate,
+  gameMode = 'classic',
   initialInviteCode = '',
   onRequireSignIn,
   onProfileRefresh,
@@ -88,7 +89,8 @@ export default function LeaguesView({
     return 'players';
   });
   const [myLeagues, setMyLeagues] = useState([]);
-  const [globalData, setGlobalData] = useState({ players: [], leagueOfLeagues: [] });
+  const [globalData, setGlobalData] = useState({ players: [], sub15Players: [], leagueOfLeagues: [] });
+  const [rankingDivision, setRankingDivision] = useState(gameMode === 'sub15' ? 'sub15' : 'classic');
   const [period, setPeriod] = useState('today'); // 'today' | 'week' | 'month' | 'all' | 'streak'
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -496,7 +498,9 @@ export default function LeaguesView({
 
   const myGuestDocId = `guest_${getPersistentGuestId()}`;
   const myRankingId = user?.uid || myGuestDocId;
-  const sortedGlobal = sortGlobalPlayers(globalData.players || []);
+  const activePool =
+    rankingDivision === 'sub15' ? globalData.sub15Players || [] : globalData.players || [];
+  const sortedGlobal = sortGlobalPlayers(activePool);
   const myGlobalIndex = sortedGlobal.findIndex((p) => p.id === myRankingId);
   const myGlobalEntry = myGlobalIndex >= 0 ? sortedGlobal[myGlobalIndex] : null;
 
@@ -1035,6 +1039,27 @@ export default function LeaguesView({
               </div>
             </div>
           )}
+
+          <div className="mode-toggle-bar" role="tablist" aria-label="Divisão do Ranking">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={rankingDivision === 'classic'}
+              className={`mode-toggle-btn ${rankingDivision === 'classic' ? 'active' : ''}`}
+              onClick={() => setRankingDivision('classic')}
+            >
+              🧭 Ranking Clássico
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={rankingDivision === 'sub15'}
+              className={`mode-toggle-btn sub15 ${rankingDivision === 'sub15' ? 'active' : ''}`}
+              onClick={() => setRankingDivision('sub15')}
+            >
+              🎒 Ranking Sub-15
+            </button>
+          </div>
 
           <div className="subtabs">
             {[

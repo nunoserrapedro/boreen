@@ -260,8 +260,8 @@ export function partitionJourneysByLisbonDate(allJourneys, todayLisbonStr) {
   const liveOrPast = sorted.filter((j) => (j.dateStr || '') <= todayLisbonStr);
   const upcoming = sorted.filter((j) => (j.dateStr || '') > todayLisbonStr);
 
-  // Exact match for todayLisbonStr among regular daily journeys wins; special editions never hijack Today
-  const dailyLiveOrPast = liveOrPast.filter((j) => !j.isSpecial);
+  // Exact match for todayLisbonStr among regular daily journeys wins; special & sub15 editions never hijack Today
+  const dailyLiveOrPast = liveOrPast.filter((j) => !j.isSpecial && !j.isSub15);
   const exactToday = dailyLiveOrPast.find((j) => j.dateStr === todayLisbonStr);
   const todayJourney =
     exactToday ||

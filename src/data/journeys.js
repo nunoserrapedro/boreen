@@ -2,6 +2,7 @@ import { LAUNCH_WEEK_JOURNEYS } from './launchWeekJourneys.js';
 import { PRAIAS_SPECIAL_JOURNEY } from './praiasJourney.js';
 import { NATAL_SPECIAL_JOURNEY } from './natalJourney.js';
 import { VINHOS_SPECIAL_JOURNEY } from './vinhosJourney.js';
+import { SUB15_JOURNEYS } from './sub15Journeys.js';
 import { applyAuditExpansions } from './auditExpansions.js';
 
 export const CATEGORIES = [
@@ -2147,6 +2148,7 @@ const RAW_SEED_JOURNEYS = [
   PRAIAS_SPECIAL_JOURNEY,
   NATAL_SPECIAL_JOURNEY,
   VINHOS_SPECIAL_JOURNEY,
+  ...SUB15_JOURNEYS,
 ];
 
 export const SEED_JOURNEYS = applyAuditExpansions(RAW_SEED_JOURNEYS);

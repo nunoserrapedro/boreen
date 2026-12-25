@@ -33,8 +33,10 @@ import {
   VISUAL_THEMES,
   clearSyncedGuestRuns,
   getPersistentGuestId,
+  loadGameMode,
   loadGuestRuns,
   loadVisualTheme,
+  saveGameMode,
   saveVisualTheme,
 } from './utils/guestStorage.js';
 import { initGA4, sendTelemetryPing, trackPageView } from './utils/analytics.js';
@@ -45,6 +47,7 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [authReady, setAuthReady] = useState(false);
   const [visualTheme, setVisualTheme] = useState(loadVisualTheme);
+  const [gameMode, setGameMode] = useState(loadGameMode); // 'classic' | 'sub15'
   const [guestSyncNotice, setGuestSyncNotice] = useState('');
   const [profile, setProfile] = useState({
     textSize: 'standard',
@@ -254,8 +257,9 @@ export default function App() {
     };
   }, []);
 
-  async function fetchGameData() {
+  async function fetchGameData(modeOverride) {
     try {
+      const activeMode = modeOverride || gameMode || 'classic';
       const guestId = getPersistentGuestId();
       const inboxUrl = user
         ? '/api/nudges/inbox'
@@ -263,8 +267,9 @@ export default function App() {
       const garageUrl = user
         ? '/api/garage/me'
         : `/api/garage/me?guestId=${encodeURIComponent(guestId)}`;
+      const todayUrl = activeMode === 'sub15' ? '/api/journeys/today?mode=sub15' : '/api/journeys/today';
       const [todayRes, listRes, cfgRes, nudgeRes, garageRes] = await Promise.all([
-        apiFetch('/api/journeys/today'),
+        apiFetch(todayUrl),
         apiFetch('/api/journeys'),
         apiFetch('/api/config').catch(() => ({})),
         apiFetch(inboxUrl).catch(() => ({ nudges: [] })),
@@ -286,9 +291,18 @@ export default function App() {
     }
   }
 
+  function handleChangeGameMode(nextMode) {
+    const clean = nextMode === 'sub15' ? 'sub15' : 'classic';
+    setGameMode(clean);
+    saveGameMode(clean);
+    setActiveArchiveJourney(null);
+    setActiveArchiveRun(null);
+    fetchGameData(clean);
+  }
+
   useEffect(() => {
     if (!authReady) return;
-    fetchGameData();
+    fetchGameData(gameMode);
   }, [authReady, user?.uid]);
 
   async function handleSignIn() {
@@ -573,6 +587,8 @@ export default function App() {
             appConfig={appConfig}
             visualTheme={visualTheme}
             avatarId={garage.avatarId}
+            gameMode={gameMode}
+            onChangeGameMode={handleChangeGameMode}
             activeChallenge={activeChallenge}
             onDismissChallenge={dismissChallenge}
             onPlayPraias={() => handleOpenArchivePlay('praias-01')}
@@ -618,6 +634,7 @@ export default function App() {
             profile={profile}
             garage={garage}
             onGarageUpdate={setGarage}
+            gameMode={gameMode}
             initialInviteCode={initialLeagueCode}
             onRequireSignIn={handleSignIn}
             onProfileRefresh={fetchGameData}

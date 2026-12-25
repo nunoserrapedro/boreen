@@ -299,7 +299,7 @@ function randomCode(len = 5) {
 
 // Seed journeys into Firestore Enterprise (idempotent)
 let seededPromise = null;
-const SEED_VERSION = 14;
+const SEED_VERSION = 15;
 const DYNAMIC_PRIOR_WEIGHT = 20; // Curated prior equivalent to 20 virtual responses; blends smoothly with live player answers from response #1
 const CURATED_KM_PRIOR_SHARE = {
   10: 0.28,
@@ -503,6 +503,7 @@ function stripAnswers(journey) {
     number: journey.number,
     badgeLabel: journey.badgeLabel || '',
     isSpecial: Boolean(journey.isSpecial),
+    isSub15: Boolean(journey.isSub15),
     dateStr: journey.dateStr,
     routeId: journey.routeId,
     route,
@@ -606,14 +607,26 @@ app.get('/api/config', async (_req, res) => {
   }
 });
 
-// Get today's journey (strict Europe/Lisbon midnight rollover)
+// Get today's journey (strict Europe/Lisbon midnight rollover; supports ?mode=sub15)
 app.get('/api/journeys/today', optionalAuth, async (req, res) => {
   try {
-    const { todayLisbonStr, todayJourney, upcomingJourneys } = await getLisbonPartition();
-    if (!todayJourney) {
+    const { todayLisbonStr, todayJourney, upcomingJourneys, allJourneys } = await getLisbonPartition();
+    const isSub15Mode = String(req.query.mode || '').toLowerCase() === 'sub15';
+    let journey = todayJourney;
+
+    if (isSub15Mode) {
+      const sub15Pool = (allJourneys || [])
+        .filter((j) => j.isSub15)
+        .sort((a, b) => (a.number || 0) - (b.number || 0));
+      if (sub15Pool.length > 0) {
+        const dayIndex = Math.floor(Date.parse(`${todayLisbonStr}T00:00:00Z`) / 86400000);
+        journey = sub15Pool[((dayIndex % sub15Pool.length) + sub15Pool.length) % sub15Pool.length];
+      }
+    }
+
+    if (!journey) {
       return res.status(404).json({ error: 'Nenhuma jornada disponível.' });
     }
-    const journey = todayJourney;
 
     let existingRun = null;
     let newlyApprovedAppeals = [];
@@ -686,6 +699,7 @@ app.get('/api/journeys', optionalAuth, async (req, res) => {
         number: data.number,
         badgeLabel: data.badgeLabel || '',
         isSpecial: Boolean(data.isSpecial),
+        isSub15: Boolean(data.isSub15),
         dateStr: data.dateStr,
         routeId: data.routeId,
         routeName: route.name,
@@ -704,7 +718,7 @@ app.get('/api/journeys', optionalAuth, async (req, res) => {
   }
 });
 
-// Load a specific archive/special journey to play (Special editions & 1v1 challenges open to guests; archive requires sign-in)
+// Load a specific archive/special journey to play (Special, Sub-15 & 1v1 challenges open to guests; archive requires sign-in)
 app.get('/api/journeys/:id/play', optionalAuth, async (req, res) => {
   try {
     const todayLisbonStr = getLisbonDateStr();
@@ -715,12 +729,12 @@ app.get('/api/journeys/:id/play', optionalAuth, async (req, res) => {
       return res.status(404).json({ error: 'Jornada não encontrada.' });
     }
     const journey = { id: snap.id, ...snap.data() };
-    if ((journey.dateStr || '') > todayLisbonStr) {
+    if (!journey.isSub15 && (journey.dateStr || '') > todayLisbonStr) {
       return res.status(403).json({ error: 'Esta jornada só abre à meia-noite de Lisboa na data agendada.' });
     }
     const isChallengePlay = Boolean(req.query.challenge);
     const isPartyPlay = req.query.party === '1';
-    if (!req.user && !journey.isSpecial && !isChallengePlay && !isPartyPlay) {
+    if (!req.user && !journey.isSpecial && !journey.isSub15 && !isChallengePlay && !isPartyPlay) {
       return res.status(401).json({ error: 'Inicia sessão com Google para jogar jornadas do arquivo.' });
     }
     let existingRun = null;
@@ -758,7 +772,7 @@ app.post('/api/journeys/:id/check', async (req, res) => {
       return res.status(404).json({ error: 'Jornada não encontrada.' });
     }
     const journey = snap.data();
-    if ((journey.dateStr || '') > todayLisbonStr) {
+    if (!journey.isSub15 && (journey.dateStr || '') > todayLisbonStr) {
       return res.status(403).json({ error: 'Esta jornada ainda não abriu.' });
     }
     const question = journey.questions?.[qIdx];
@@ -1230,8 +1244,8 @@ app.post('/api/journeys/:id/complete', requireAuth, async (req, res) => {
     };
     await profileRef.set(updatedProfile, { merge: true });
 
-    // Update global leaderboard & private leagues for daily journeys
-    if (isDaily) {
+    // Update global leaderboard & private leagues for daily or Sub-15 journeys
+    if (isDaily || journey.isSub15) {
       const weekKey = getWeekKey(todayStr);
       const monthKey = getMonthKey(todayStr);
       const timedKm = timerOff ? 0 : totalKm;
@@ -1241,22 +1255,49 @@ app.post('/api/journeys/:id/complete', requireAuth, async (req, res) => {
         const lbRef = db.collection('leaderboardEntries').doc(uid);
         const lbSnap = await lbRef.get();
         const lb = lbSnap.exists ? lbSnap.data() : {};
-        await lbRef.set({
-          ownerId: uid,
-          nickname: updatedProfile.nickname,
-          optedIn: true,
-          streak,
-          bestStreak,
-          todayKm: timedKm,
-          todayDate: todayStr,
-          weekKm: (lb.weekKey === weekKey ? lb.weekKm || 0 : 0) + timedKm,
-          weekKey,
-          monthKm: (lb.monthKey === monthKey ? lb.monthKm || 0 : 0) + timedKm,
-          monthKey,
-          allTimeKm: (lb.allTimeKm || 0) + timedKm,
-          daysPlayed: (lb.daysPlayed || 0) + 1,
-          updatedAt: nowIso,
-        });
+        if (journey.isSub15) {
+          const alreadySub15Today = lb.sub15TodayDate === todayStr;
+          const sub15Delta = alreadySub15Today ? 0 : timedKm;
+          await lbRef.set(
+            {
+              ownerId: uid,
+              nickname: updatedProfile.nickname,
+              optedIn: true,
+              streak: Math.max(lb.streak || 0, streak),
+              bestStreak: Math.max(lb.bestStreak || 0, bestStreak),
+              sub15TodayKm: alreadySub15Today ? lb.sub15TodayKm || 0 : timedKm,
+              sub15TodayDate: todayStr,
+              sub15WeekKm: (lb.sub15WeekKey === weekKey ? lb.sub15WeekKm || 0 : 0) + sub15Delta,
+              sub15WeekKey: weekKey,
+              sub15MonthKm: (lb.sub15MonthKey === monthKey ? lb.sub15MonthKm || 0 : 0) + sub15Delta,
+              sub15MonthKey: monthKey,
+              sub15AllTimeKm: (lb.sub15AllTimeKm || 0) + sub15Delta,
+              sub15DaysPlayed: (lb.sub15DaysPlayed || 0) + (alreadySub15Today ? 0 : 1),
+              updatedAt: nowIso,
+            },
+            { merge: true }
+          );
+        } else {
+          await lbRef.set(
+            {
+              ownerId: uid,
+              nickname: updatedProfile.nickname,
+              optedIn: true,
+              streak,
+              bestStreak,
+              todayKm: timedKm,
+              todayDate: todayStr,
+              weekKm: (lb.weekKey === weekKey ? lb.weekKm || 0 : 0) + timedKm,
+              weekKey,
+              monthKm: (lb.monthKey === monthKey ? lb.monthKm || 0 : 0) + timedKm,
+              monthKey,
+              allTimeKm: (lb.allTimeKm || 0) + timedKm,
+              daysPlayed: (lb.daysPlayed || 0) + 1,
+              updatedAt: nowIso,
+            },
+            { merge: true }
+          );
+        }
       }
       const prevGuestId = String(req.body?.guestId || '').trim();
       if (/^vg_[a-zA-Z0-9_-]{8,48}$/.test(prevGuestId)) {
@@ -1476,41 +1517,80 @@ app.post('/api/leaderboard/guest-submit', async (req, res) => {
     const lbSnap = await lbRef.get();
     const lb = lbSnap.exists ? lbSnap.data() : {};
 
-    if (lb.todayDate === todayStr) {
-      // Already submitted today: allow nickname update only, preserve original score
-      await lbRef.set({ nickname, updatedAt: nowIso }, { merge: true });
-      return res.json({
-        ok: true,
-        alreadySubmittedToday: true,
-        entry: {
-          id: docId,
+    if (journey.isSub15) {
+      if (lb.sub15TodayDate === todayStr) {
+        await lbRef.set({ nickname, updatedAt: nowIso }, { merge: true });
+        return res.json({
+          ok: true,
+          alreadySubmittedToday: true,
+          entry: {
+            id: docId,
+            nickname,
+            todayKm: lb.sub15TodayKm || 0,
+            isGuest: true,
+            isSub15: true,
+          },
+        });
+      }
+      const nextStreak = lb.sub15TodayDate === yesterdayStr ? (lb.streak || 0) + 1 : Math.max(lb.streak || 0, 1);
+      const nextBestStreak = Math.max(lb.bestStreak || 0, nextStreak);
+      await lbRef.set(
+        {
+          ownerId: docId,
           nickname,
-          todayKm: lb.todayKm || 0,
+          optedIn: true,
           isGuest: true,
+          streak: nextStreak,
+          bestStreak: nextBestStreak,
+          sub15TodayKm: totalKm,
+          sub15TodayDate: todayStr,
+          sub15WeekKm: (lb.sub15WeekKey === weekKey ? lb.sub15WeekKm || 0 : 0) + totalKm,
+          sub15WeekKey: weekKey,
+          sub15MonthKm: (lb.sub15MonthKey === monthKey ? lb.sub15MonthKm || 0 : 0) + totalKm,
+          sub15MonthKey: monthKey,
+          sub15AllTimeKm: (lb.sub15AllTimeKm || 0) + totalKm,
+          sub15DaysPlayed: (lb.sub15DaysPlayed || 0) + 1,
+          updatedAt: nowIso,
         },
-      });
-    }
+        { merge: true }
+      );
+    } else {
+      if (lb.todayDate === todayStr) {
+        // Already submitted today: allow nickname update only, preserve original score
+        await lbRef.set({ nickname, updatedAt: nowIso }, { merge: true });
+        return res.json({
+          ok: true,
+          alreadySubmittedToday: true,
+          entry: {
+            id: docId,
+            nickname,
+            todayKm: lb.todayKm || 0,
+            isGuest: true,
+          },
+        });
+      }
 
-    const nextStreak = lb.todayDate === yesterdayStr ? (lb.streak || 0) + 1 : 1;
-    const nextBestStreak = Math.max(lb.bestStreak || 0, nextStreak);
-    const entryData = {
-      ownerId: docId,
-      nickname,
-      optedIn: true,
-      isGuest: true,
-      streak: nextStreak,
-      bestStreak: nextBestStreak,
-      todayKm: totalKm,
-      todayDate: todayStr,
-      weekKm: (lb.weekKey === weekKey ? lb.weekKm || 0 : 0) + totalKm,
-      weekKey,
-      monthKm: (lb.monthKey === monthKey ? lb.monthKm || 0 : 0) + totalKm,
-      monthKey,
-      allTimeKm: (lb.allTimeKm || 0) + totalKm,
-      daysPlayed: (lb.daysPlayed || 0) + 1,
-      updatedAt: nowIso,
-    };
-    await lbRef.set(entryData);
+      const nextStreak = lb.todayDate === yesterdayStr ? (lb.streak || 0) + 1 : 1;
+      const nextBestStreak = Math.max(lb.bestStreak || 0, nextStreak);
+      const entryData = {
+        ownerId: docId,
+        nickname,
+        optedIn: true,
+        isGuest: true,
+        streak: nextStreak,
+        bestStreak: nextBestStreak,
+        todayKm: totalKm,
+        todayDate: todayStr,
+        weekKm: (lb.weekKey === weekKey ? lb.weekKm || 0 : 0) + totalKm,
+        weekKey,
+        monthKm: (lb.monthKey === monthKey ? lb.monthKm || 0 : 0) + totalKm,
+        monthKey,
+        allTimeKm: (lb.allTimeKm || 0) + totalKm,
+        daysPlayed: (lb.daysPlayed || 0) + 1,
+        updatedAt: nowIso,
+      };
+      await lbRef.set(entryData, { merge: true });
+    }
 
     // Also credit any private leagues this guest belongs to
     try {
@@ -1536,7 +1616,7 @@ app.post('/api/leaderboard/guest-submit', async (req, res) => {
       recordRunTrophies(docId, {
         answers: verifiedGuestAnswers,
         dateStr: todayStr,
-        bestStreak: nextBestStreak,
+        bestStreak: Math.max(lb.bestStreak || 0, 1),
       }).catch(() => {});
       const gLeaguesSnap = await db.collection('leagues').where('memberIds', 'array-contains', docId).get();
       for (const lDoc of gLeaguesSnap.docs) {
@@ -1604,20 +1684,41 @@ app.get('/api/leagues/global', async (_req, res) => {
     ]);
 
     const playersById = new Map();
+    const sub15ById = new Map();
     for (const d of lbSnap.docs) {
       const p = d.data();
-      playersById.set(d.id, {
-        id: d.id,
-        nickname: p.nickname,
-        isGuest: Boolean(p.isGuest),
-        streak: p.streak || 0,
-        bestStreak: p.bestStreak || 0,
-        todayKm: p.todayDate === todayStr ? p.todayKm || 0 : 0,
-        weekKm: p.weekKey === weekKey ? p.weekKm || 0 : 0,
-        monthKm: p.monthKey === monthKey ? p.monthKm || 0 : 0,
-        allTimeKm: p.allTimeKm || 0,
-        daysPlayed: p.daysPlayed || 0,
-      });
+      const classicToday = p.todayDate === todayStr ? p.todayKm || 0 : 0;
+      const classicAll = p.allTimeKm || 0;
+      if (classicAll > 0 || classicToday > 0 || !(p.sub15AllTimeKm > 0)) {
+        playersById.set(d.id, {
+          id: d.id,
+          nickname: p.nickname,
+          isGuest: Boolean(p.isGuest),
+          streak: p.streak || 0,
+          bestStreak: p.bestStreak || 0,
+          todayKm: classicToday,
+          weekKm: p.weekKey === weekKey ? p.weekKm || 0 : 0,
+          monthKm: p.monthKey === monthKey ? p.monthKm || 0 : 0,
+          allTimeKm: classicAll,
+          daysPlayed: p.daysPlayed || 0,
+        });
+      }
+      const sub15Today = p.sub15TodayDate === todayStr ? p.sub15TodayKm || 0 : 0;
+      const sub15All = p.sub15AllTimeKm || 0;
+      if (sub15All > 0 || sub15Today > 0) {
+        sub15ById.set(d.id, {
+          id: d.id,
+          nickname: p.nickname,
+          isGuest: Boolean(p.isGuest),
+          streak: p.streak || 0,
+          bestStreak: p.bestStreak || 0,
+          todayKm: sub15Today,
+          weekKm: p.sub15WeekKey === weekKey ? p.sub15WeekKm || 0 : 0,
+          monthKm: p.sub15MonthKey === monthKey ? p.sub15MonthKm || 0 : 0,
+          allTimeKm: sub15All,
+          daysPlayed: p.sub15DaysPlayed || 1,
+        });
+      }
     }
 
     // Auto-heal signed-in users who played today but were dropped by the old leaderboardOptIn: false default
@@ -1722,6 +1823,35 @@ app.get('/api/leagues/global', async (_req, res) => {
       };
     });
 
+    const rawSub15 = Array.from(sub15ById.values());
+    const sub15TodayRanked = rawSub15
+      .filter((p) => p.todayKm >= 50)
+      .sort((a, b) => b.todayKm - a.todayKm)
+      .map((p) => p.id);
+    const sub15WeekRanked = rawSub15
+      .filter((p) => p.weekKm >= 100)
+      .sort((a, b) => b.weekKm - a.weekKm)
+      .map((p) => p.id);
+    const sub15Players = rawSub15.map((p) => {
+      const aw = awardsById.get(p.id) || {};
+      const todayRankIdx = sub15TodayRanked.indexOf(p.id);
+      const weekRankIdx = sub15WeekRanked.indexOf(p.id);
+      const trophies = buildEffectiveTrophies(aw.trophies, p, {
+        isLiveTop5Day: todayRankIdx >= 0 && todayRankIdx < 5,
+        isLiveDayWinner: todayRankIdx === 0 && p.todayKm >= 80,
+        isLiveTop5Week: weekRankIdx >= 0 && weekRankIdx < 5,
+        isLiveWeekChamp: weekRankIdx === 0 && p.weekKm >= 150,
+        todayStr,
+      });
+      const unlocked = computeUnlockedAvatars(trophies, p);
+      const avatarId = aw.avatarId && unlocked.includes(aw.avatarId) ? aw.avatarId : 'classic';
+      return {
+        ...p,
+        avatarId,
+        trophies,
+      };
+    });
+
     const leaguesSnap = await db.collection('leagues').orderBy('streakDays', 'desc').limit(50).get();
     const leagueOfLeagues = leaguesSnap.docs.map((d) => {
       const l = d.data();
@@ -1735,7 +1865,7 @@ app.get('/api/leagues/global', async (_req, res) => {
       };
     });
 
-    return res.json({ players, leagueOfLeagues });
+    return res.json({ players, sub15Players, leagueOfLeagues });
   } catch (err) {
     console.error('GET /api/leagues/global error:', err);
     return res.status(500).json({ error: 'Erro ao carregar tabelas globais.' });

@@ -42,7 +42,7 @@ export function ArchiveView({ journeys, user, appConfig = {}, onRequireSignIn, o
   }
 
   async function handlePlay(j) {
-    if (j.isSpecial) {
+    if (j.isSpecial || j.isSub15) {
       onPlayArchive(j.id);
       return;
     }
