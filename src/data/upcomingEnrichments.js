@@ -1,3 +1,5 @@
+import wikiCalibration from './wikiCalibration.json' with { type: 'json' };
+
 /**
  * Exhaustive factual enrichments & rarity calibration for upcoming daily journeys (#010–#015).
  * Expands open Portuguese categories with official/exhaustive datasets (ICNF protected areas,
@@ -881,6 +883,22 @@ export function applyUpcomingEnrichments(journeys) {
         const entry = { name, km };
         if (Array.isArray(aliases) && aliases.length > 0) entry.aliases = aliases;
         q.answers.push(entry);
+      }
+    }
+  }
+
+  // Apply Portuguese Wikipedia 60-day pageviews calibration (blended 65% Wiki / 35% curated)
+  for (const j of journeys || []) {
+    const jCal = wikiCalibration?.[j.id];
+    if (!jCal || !Array.isArray(j.questions)) continue;
+    for (let qIdx = 0; qIdx < j.questions.length; qIdx++) {
+      const qCal = jCal[String(qIdx)];
+      if (!qCal) continue;
+      for (const ans of j.questions[qIdx].answers || []) {
+        const calEntry = qCal[ans.name];
+        if (calEntry && [10, 25, 40, 55, 75, 100].includes(calEntry.km)) {
+          ans.km = calEntry.km;
+        }
       }
     }
   }
