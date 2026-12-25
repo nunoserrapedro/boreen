@@ -34,6 +34,7 @@ import {
   ViralSharePanel,
 } from './ViralShareAndDuel.jsx';
 import DailyReminderCard from './DailyReminderCard.jsx';
+import BombFabOverlay from './BombFabOverlay.jsx';
 
 const QUESTION_SECONDS = 30;
 const SUB15_QUESTION_SECONDS = 45;
@@ -711,6 +712,7 @@ export default function PlayView({
             )}
           </div>
         )}
+        {onOpenBomb && <BombFabOverlay onLaunch={onOpenBomb} soundEnabled={soundEnabled} />}
       </div>
     );
   }
@@ -1521,6 +1523,7 @@ export default function PlayView({
             })
         )}
       </div>
+      {onOpenBomb && <BombFabOverlay onLaunch={onOpenBomb} soundEnabled={soundEnabled} />}
     </div>
   );
 }
