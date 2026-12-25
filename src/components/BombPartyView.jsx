@@ -9,8 +9,14 @@ const STORAGE_KEY = 'voltinha_bomb_room_v1';
 
 function loadSavedBombSession() {
   try {
-    const raw = sessionStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
+    const raw = localStorage.getItem(STORAGE_KEY) || sessionStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed?.savedAt && Date.now() - parsed.savedAt > 24 * 60 * 60 * 1000) {
+      localStorage.removeItem(STORAGE_KEY);
+      return null;
+    }
+    return parsed;
   } catch {
     return null;
   }
@@ -18,8 +24,12 @@ function loadSavedBombSession() {
 
 function saveBombSession(data) {
   try {
-    if (!data) sessionStorage.removeItem(STORAGE_KEY);
-    else sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    if (!data) {
+      localStorage.removeItem(STORAGE_KEY);
+      sessionStorage.removeItem(STORAGE_KEY);
+    } else {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...data, savedAt: Date.now() }));
+    }
   } catch {}
 }
 
@@ -412,20 +422,14 @@ export default function BombPartyView({ initialCode = '', profile }) {
 
         {error && <div style={{ color: 'var(--terracotta-dark)', fontWeight: 700, fontSize: '0.86rem' }}>{error}</div>}
 
-        {isHost ? (
-          <button
-            type="button"
-            className="btn btn-terracotta btn-lg"
-            onClick={handleStart}
-            disabled={busy || room.players.length < 2}
-          >
-            💣 {room.players.length < 2 ? 'À espera de pelo menos 2 jogadores…' : 'Lançar a Bomba!'}
-          </button>
-        ) : (
-          <p style={{ textAlign: 'center', fontSize: '0.88rem', color: 'var(--ink-muted)', margin: 0 }}>
-            ⏳ À espera que o anfitrião lance a Bomba…
-          </p>
-        )}
+        <button
+          type="button"
+          className="btn btn-terracotta btn-lg"
+          onClick={handleStart}
+          disabled={busy || room.players.length < 2}
+        >
+          💣 {room.players.length < 2 ? 'À espera de pelo menos 2 jogadores…' : 'Lançar a Bomba!'}
+        </button>
       </div>
     );
   }
@@ -485,16 +489,10 @@ export default function BombPartyView({ initialCode = '', profile }) {
             <MessageCircle size={16} />
             Partilhar resultado no WhatsApp
           </a>
-          {isHost ? (
-            <button type="button" className="btn btn-terracotta" onClick={handleStart} disabled={busy}>
-              <RotateCcw size={16} />
-              {busy ? 'A lançar…' : '💣 Jogar Outra Ronda!'}
-            </button>
-          ) : (
-            <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)', margin: 0 }}>
-              ⏳ À espera que o anfitrião lance a próxima ronda…
-            </p>
-          )}
+          <button type="button" className="btn btn-terracotta" onClick={handleStart} disabled={busy}>
+            <RotateCcw size={16} />
+            {busy ? 'A lançar…' : '💣 Jogar Outra Ronda!'}
+          </button>
           <button type="button" className="btn btn-secondary btn-sm" onClick={handleLeave}>
             Sair da sala
           </button>

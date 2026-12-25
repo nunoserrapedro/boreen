@@ -6844,6 +6844,17 @@ app.post('/api/bomb/:code/join', async (req, res) => {
     if (Date.now() > (room.expiresAtMs || 0)) {
       return res.status(410).json({ error: 'Esta sala Bomba já expirou. Cria uma nova!' });
     }
+
+    // Reconnect if a player with the same nickname is already in this room
+    // (prevents duplicate entries when a host/player re-opens their own WhatsApp invite link)
+    const normNick = nickname.toLowerCase();
+    const existingPlayer = (room.players || []).find(
+      (p) => String(p.name || '').trim().toLowerCase() === normNick
+    );
+    if (existingPlayer) {
+      return res.json({ playerId: existingPlayer.id, reconnected: true, room: serializeBombRoom(room) });
+    }
+
     if (room.status !== 'lobby') {
       return res.status(409).json({ error: 'A Bomba já está em jogo! Espera pela próxima ronda.' });
     }
@@ -6879,8 +6890,9 @@ app.post('/api/bomb/:code/start', async (req, res) => {
     const snap = await ref.get();
     if (!snap.exists) return res.status(404).json({ error: 'Sala Bomba não encontrada.' });
     const room = snap.data();
-    if (room.hostPlayerId !== playerId) {
-      return res.status(403).json({ error: 'Só o anfitrião pode lançar a Bomba.' });
+    const isInRoom = (room.players || []).some((p) => p.id === playerId);
+    if (!isInRoom) {
+      return res.status(403).json({ error: 'Tens de estar na sala para lançar a Bomba.' });
     }
     if ((room.players || []).length < 2) {
       return res.status(400).json({ error: 'Precisam de pelo menos 2 jogadores para lançar a Bomba!' });
