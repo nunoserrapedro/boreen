@@ -52,7 +52,9 @@ export default function GroupRoomView({
 
   const [nickname, setNickname] = useState(defaultNick);
   const [joinCode, setJoinCode] = useState(initialGroupCode || '');
+  const [groupDivision, setGroupDivision] = useState('classic'); // 'classic' | 'sub15'
   const [selectedJourneyId, setSelectedJourneyId] = useState('natal-01');
+  const [nextRoundDivision, setNextRoundDivision] = useState('classic');
   const [nextRoundJourneyId, setNextRoundJourneyId] = useState('vinhos-01');
   const [resetScoresNextRound, setResetScoresNextRound] = useState(false);
   const [timerSec, setTimerSec] = useState(30);
@@ -75,54 +77,71 @@ export default function GroupRoomView({
   const inputRef = useRef(null);
   const lastQKeyRef = useRef('');
 
-  const packOptions = useMemo(() => {
-    const map = new Map();
-    map.set('natal-01', {
+  const { classicPacks, sub15Packs } = useMemo(() => {
+    const classicMap = new Map();
+    const sub15Map = new Map();
+
+    classicMap.set('natal-01', {
       id: 'natal-01',
       title: '🎄 Especial Natal & Consoada',
       subtitle: 'Doces, Ceia, Filmes, Músicas, Presépio e Tradições',
       badge: 'Recomendado',
     });
-    map.set('vinhos-01', {
+    classicMap.set('vinhos-01', {
       id: 'vinhos-01',
       title: '🍷 Especial Vinhos, Castas & Mesa',
       subtitle: 'Castas, DOCs, Queijos, Enchidos, Petiscos e Doces',
       badge: 'Especial',
     });
-    map.set('praias-01', {
+    classicMap.set('praias-01', {
       id: 'praias-01',
       title: '🏖️ Especial Praias de Portugal',
       subtitle: 'Algarve, Surf, Costa Vicentina e Cultura Balnear',
       badge: 'Especial',
     });
-    map.set('today', {
+    classicMap.set('today', {
       id: 'today',
       title: '🧭 Voltinha de Hoje',
       subtitle: 'As 7 perguntas do dia em Portugal',
       badge: 'Hoje',
     });
-    map.set('sub15-08', {
+
+    sub15Map.set('sub15-08', {
       id: 'sub15-08',
-      title: '🎒 Voltinha Jovem · Música, Moda & Gaming',
+      title: '🎒 Música, Moda & Gaming',
       subtitle: 'Música, Sapatilhas, Videojogos, Gelados e Super-Heróis',
-      badge: 'Jovem',
+      badge: 'Favorito',
     });
+
     for (const j of journeys || []) {
-      if (!j?.id || map.has(j.id)) continue;
-      const numStr = j.isSub15
-        ? j.badgeLabel || `Jovem #${j.number}`
-        : j.number
-          ? `#${String(j.number).padStart(3, '0')}`
-          : j.badgeLabel || '';
-      map.set(j.id, {
-        id: j.id,
-        title: `${j.isSub15 ? '🎒 ' : ''}${j.theme || j.routeName || j.id}`,
-        subtitle: `${numStr} · ${j.routeName || 'Portugal'}`,
-        badge: j.isSub15 ? 'Jovem' : 'Arquivo',
-      });
+      if (!j?.id) continue;
+      if (j.isSub15) {
+        if (sub15Map.has(j.id)) continue;
+        sub15Map.set(j.id, {
+          id: j.id,
+          title: `🎒 ${j.theme || j.badgeLabel || `Voltinha Jovem #${j.number}`}`,
+          subtitle: `${j.badgeLabel || `Jovem #${j.number}`} · ${j.routeName || 'Sub-15'}`,
+          badge: 'Sub-15',
+        });
+      } else {
+        if (classicMap.has(j.id)) continue;
+        const numStr = j.number ? `#${String(j.number).padStart(3, '0')}` : j.badgeLabel || '';
+        classicMap.set(j.id, {
+          id: j.id,
+          title: j.theme || j.routeName || j.id,
+          subtitle: `${numStr} · ${j.routeName || 'Portugal'}`,
+          badge: 'Arquivo',
+        });
+      }
     }
-    return Array.from(map.values());
+    return {
+      classicPacks: Array.from(classicMap.values()),
+      sub15Packs: Array.from(sub15Map.values()),
+    };
   }, [journeys]);
+
+  const packOptions = groupDivision === 'sub15' ? sub15Packs : classicPacks;
+  const nextRoundPackOptions = nextRoundDivision === 'sub15' ? sub15Packs : classicPacks;
 
   useEffect(() => {
     if (!nickname && defaultNick) setNickname(defaultNick);
@@ -436,8 +455,36 @@ export default function GroupRoomView({
 
             <div className="stack-sm">
               <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink-muted)' }}>
-                1. Tema da 1.ª ronda (7 perguntas)
+                1. Versão & Tema da 1.ª ronda (7 perguntas)
               </span>
+              <div className="mode-toggle-bar" role="tablist" aria-label="Versão do jogo em grupo">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={groupDivision === 'classic'}
+                  className={`mode-toggle-btn ${groupDivision === 'classic' ? 'active' : ''}`}
+                  onClick={() => {
+                    setGroupDivision('classic');
+                    setShowAllPacks(false);
+                    if (classicPacks[0]) setSelectedJourneyId(classicPacks[0].id);
+                  }}
+                >
+                  🧭 Clássico
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={groupDivision === 'sub15'}
+                  className={`mode-toggle-btn sub15 ${groupDivision === 'sub15' ? 'active' : ''}`}
+                  onClick={() => {
+                    setGroupDivision('sub15');
+                    setShowAllPacks(false);
+                    if (sub15Packs[0]) setSelectedJourneyId(sub15Packs[0].id);
+                  }}
+                >
+                  🎒 Jovem <span className="mode-toggle-tag">Sub-15</span>
+                </button>
+              </div>
               <div className="group-pack-list" style={{ maxHeight: showAllPacks ? '250px' : 'none' }}>
                 {visiblePacks.map((pk) => (
                   <button
@@ -905,8 +952,35 @@ export default function GroupRoomView({
             Todos continuam ligados sem precisar de novo código — escolhe o próximo tema e arranca!
           </p>
 
+          <div className="mode-toggle-bar" role="tablist" aria-label="Versão da próxima ronda">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={nextRoundDivision === 'classic'}
+              className={`mode-toggle-btn ${nextRoundDivision === 'classic' ? 'active' : ''}`}
+              onClick={() => {
+                setNextRoundDivision('classic');
+                if (classicPacks[0]) setNextRoundJourneyId(classicPacks[0].id);
+              }}
+            >
+              🧭 Clássico
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={nextRoundDivision === 'sub15'}
+              className={`mode-toggle-btn sub15 ${nextRoundDivision === 'sub15' ? 'active' : ''}`}
+              onClick={() => {
+                setNextRoundDivision('sub15');
+                if (sub15Packs[0]) setNextRoundJourneyId(sub15Packs[0].id);
+              }}
+            >
+              🎒 Jovem <span className="mode-toggle-tag">Sub-15</span>
+            </button>
+          </div>
+
           <div className="group-pack-list" style={{ maxHeight: '210px' }}>
-            {packOptions.slice(0, 12).map((pk) => {
+            {nextRoundPackOptions.slice(0, 12).map((pk) => {
               const alreadyPlayed = (room.playedJourneyIds || []).includes(pk.id);
               return (
                 <button
