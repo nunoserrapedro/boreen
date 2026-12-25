@@ -14,7 +14,7 @@ import { getAnimalForKm } from './src/data/animals.js';
 import { getRouteById } from './src/data/routes.js';
 import { DISTRICT_BY_ID, MACRO_REGIONS, isValidDistrictId } from './src/data/districts.js';
 import { GARAGE_AVATAR_MAP, computeUnlockedAvatars } from './src/data/garage.js';
-import { matchAnswer, normalizePt, singularizePhrasePt } from './src/engine/matcher.js';
+import { levenshtein, matchAnswer, normalizePt, singularizePhrasePt } from './src/engine/matcher.js';
 import {
   DEFAULT_COOLDOWN_DAYS,
   addDaysToDateStr,
@@ -5285,6 +5285,8 @@ app.get('/api/curator/missed-answers', requireAuth, requireAdmin, async (_req, r
 });
 
 // Admin-only 1-click Approve (live immediately in Firestore!) or Dismiss rejected answer
+// Automatically propagates approved answers to any other journey sharing the same topicTag or prompt,
+// merges 1-edit phonetic variants as aliases (avoiding split rarity stats), and logs decisions to radarLearningLog.
 app.post('/api/curator/missed-answers/resolve', requireAuth, requireAdmin, async (req, res) => {
   try {
     const journeyId = String(req.body?.journeyId || '').trim();
@@ -5310,6 +5312,7 @@ app.post('/api/curator/missed-answers/resolve', requireAuth, requireAdmin, async
       return res.status(404).json({ error: 'Pergunta não encontrada.' });
     }
 
+    const prevEval = matchAnswer(q, text, { relaxedSpelling: Boolean(j.isSub15) });
     const invalidCounts = { ...(j.invalidCounts || {}) };
     const qInvalids = { ...(invalidCounts[String(qIdx)] || {}) };
     for (const rk of rawKeys) {
@@ -5319,20 +5322,52 @@ app.post('/api/curator/missed-answers/resolve', requireAuth, requireAdmin, async
     invalidCounts[String(qIdx)] = qInvalids;
 
     const updates = { invalidCounts };
+    let mergedAsAliasOf = null;
+    let propagatedCount = 0;
+
+    // Helper: adds canonical answer (or attaches as alias if 1-edit single suggestion) to a question object
+    const applyApprovalToQuestion = (targetQ, isSub15) => {
+      const canonical = text.charAt(0).toUpperCase() + text.slice(1);
+      const evalRes = matchAnswer(targetQ, canonical, { relaxedSpelling: Boolean(isSub15) });
+      if (evalRes.status === 'matched') return { changed: false, q: targetQ, aliasOf: null };
+
+      // If matcher found a single very close existing answer (e.g. typo/spelling variant), attach as alias to keep stats unified
+      const existingAnswers = Array.isArray(targetQ.answers) ? [...targetQ.answers] : [];
+      if (evalRes.status === 'did_you_mean' && Array.isArray(evalRes.suggestions) && evalRes.suggestions.length === 1) {
+        const targetName = evalRes.suggestions[0];
+        const targetIdx = existingAnswers.findIndex((a) => a.name === targetName);
+        if (targetIdx >= 0 && levenshtein(normalizePt(canonical), normalizePt(targetName)) <= 1) {
+          const targetAns = existingAnswers[targetIdx];
+          const aliasSet = new Set([...(targetAns.aliases || []), canonical, ...rawKeys.filter(Boolean)]);
+          aliasSet.delete(targetAns.name);
+          existingAnswers[targetIdx] = { ...targetAns, aliases: Array.from(aliasSet).slice(0, 12) };
+          return { changed: true, q: { ...targetQ, answers: existingAnswers }, aliasOf: targetName };
+        }
+      }
+
+      const aliases = rawKeys
+        .filter((rk) => rk && rk.toLowerCase() !== canonical.toLowerCase())
+        .slice(0, 6);
+      const newAnswer = {
+        name: canonical,
+        ...(aliases.length > 0 ? { aliases } : {}),
+        km,
+        addedViaRadar: true,
+        approvedAt: new Date().toISOString(),
+      };
+      return {
+        changed: true,
+        q: { ...targetQ, answers: [...existingAnswers, newAnswer] },
+        aliasOf: null,
+      };
+    };
 
     if (action === 'approve') {
-      const canonical = text.charAt(0).toUpperCase() + text.slice(1);
-      const alreadyMatched = matchAnswer(q, canonical, { relaxedSpelling: Boolean(j.isSub15) }).status === 'matched';
-      if (!alreadyMatched) {
-        const aliases = rawKeys
-          .filter((rk) => rk && rk.toLowerCase() !== canonical.toLowerCase())
-          .slice(0, 6);
-        const newAnswer = aliases.length > 0 ? { name: canonical, aliases, km } : { name: canonical, km };
-        questions[qIdx] = {
-          ...q,
-          answers: [...(q.answers || []), newAnswer],
-        };
+      const resPrimary = applyApprovalToQuestion(q, j.isSub15);
+      if (resPrimary.changed) {
+        questions[qIdx] = resPrimary.q;
         updates.questions = questions;
+        mergedAsAliasOf = resPrimary.aliasOf;
       }
     } else {
       const dismissed = { ...(j.dismissedInvalids || {}) };
@@ -5344,7 +5379,68 @@ app.post('/api/curator/missed-answers/resolve', requireAuth, requireAdmin, async
     }
 
     await jRef.update(updates);
-    return res.json({ ok: true, action, text, km });
+
+    // Cross-journey propagation: when approving, automatically propagate to any other journey with the same topicTag or prompt
+    if (action === 'approve') {
+      const targetTopicTag = q.topicTag ? String(q.topicTag).trim() : '';
+      const targetPromptNorm = normalizePt(q.prompt || '');
+      if (targetTopicTag || targetPromptNorm) {
+        const allSnap = await db.collection('journeys').get();
+        const propBatch = db.batch();
+        for (const doc of allSnap.docs) {
+          if (doc.id === journeyId) continue;
+          const other = doc.data();
+          const otherQs = Array.isArray(other.questions) ? [...other.questions] : [];
+          let touched = false;
+          const otherInvalids = { ...(other.invalidCounts || {}) };
+          for (let oi = 0; oi < otherQs.length; oi++) {
+            const oq = otherQs[oi];
+            const sameTopic = targetTopicTag && oq?.topicTag === targetTopicTag;
+            const samePrompt = targetPromptNorm && normalizePt(oq?.prompt || '') === targetPromptNorm;
+            if (!sameTopic && !samePrompt) continue;
+            const resOther = applyApprovalToQuestion(oq, other.isSub15);
+            if (resOther.changed) {
+              otherQs[oi] = resOther.q;
+              touched = true;
+              propagatedCount += 1;
+              if (otherInvalids[String(oi)]) {
+                const cleaned = { ...otherInvalids[String(oi)] };
+                for (const rk of rawKeys) delete cleaned[rk];
+                delete cleaned[text];
+                otherInvalids[String(oi)] = cleaned;
+              }
+            }
+          }
+          if (touched) {
+            propBatch.update(doc.ref, { questions: otherQs, invalidCounts: otherInvalids });
+          }
+        }
+        if (propagatedCount > 0) {
+          await propBatch.commit();
+        }
+      }
+    }
+
+    // Persist decision to radarLearningLog so future engine/database audits can learn from every admin correction
+    db.collection('radarLearningLog')
+      .add({
+        journeyId,
+        qIdx,
+        topicTag: q.topicTag || null,
+        prompt: q.prompt || '',
+        text,
+        rawKeys: rawKeys.slice(0, 6),
+        action,
+        km: action === 'approve' ? km : null,
+        prevStatus: prevEval.status,
+        prevSuggestions: prevEval.suggestions || [],
+        mergedAsAliasOf,
+        propagatedCount,
+        createdAt: new Date().toISOString(),
+      })
+      .catch((e) => console.warn('radarLearningLog write failed:', e.message));
+
+    return res.json({ ok: true, action, text, km, mergedAsAliasOf, propagatedCount });
   } catch (err) {
     console.error('POST /api/curator/missed-answers/resolve error:', err);
     return res.status(500).json({ error: 'Erro ao atualizar resposta.' });

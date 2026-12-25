@@ -122,7 +122,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
     setMissedBusyId(item.id);
     setMissedNotice('');
     try {
-      await apiFetch('/api/curator/missed-answers/resolve', {
+      const res = await apiFetch('/api/curator/missed-answers/resolve', {
         method: 'POST',
         body: JSON.stringify({
           journeyId: item.journeyId,
@@ -134,9 +134,15 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
         }),
       });
       setMissedList((prev) => prev.filter((x) => x.id !== item.id));
+      const propSuffix =
+        res?.propagatedCount > 0
+          ? ` (+${res.propagatedCount} outra${res.propagatedCount > 1 ? 's' : ''} Voltinha${res.propagatedCount > 1 ? 's' : ''})`
+          : '';
       setMissedNotice(
         action === 'approve'
-          ? `✅ "${item.text}" aprovada (+${km} km) em tempo real!`
+          ? res?.mergedAsAliasOf
+            ? `✅ "${item.text}" ligada como variante de "${res.mergedAsAliasOf}"${propSuffix}!`
+            : `✅ "${item.text}" aprovada (+${km} km) em tempo real${propSuffix}!`
           : `Ignorada: "${item.text}".`
       );
     } catch (err) {
