@@ -299,7 +299,7 @@ function randomCode(len = 5) {
 
 // Seed journeys into Firestore Enterprise (idempotent)
 let seededPromise = null;
-const SEED_VERSION = 18;
+const SEED_VERSION = 19;
 const DYNAMIC_PRIOR_WEIGHT = 8; // Curated prior equivalent to 8 virtual responses; lets real Portuguese player rarity take over fast
 const CURATED_KM_PRIOR_SHARE = {
   10: 0.28,
