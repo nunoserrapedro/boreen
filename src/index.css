@@ -4653,6 +4653,102 @@ body {
   color: #15803d;
 }
 
+/* =========================================================================
+   VOLTINHA EM GRUPO (SALAS 24H · CADA UM NO SEU TELEMÓVEL)
+   ========================================================================= */
+.group-pack-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  max-height: 248px;
+  overflow-y: auto;
+  padding-right: 0.15rem;
+}
+
+.group-pack-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.6rem 0.78rem;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.14s ease, background 0.14s ease, transform 0.12s ease;
+}
+
+.group-pack-row:hover {
+  border-color: var(--azulejo);
+}
+
+.group-pack-row.selected {
+  border-color: var(--azulejo);
+  background: var(--azulejo-soft, rgba(15, 94, 99, 0.08));
+  box-shadow: 0 2px 8px rgba(15, 94, 99, 0.12);
+}
+
+.group-code-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 1rem 0.9rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 2px dashed var(--azulejo);
+  text-align: center;
+}
+
+.group-code-big {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: clamp(1.7rem, 7.5vw, 2.35rem);
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  padding-left: 0.2em;
+  color: var(--azulejo-dark, var(--azulejo));
+  line-height: 1.15;
+}
+
+.group-answer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.5rem 0.72rem;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  font-size: 0.88rem;
+}
+
+@media (max-width: 680px) {
+  .mode-toggle-btn {
+    padding: 0.42rem 0.4rem;
+    font-size: 0.78rem;
+    gap: 0.24rem;
+  }
+
+  .group-pack-list {
+    max-height: 220px;
+  }
+
+  .group-pack-row {
+    padding: 0.54rem 0.66rem;
+  }
+
+  .group-answer-row {
+    padding: 0.46rem 0.6rem;
+    font-size: 0.84rem;
+  }
+}
+
+
 
 
 

@@ -23,6 +23,7 @@ import {
   getWhatsAppHref,
 } from './ViralShareAndDuel.jsx';
 import { trackEvent } from '../utils/analytics.js';
+import GroupRoomView from './GroupRoomView.jsx';
 
 const PLAYER_COLORS = [
   '#c84b31',
@@ -44,10 +45,15 @@ const TIMER_OPTIONS = [
 
 export default function FamilyPartyView({
   journeys = [],
+  user,
+  profile,
   visualTheme = 'pixel',
   soundEnabled = true,
+  initialGroupCode = '',
+  onConsumeGroupCode,
   onBack,
 }) {
+  const [groupMode, setGroupMode] = useState('remote'); // 'remote' (24h multi-device) | 'pass' (same phone)
   const [phase, setPhase] = useState('setup'); // 'setup' | 'handoff' | 'turn' | 'turn_result' | 'round_recap' | 'podium'
   const [playerNames, setPlayerNames] = useState(['Jogador 1', 'Jogador 2', 'Jogador 3']);
   const [selectedJourneyId, setSelectedJourneyId] = useState('natal-01');
@@ -57,6 +63,12 @@ export default function FamilyPartyView({
   const [journey, setJourney] = useState(null);
   const [loadingJourney, setLoadingJourney] = useState(false);
   const [setupError, setSetupError] = useState('');
+
+  useEffect(() => {
+    if (initialGroupCode) {
+      setGroupMode('remote');
+    }
+  }, [initialGroupCode]);
 
   // Active game state
   const [players, setPlayers] = useState([]); // [{ id, name, color, totalKm, answers: [] }]
@@ -336,14 +348,56 @@ export default function FamilyPartyView({
   );
 
   // ========================
-  // SETUP SCREEN
+  // SETUP SCREEN & MODE SWITCHER
   // ========================
+  const modeToggleBar = (
+    <div className="mode-toggle-bar" role="tablist" aria-label="Modo de Voltinha em Grupo">
+      <button
+        type="button"
+        role="tab"
+        aria-selected={groupMode === 'remote'}
+        className={`mode-toggle-btn ${groupMode === 'remote' ? 'active' : ''}`}
+        onClick={() => setGroupMode('remote')}
+      >
+        📱 Cada um no seu telemóvel <span className="mode-toggle-tag">24h</span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={groupMode === 'pass'}
+        className={`mode-toggle-btn ${groupMode === 'pass' ? 'active' : ''}`}
+        onClick={() => setGroupMode('pass')}
+      >
+        🤝 No mesmo telemóvel
+      </button>
+    </div>
+  );
+
+  if (groupMode === 'remote') {
+    return (
+      <div className="stack-md">
+        {modeToggleBar}
+        <GroupRoomView
+          journeys={journeys}
+          user={user}
+          profile={profile}
+          visualTheme={visualTheme}
+          soundEnabled={soundEnabled}
+          initialGroupCode={initialGroupCode}
+          onConsumeGroupCode={onConsumeGroupCode}
+          onBack={onBack}
+        />
+      </div>
+    );
+  }
+
   if (phase === 'setup') {
     return (
       <div className="stack-lg">
+        {modeToggleBar}
         <div className="natal-party-header card">
           <div className="row-between" style={{ marginBottom: '0.4rem' }}>
-            <span className="natal-kicker">👥 VOLTINHA EM GRUPO · PASSA O TELEMÓVEL</span>
+            <span className="natal-kicker">👥 VOLTINHA EM GRUPO · NO MESMO TELEMÓVEL</span>
             {onBack && (
               <button type="button" className="btn btn-secondary btn-sm" onClick={onBack}>
                 <ArrowLeft size={15} />

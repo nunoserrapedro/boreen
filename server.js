@@ -2591,6 +2591,290 @@ app.get('/api/leagues/mine', optionalAuth, async (req, res) => {
 });
 
 // =========================================================================
+// VOLTINHA EM GRUPO — 24H MULTI-DEVICE ROOMS (Cada um no seu telemóvel)
+// =========================================================================
+const GROUP_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+
+function generateGroupCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let out = '';
+  for (let i = 0; i < 6; i++) {
+    out += chars[crypto.randomInt(0, chars.length)];
+  }
+  return out;
+}
+
+function formatGroupStandings(session, revealDetails) {
+  const participants = Object.values(session.participants || {});
+  const sorted = [...participants].sort(
+    (a, b) => (b.totalKm || 0) - (a.totalKm || 0) || String(a.finishedAt || '').localeCompare(String(b.finishedAt || ''))
+  );
+  return sorted.map((p) => ({
+    actorId: p.actorId,
+    nickname: p.nickname,
+    finished: true,
+    finishedAt: p.finishedAt || '',
+    totalKm: revealDetails ? p.totalKm || 0 : null,
+    hits: revealDetails ? p.hits || 0 : null,
+    answers: revealDetails ? p.answers || [] : [],
+  }));
+}
+
+app.post('/api/group-sessions', optionalAuth, async (req, res) => {
+  try {
+    await ensureSeeded();
+    const actor = resolveLeagueActor(req);
+    if (!actor) {
+      return res.status(400).json({ error: 'Sessão inválida — recarrega a página.' });
+    }
+    const nickname = String(req.body?.nickname || actor.defaultName || 'Anfitrião')
+      .trim()
+      .slice(0, 28);
+    if (nickname.length < 2) {
+      return res.status(400).json({ error: 'Escreve a tua alcunha (mínimo 2 letras).' });
+    }
+
+    const requestedJourneyId = String(req.body?.journeyId || '').trim();
+    const timerSec = Number(req.body?.timerSec) === 60 ? 60 : 30;
+
+    let journey = null;
+    if (requestedJourneyId && requestedJourneyId !== 'today') {
+      const jSnap = await db.collection('journeys').doc(requestedJourneyId).get();
+      if (jSnap.exists) journey = { id: jSnap.id, ...jSnap.data() };
+    }
+    if (!journey) {
+      const { todayJourney } = await getLisbonPartition();
+      journey = todayJourney;
+    }
+    if (!journey) {
+      return res.status(404).json({ error: 'Pack de perguntas não encontrado.' });
+    }
+
+    let code = generateGroupCode();
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const existsSnap = await db.collection('groupSessions').doc(code).get();
+      if (!existsSnap.exists) break;
+      code = generateGroupCode();
+    }
+
+    const nowMs = Date.now();
+    const nowIso = new Date(nowMs).toISOString();
+    const expiresAt = new Date(nowMs + GROUP_SESSION_TTL_MS).toISOString();
+
+    const sessionData = {
+      code,
+      journeyId: journey.id,
+      journeyTheme: journey.theme || journey.badgeLabel || `Voltinha #${journey.number || ''}`,
+      isSub15: Boolean(journey.isSub15),
+      hostId: actor.actorId,
+      hostName: nickname,
+      timerSec,
+      createdAt: nowIso,
+      expiresAt,
+      participants: {},
+    };
+
+    await db.collection('groupSessions').doc(code).set(sessionData);
+
+    return res.json({
+      session: {
+        ...sessionData,
+        participantCount: 0,
+      },
+      journey: stripAnswers(journey),
+      isExpired: false,
+      msRemaining: GROUP_SESSION_TTL_MS,
+      myResult: null,
+      standings: [],
+    });
+  } catch (err) {
+    console.error('POST /api/group-sessions error:', err);
+    return res.status(500).json({ error: 'Erro ao criar sala de grupo.' });
+  }
+});
+
+app.get('/api/group-sessions/:code', optionalAuth, async (req, res) => {
+  try {
+    await ensureSeeded();
+    const code = String(req.params.code || '')
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '');
+    if (!code) {
+      return res.status(400).json({ error: 'Código de sala inválido.' });
+    }
+
+    const snap = await db.collection('groupSessions').doc(code).get();
+    if (!snap.exists) {
+      return res.status(404).json({ error: 'Sala não encontrada — verifica o código de 6 letras.' });
+    }
+    const session = snap.data();
+    const jSnap = await db.collection('journeys').doc(session.journeyId).get();
+    if (!jSnap.exists) {
+      return res.status(404).json({ error: 'Pack de perguntas desta sala não encontrado.' });
+    }
+    const journey = { id: jSnap.id, ...jSnap.data() };
+
+    const actor = resolveLeagueActor(req);
+    const actorId = actor?.actorId || null;
+    const myResult = actorId && session.participants?.[actorId] ? session.participants[actorId] : null;
+
+    const expiresMs = Date.parse(session.expiresAt || '') || 0;
+    const msRemaining = Math.max(0, expiresMs - Date.now());
+    const isExpired = msRemaining <= 0;
+    const revealDetails = Boolean(myResult) || isExpired;
+
+    const standings = formatGroupStandings(session, revealDetails);
+
+    return res.json({
+      session: {
+        code: session.code,
+        journeyId: session.journeyId,
+        journeyTheme: session.journeyTheme,
+        isSub15: Boolean(session.isSub15),
+        hostId: session.hostId,
+        hostName: session.hostName,
+        timerSec: session.timerSec || 30,
+        createdAt: session.createdAt,
+        expiresAt: session.expiresAt,
+        participantCount: standings.length,
+      },
+      journey: stripAnswers(journey),
+      isExpired,
+      msRemaining,
+      myResult,
+      standings,
+    });
+  } catch (err) {
+    console.error('GET /api/group-sessions/:code error:', err);
+    return res.status(500).json({ error: 'Erro ao carregar sala de grupo.' });
+  }
+});
+
+app.post('/api/group-sessions/:code/submit', optionalAuth, async (req, res) => {
+  try {
+    await ensureSeeded();
+    const actor = resolveLeagueActor(req);
+    if (!actor) {
+      return res.status(400).json({ error: 'Sessão inválida — recarrega a página.' });
+    }
+    const code = String(req.params.code || '')
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '');
+    const nickname = String(req.body?.nickname || actor.defaultName || 'Viajante')
+      .trim()
+      .slice(0, 28);
+    if (nickname.length < 2) {
+      return res.status(400).json({ error: 'Escreve a tua alcunha (mínimo 2 letras).' });
+    }
+
+    const sessionRef = db.collection('groupSessions').doc(code);
+    const snap = await sessionRef.get();
+    if (!snap.exists) {
+      return res.status(404).json({ error: 'Sala não encontrada.' });
+    }
+    const session = snap.data();
+    const expiresMs = Date.parse(session.expiresAt || '') || 0;
+    if (Date.now() > expiresMs) {
+      return res.status(410).json({ error: 'Esta sala já passou o limite de 24 horas e está encerrada para novas jogadas.' });
+    }
+
+    const jSnap = await db.collection('journeys').doc(session.journeyId).get();
+    if (!jSnap.exists) {
+      return res.status(404).json({ error: 'Pack de perguntas não encontrado.' });
+    }
+    const journey = { id: jSnap.id, ...jSnap.data() };
+    const answerCounts = journey.answerCounts || {};
+    const rawAnswers = Array.isArray(req.body?.answers) ? req.body.answers : [];
+
+    let totalKm = 0;
+    let hits = 0;
+    const verifiedAnswers = (journey.questions || []).map((q, idx) => {
+      const submitted = rawAnswers[idx] || {};
+      const text = String(submitted.answerText || submitted.canonicalName || '').trim();
+      const matched = text ? matchAnswer(q, text) : { status: 'no_match' };
+      if (matched.status === 'matched') {
+        const qCounts = answerCounts[String(idx)] || {};
+        const km = resolveVerifiedKm({
+          journeyId: journey.id,
+          qIdx: idx,
+          matchedAnswer: matched.answer,
+          submitted,
+          qCounts,
+          excludeSelf: false,
+        });
+        const animal = getAnimalForKm(km);
+        totalKm += km;
+        hits += 1;
+        return {
+          questionIndex: idx,
+          category: q.category,
+          prompt: q.prompt,
+          matched: true,
+          canonicalName: matched.answer.name,
+          km,
+          animalId: animal.id,
+          emoji: animal.emoji,
+        };
+      }
+      return {
+        questionIndex: idx,
+        category: q.category,
+        prompt: q.prompt,
+        matched: false,
+        canonicalName: null,
+        km: 0,
+        animalId: 'none',
+        emoji: '✖️',
+      };
+    });
+
+    const myResult = {
+      actorId: actor.actorId,
+      nickname,
+      totalKm,
+      hits,
+      answers: verifiedAnswers,
+      finishedAt: new Date().toISOString(),
+    };
+
+    const updatedParticipants = {
+      ...(session.participants || {}),
+      [actor.actorId]: myResult,
+    };
+
+    await sessionRef.set({ participants: updatedParticipants }, { merge: true });
+
+    const updatedSession = { ...session, participants: updatedParticipants };
+    const standings = formatGroupStandings(updatedSession, true);
+
+    return res.json({
+      ok: true,
+      myResult,
+      standings,
+      msRemaining: Math.max(0, expiresMs - Date.now()),
+      isExpired: false,
+      session: {
+        code: session.code,
+        journeyId: session.journeyId,
+        journeyTheme: session.journeyTheme,
+        isSub15: Boolean(session.isSub15),
+        hostId: session.hostId,
+        hostName: session.hostName,
+        timerSec: session.timerSec || 30,
+        createdAt: session.createdAt,
+        expiresAt: session.expiresAt,
+        participantCount: standings.length,
+      },
+    });
+  } catch (err) {
+    console.error('POST /api/group-sessions/:code/submit error:', err);
+    return res.status(500).json({ error: 'Erro ao guardar o teu resultado na sala.' });
+  }
+});
+
+// =========================================================================
 // PLAYER NUDGES & KUDOS (Cheer / Banter reactions in Rankings & Leagues)
 // =========================================================================
 const NUDGE_TYPES = {

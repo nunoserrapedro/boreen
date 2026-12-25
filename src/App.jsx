@@ -74,6 +74,7 @@ export default function App() {
   // Auth popup fallback banner
   const [authPopupError, setAuthPopupError] = useState('');
   const [initialLeagueCode, setInitialLeagueCode] = useState('');
+  const [initialGroupCode, setInitialGroupCode] = useState('');
   const [activeChallenge, setActiveChallenge] = useState(null);
   const [challengeNotice, setChallengeNotice] = useState('');
 
@@ -121,6 +122,15 @@ export default function App() {
     if (liga) {
       setInitialLeagueCode(liga.toUpperCase());
       setTab('leagues');
+    }
+
+    const grupo = params.get('grupo');
+    if (grupo) {
+      const cleanGroup = grupo.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (cleanGroup) {
+        setInitialGroupCode(cleanGroup);
+        setTab('family');
+      }
     }
 
     const desafio = params.get('desafio');
@@ -612,8 +622,17 @@ export default function App() {
         {tab === 'family' && (
           <FamilyPartyView
             journeys={archiveList}
+            user={user}
+            profile={profile}
             visualTheme={visualTheme}
             soundEnabled={profile?.soundEnabled ?? true}
+            initialGroupCode={initialGroupCode}
+            onConsumeGroupCode={() => {
+              setInitialGroupCode('');
+              if (window.location.search.includes('grupo=')) {
+                window.history.replaceState({}, '', window.location.pathname);
+              }
+            }}
             onBack={() => navigateTab('today')}
           />
         )}
