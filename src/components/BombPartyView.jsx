@@ -34,14 +34,16 @@ function saveBombSession(data) {
 }
 
 export default function BombPartyView({ initialCode = '', profile }) {
+  const normInitial = String(initialCode || '').trim().toUpperCase();
   const saved = loadSavedBombSession();
-  const [roomCode, setRoomCode] = useState(initialCode || saved?.code || '');
-  const [playerId, setPlayerId] = useState(saved?.playerId || '');
+  const canResumeSaved = Boolean(saved?.code && saved?.playerId && (!normInitial || saved.code === normInitial));
+  const [roomCode, setRoomCode] = useState(canResumeSaved ? saved.code : '');
+  const [playerId, setPlayerId] = useState(canResumeSaved ? saved.playerId : '');
   const [room, setRoom] = useState(null);
 
   // Create / Join form state
   const [nickname, setNickname] = useState(() => profile?.nickname || loadGuestNickname() || '');
-  const [joinCode, setJoinCode] = useState(initialCode || '');
+  const [joinCode, setJoinCode] = useState(normInitial || '');
   const [division, setDivision] = useState('sub15'); // Default Jovem Sub-15 for instant teen/family energy!
   const [baseSeconds, setBaseSeconds] = useState(12);
   const [busy, setBusy] = useState(false);
@@ -56,16 +58,22 @@ export default function BombPartyView({ initialCode = '', profile }) {
   const clockOffsetRef = useRef(0);
   const inputRef = useRef(null);
   const lastEventAtRef = useRef(0);
+  const timeoutPolledForRef = useRef(0);
 
   const isMyTurn = Boolean(room?.status === 'playing' && room?.activePlayerId === playerId);
-  const isHost = Boolean(room && room.hostPlayerId === playerId);
+  const mePlayer = (room?.players || []).find((p) => p.id === playerId) || null;
 
-  // Sync URL ?bomba=CODE if provided
+  // Sync URL ?bomba=CODE if user opens a new invite link while saved in another room
   useEffect(() => {
-    if (initialCode && !room) {
-      setJoinCode(initialCode.toUpperCase());
+    if (!normInitial) return;
+    setJoinCode(normInitial);
+    if (roomCode && roomCode !== normInitial) {
+      saveBombSession(null);
+      setRoom(null);
+      setRoomCode('');
+      setPlayerId('');
     }
-  }, [initialCode, room]);
+  }, [normInitial, roomCode]);
 
   // Poll room state every 1.2s when inside a room
   useEffect(() => {
@@ -76,6 +84,15 @@ export default function BombPartyView({ initialCode = '', profile }) {
       try {
         const res = await apiFetch(`/api/bomb/${encodeURIComponent(roomCode)}`);
         if (!active || !res?.room) return;
+        const stillMember = (res.room.players || []).some((p) => p.id === playerId);
+        if (!stillMember) {
+          saveBombSession(null);
+          setRoom(null);
+          setJoinCode(roomCode);
+          setRoomCode('');
+          setPlayerId('');
+          return;
+        }
         if (res.room.serverNowMs) {
           clockOffsetRef.current = res.room.serverNowMs - Date.now();
         }
@@ -105,23 +122,37 @@ export default function BombPartyView({ initialCode = '', profile }) {
     };
   }, [roomCode, playerId]);
 
-  // Smooth countdown timer synced to serverNowMs
+  // Smooth countdown timer synced to serverNowMs + instant poll at 0s
   useEffect(() => {
     if (room?.status !== 'playing' || !room?.turnEndsAtMs) return undefined;
+    const endsAt = room.turnEndsAtMs;
     const tick = () => {
       const serverNow = Date.now() + clockOffsetRef.current;
-      const rem = Math.max(0, (room.turnEndsAtMs - serverNow) / 1000);
+      const rem = Math.max(0, (endsAt - serverNow) / 1000);
       setTimeLeft(rem);
+      if (rem === 0 && timeoutPolledForRef.current !== endsAt && roomCode) {
+        timeoutPolledForRef.current = endsAt;
+        apiFetch(`/api/bomb/${encodeURIComponent(roomCode)}`)
+          .then((res) => {
+            if (res?.room) setRoom(res.room);
+          })
+          .catch(() => {});
+      }
     };
     tick();
-    const iv = setInterval(tick, 120);
+    const iv = setInterval(tick, 100);
     return () => clearInterval(iv);
-  }, [room?.status, room?.turnEndsAtMs]);
+  }, [room?.status, room?.turnEndsAtMs, roomCode]);
 
-  // Autofocus input when the bomb lands on us!
+  // Autofocus input & subtle haptic buzz when the bomb lands on us!
   useEffect(() => {
     if (isMyTurn) {
       setFeedback(null);
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        try {
+          navigator.vibrate(35);
+        } catch {}
+      }
       setTimeout(() => inputRef.current?.focus(), 60);
     }
   }, [isMyTurn, room?.turnEndsAtMs]);
@@ -239,6 +270,19 @@ export default function BombPartyView({ initialCode = '', profile }) {
     setGuess('');
     setFeedback(null);
     setError('');
+  }
+
+  async function handleKickPlayer(targetPlayerId) {
+    if (!roomCode || !playerId || !targetPlayerId || targetPlayerId === playerId) return;
+    try {
+      const res = await apiFetch(`/api/bomb/${encodeURIComponent(roomCode)}/kick`, {
+        method: 'POST',
+        body: JSON.stringify({ playerId, targetPlayerId }),
+      });
+      if (res?.room) setRoom(res.room);
+    } catch (err) {
+      setError(err.message || 'Erro ao remover jogador.');
+    }
   }
 
   // ==========================
@@ -412,10 +456,34 @@ export default function BombPartyView({ initialCode = '', profile }) {
                   color: p.id === playerId ? 'var(--terracotta)' : 'var(--ink)',
                   border: p.id === playerId ? '1px solid rgba(196, 75, 39, 0.28)' : '1px solid var(--border)',
                   padding: '0.34rem 0.72rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
                 }}
               >
-                {p.id === room.hostPlayerId ? '👑 ' : ''}
-                {p.name}
+                <span>
+                  {p.id === room.hostPlayerId ? '👑 ' : ''}
+                  {p.name}
+                </span>
+                {p.id !== playerId && (
+                  <button
+                    type="button"
+                    onClick={() => handleKickPlayer(p.id)}
+                    title={`Remover ${p.name}`}
+                    aria-label={`Remover ${p.name}`}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      padding: '0 0.1rem',
+                      color: 'var(--ink-soft)',
+                      cursor: 'pointer',
+                      fontSize: '0.88rem',
+                      lineHeight: 1,
+                    }}
+                  >
+                    ×
+                  </button>
+                )}
               </span>
             ))}
           </div>
@@ -507,11 +575,21 @@ export default function BombPartyView({ initialCode = '', profile }) {
   // ==========================
   const activePlayer = room.players.find((p) => p.id === room.activePlayerId);
   const urgent = timeLeft <= 4;
+  const maxSec = Math.max(1, room.currentTurnSec || room.baseSeconds || 12);
+  const fusePct = Math.max(0, Math.min(100, (timeLeft / maxSec) * 100));
 
   return (
     <div className="stack-md">
       {/* Live players & hearts bar */}
       <div className="card" style={{ padding: '0.75rem 0.9rem' }}>
+        <div className="row-between" style={{ marginBottom: '0.55rem', gap: '0.5rem' }}>
+          <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--ink-soft)', letterSpacing: '0.06em' }}>
+            SALA {room.code}
+          </span>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={handleLeave} style={{ padding: '0.24rem 0.6rem', fontSize: '0.76rem', minHeight: '28px' }}>
+            Sair
+          </button>
+        </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', justifyContent: 'center' }}>
           {room.players.map((p) => {
             const isActive = p.id === room.activePlayerId;
@@ -563,6 +641,26 @@ export default function BombPartyView({ initialCode = '', profile }) {
           </span>
         </div>
 
+        {/* Minimalist 4px fuse countdown bar */}
+        <div
+          style={{
+            height: '4px',
+            borderRadius: '999px',
+            background: 'var(--bg-subtle)',
+            overflow: 'hidden',
+            marginTop: '-0.35rem',
+          }}
+        >
+          <div
+            style={{
+              height: '100%',
+              width: `${fusePct}%`,
+              background: urgent ? 'var(--danger)' : 'var(--terracotta)',
+              transition: 'width 0.12s linear, background-color 0.2s ease',
+            }}
+          />
+        </div>
+
         <h2 style={{ fontSize: '1.28rem', margin: 0 }}>{room.currentQuestion?.prompt}</h2>
         {room.currentQuestion?.ruleNote && (
           <p style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', margin: 0 }}>
@@ -570,7 +668,22 @@ export default function BombPartyView({ initialCode = '', profile }) {
           </p>
         )}
 
-        {isMyTurn ? (
+        {mePlayer && !mePlayer.alive ? (
+          <div
+            style={{
+              padding: '0.85rem',
+              borderRadius: '12px',
+              background: 'var(--bg-subtle)',
+              border: '1px solid var(--border)',
+              textAlign: 'center',
+              fontWeight: 600,
+              fontSize: '0.9rem',
+              color: 'var(--ink-muted)',
+            }}
+          >
+            💀 Foste eliminado(a) — a assistir ao duelo final ({activePlayer?.name || '…'} tem a bomba).
+          </div>
+        ) : isMyTurn ? (
           <div className="stack-sm">
             <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--terracotta)' }}>
               A bomba está contigo — escreve uma resposta sem repetir:

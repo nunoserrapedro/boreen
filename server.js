@@ -6604,7 +6604,8 @@ function generateBombCode() {
 
 function buildBombDeck(allJourneys, division = 'sub15') {
   const isSub15 = division === 'sub15';
-  const pool = [];
+  const concise = [];
+  const fallback = [];
   const seenPrompts = new Set();
   for (const j of allJourneys || []) {
     if (isSub15 ? !j.isSub15 : Boolean(j.isSub15)) continue;
@@ -6614,21 +6615,26 @@ function buildBombDeck(allJourneys, division = 'sub15') {
       const pKey = normalizePt(q.prompt || '');
       if (!pKey || seenPrompts.has(pKey)) continue;
       seenPrompts.add(pKey);
-      pool.push({
+      const item = {
         journeyId: j.id,
         qIdx: qi,
         category: q.category || '',
         prompt: q.prompt,
         ruleNote: q.ruleNote || '',
         answerCount: q.answers.length,
-      });
+      };
+      if (String(q.prompt || '').length <= 72) concise.push(item);
+      else fallback.push(item);
     }
   }
-  // Fisher-Yates shuffle
-  for (let i = pool.length - 1; i > 0; i--) {
-    const k = Math.floor(Math.random() * (i + 1));
-    [pool[i], pool[k]] = [pool[k], pool[i]];
-  }
+  const shuffle = (arr) => {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const k = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[k]] = [arr[k], arr[i]];
+    }
+    return arr;
+  };
+  const pool = [...shuffle(concise), ...shuffle(fallback)];
   return pool.slice(0, 35);
 }
 
@@ -6683,12 +6689,19 @@ function pickNextAlivePlayerId(players, currentId) {
   return alive[0].id;
 }
 
-async function advanceBombTimeoutIfNeeded(roomRef, room) {
-  if (room.status !== 'playing' || !room.turnEndsAtMs) return room;
-  const now = Date.now();
-  if (now < room.turnEndsAtMs) return room;
+function deduplicateBombPlayers(players = []) {
+  const seen = new Set();
+  const unique = [];
+  for (const p of players) {
+    const key = String(p?.name || '').trim().toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    unique.push(p);
+  }
+  return unique;
+}
 
-  // Active player exploded!
+function computeBombTimeoutState(room, now) {
   const players = (room.players || []).map((p) => ({ ...p }));
   const victim = players.find((p) => p.id === room.activePlayerId);
   if (victim && victim.lives > 0) {
@@ -6704,7 +6717,7 @@ async function advanceBombTimeoutIfNeeded(roomRef, room) {
   let nextDeckIndex = room.deckIndex || 0;
   let nextTurnSec = room.baseSeconds || 12;
   let nextTurnEndsAtMs = null;
-  let usedAnswers = [];
+  const usedAnswers = [];
 
   if (alive.length <= 1) {
     status = 'finished';
@@ -6729,7 +6742,7 @@ async function advanceBombTimeoutIfNeeded(roomRef, room) {
     at: now,
   };
 
-  const updated = {
+  return {
     ...room,
     players,
     status,
@@ -6743,21 +6756,36 @@ async function advanceBombTimeoutIfNeeded(roomRef, room) {
     lastEvent,
     updatedAt: new Date(now).toISOString(),
   };
+}
 
-  await roomRef.update({
-    players,
-    status,
-    winnerId,
-    winnerName,
-    activePlayerId: nextActiveId,
-    deckIndex: nextDeckIndex,
-    currentTurnSec: nextTurnSec,
-    turnEndsAtMs: nextTurnEndsAtMs,
-    usedAnswers,
-    lastEvent,
-    updatedAt: updated.updatedAt,
+async function advanceBombTimeoutIfNeeded(roomRef, room) {
+  if (room.status !== 'playing' || !room.turnEndsAtMs) return room;
+  if (Date.now() < room.turnEndsAtMs) return room;
+
+  return db.runTransaction(async (tx) => {
+    const freshSnap = await tx.get(roomRef);
+    if (!freshSnap.exists) return room;
+    const fresh = freshSnap.data();
+    const now = Date.now();
+    if (fresh.status !== 'playing' || !fresh.turnEndsAtMs || now < fresh.turnEndsAtMs) {
+      return fresh;
+    }
+    const updated = computeBombTimeoutState(fresh, now);
+    tx.update(roomRef, {
+      players: updated.players,
+      status: updated.status,
+      winnerId: updated.winnerId,
+      winnerName: updated.winnerName,
+      activePlayerId: updated.activePlayerId,
+      deckIndex: updated.deckIndex,
+      currentTurnSec: updated.currentTurnSec,
+      turnEndsAtMs: updated.turnEndsAtMs,
+      usedAnswers: updated.usedAnswers,
+      lastEvent: updated.lastEvent,
+      updatedAt: updated.updatedAt,
+    });
+    return updated;
   });
-  return updated;
 }
 
 app.post('/api/bomb/create', async (req, res) => {
@@ -6894,12 +6922,13 @@ app.post('/api/bomb/:code/start', async (req, res) => {
     if (!isInRoom) {
       return res.status(403).json({ error: 'Tens de estar na sala para lançar a Bomba.' });
     }
-    if ((room.players || []).length < 2) {
-      return res.status(400).json({ error: 'Precisam de pelo menos 2 jogadores para lançar a Bomba!' });
+    const deduped = deduplicateBombPlayers(room.players || []);
+    if (deduped.length < 2) {
+      return res.status(400).json({ error: 'Precisam de pelo menos 2 jogadores diferentes para lançar a Bomba!' });
     }
 
     const now = Date.now();
-    const players = (room.players || []).map((p) => ({
+    const players = deduped.map((p) => ({
       ...p,
       lives: room.startingLives || 3,
     }));
@@ -6953,6 +6982,35 @@ app.post('/api/bomb/:code/start', async (req, res) => {
   }
 });
 
+app.post('/api/bomb/:code/kick', async (req, res) => {
+  try {
+    const code = String(req.params.code || '').trim().toUpperCase();
+    const playerId = String(req.body?.playerId || '').trim();
+    const targetPlayerId = String(req.body?.targetPlayerId || '').trim();
+    const ref = db.collection('bombRooms').doc(code);
+    const snap = await ref.get();
+    if (!snap.exists) return res.status(404).json({ error: 'Sala Bomba não encontrada.' });
+    const room = snap.data();
+    if (room.status !== 'lobby') {
+      return res.status(409).json({ error: 'Só é possível remover jogadores no lobby.' });
+    }
+    const isInRoom = (room.players || []).some((p) => p.id === playerId);
+    if (!isInRoom) {
+      return res.status(403).json({ error: 'Tens de estar na sala.' });
+    }
+    const players = (room.players || []).filter((p) => p.id !== targetPlayerId);
+    if (players.length === 0) {
+      return res.status(400).json({ error: 'A sala não pode ficar vazia.' });
+    }
+    const hostPlayerId = players.some((p) => p.id === room.hostPlayerId) ? room.hostPlayerId : players[0].id;
+    await ref.update({ players, hostPlayerId, updatedAt: new Date().toISOString() });
+    return res.json({ room: serializeBombRoom({ ...room, players, hostPlayerId }) });
+  } catch (err) {
+    console.error('POST /api/bomb/:code/kick error:', err);
+    return res.status(500).json({ error: 'Erro ao remover jogador.' });
+  }
+});
+
 app.get('/api/bomb/:code', async (req, res) => {
   try {
     const code = String(req.params.code || '').trim().toUpperCase();
@@ -6976,114 +7034,153 @@ app.post('/api/bomb/:code/answer', async (req, res) => {
     if (!rawAnswer) return res.status(400).json({ error: 'Escreve uma resposta!' });
 
     const ref = db.collection('bombRooms').doc(code);
-    const snap = await ref.get();
-    if (!snap.exists) return res.status(404).json({ error: 'Sala Bomba não encontrada.' });
-    let room = snap.data();
-    room = await advanceBombTimeoutIfNeeded(ref, room);
+    const preSnap = await ref.get();
+    if (!preSnap.exists) return res.status(404).json({ error: 'Sala Bomba não encontrada.' });
+    const preRoom = preSnap.data();
 
-    if (room.status !== 'playing') {
-      return res.json({ status: 'round_ended', room: serializeBombRoom(room) });
-    }
-    if (room.activePlayerId !== playerId) {
-      return res.status(409).json({ error: 'Ainda não é a tua vez com a Bomba!' });
-    }
-
-    const deckItem = room.deck?.[room.deckIndex];
+    const deckItem = preRoom.deck?.[preRoom.deckIndex];
     if (!deckItem) return res.status(500).json({ error: 'Pergunta indisponível.' });
 
     const jSnap = await db.collection('journeys').doc(deckItem.journeyId).get();
     const q = jSnap.exists ? jSnap.data()?.questions?.[deckItem.qIdx] : null;
     if (!q) return res.status(500).json({ error: 'Lista de respostas indisponível.' });
 
-    const evalRes = matchAnswer(q, rawAnswer, { relaxedSpelling: room.division === 'sub15' });
-    if (evalRes.status !== 'matched') {
-      return res.json({
-        status: evalRes.status,
-        message:
-          evalRes.message ||
-          (evalRes.status === 'did_you_mean'
-            ? `Quiseste dizer ${(evalRes.suggestions || [])[0]}?`
-            : `"${rawAnswer}" não está na lista — tenta outra rápido!`),
-        suggestions: evalRes.suggestions || [],
-      });
-    }
+    const evalRes = matchAnswer(q, rawAnswer, { relaxedSpelling: preRoom.division === 'sub15' });
 
-    const canonical = evalRes.answer.name;
-    const usedNorms = new Set((room.usedAnswers || []).map((u) => normalizePt(u)));
-    if (usedNorms.has(normalizePt(canonical))) {
-      return res.json({
-        status: 'already_used',
-        message: `⚠️ "${canonical}" já foi dito! Tenta outra rápido!`,
-      });
-    }
+    const txOutcome = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) return { httpStatus: 404, body: { error: 'Sala Bomba não encontrada.' } };
+      const room = snap.data();
+      const now = Date.now();
 
-    const now = Date.now();
-    const km = evalRes.answer.km || 25;
-    const isRare = km >= 75;
-    const players = (room.players || []).map((p) => ({ ...p }));
-    const me = players.find((p) => p.id === playerId);
-    let healed = false;
-    if (me) {
-      me.totalPasses = (me.totalPasses || 0) + 1;
-      if (isRare) {
-        me.rareSaves = (me.rareSaves || 0) + 1;
-        if (me.lives < (room.startingLives || 3)) {
-          me.lives += 1;
-          healed = true;
+      // Atomic timeout check before accepting answer
+      if (room.status === 'playing' && room.turnEndsAtMs && now >= room.turnEndsAtMs) {
+        const timedOut = computeBombTimeoutState(room, now);
+        tx.update(ref, {
+          players: timedOut.players,
+          status: timedOut.status,
+          winnerId: timedOut.winnerId,
+          winnerName: timedOut.winnerName,
+          activePlayerId: timedOut.activePlayerId,
+          deckIndex: timedOut.deckIndex,
+          currentTurnSec: timedOut.currentTurnSec,
+          turnEndsAtMs: timedOut.turnEndsAtMs,
+          usedAnswers: timedOut.usedAnswers,
+          lastEvent: timedOut.lastEvent,
+          updatedAt: timedOut.updatedAt,
+        });
+        return {
+          httpStatus: 200,
+          body: { status: 'timed_out', message: '💥 O tempo acabou mesmo a tempo!', room: serializeBombRoom(timedOut) },
+        };
+      }
+
+      if (room.status !== 'playing') {
+        return { httpStatus: 200, body: { status: 'round_ended', room: serializeBombRoom(room) } };
+      }
+      if (room.activePlayerId !== playerId) {
+        return { httpStatus: 409, body: { error: 'Ainda não é a tua vez com a Bomba!' } };
+      }
+
+      if (evalRes.status !== 'matched') {
+        return {
+          httpStatus: 200,
+          body: {
+            status: evalRes.status,
+            message:
+              evalRes.message ||
+              (evalRes.status === 'did_you_mean'
+                ? `Quiseste dizer ${(evalRes.suggestions || [])[0]}?`
+                : `"${rawAnswer}" não está na lista — tenta outra rápido!`),
+            suggestions: evalRes.suggestions || [],
+          },
+        };
+      }
+
+      const canonical = evalRes.answer.name;
+      const usedNorms = new Set((room.usedAnswers || []).map((u) => normalizePt(u)));
+      if (usedNorms.has(normalizePt(canonical))) {
+        return {
+          httpStatus: 200,
+          body: {
+            status: 'already_used',
+            message: `⚠️ "${canonical}" já foi dito! Tenta outra rápido!`,
+          },
+        };
+      }
+
+      const km = evalRes.answer.km || 25;
+      const isRare = km >= 75;
+      const players = (room.players || []).map((p) => ({ ...p }));
+      const me = players.find((p) => p.id === playerId);
+      let healed = false;
+      if (me) {
+        me.totalPasses = (me.totalPasses || 0) + 1;
+        if (isRare) {
+          me.rareSaves = (me.rareSaves || 0) + 1;
+          if (me.lives < (room.startingLives || 3)) {
+            me.lives += 1;
+            healed = true;
+          }
         }
       }
-    }
 
-    const nextActiveId = pickNextAlivePlayerId(players, playerId);
-    const nextTurnSec = Math.max(7, Number(((room.currentTurnSec || 12) - 0.5).toFixed(1)));
-    const nextTurnEndsAtMs = now + nextTurnSec * 1000;
-    const usedAnswers = [...(room.usedAnswers || []), canonical];
-    const recentPasses = [
-      ...(room.recentPasses || []).slice(-7),
-      { playerName: me?.name || 'Jogador', answer: canonical, km, isRare },
-    ];
-    const lastEvent = {
-      type: isRare ? 'rare_pass' : 'pass',
-      playerName: me?.name || 'Jogador',
-      message: healed
-        ? `⚡ RARA! ${me?.name} disse "${canonical}" (${km} km) e recuperou +1 ❤️!`
-        : isRare
-          ? `⚡ RARA! ${me?.name} passou a bomba com "${canonical}" (${km} km)!`
-          : `✅ ${me?.name} passou a bomba com "${canonical}"!`,
-      at: now,
-    };
+      const nextActiveId = pickNextAlivePlayerId(players, playerId);
+      const nextTurnSec = Math.max(7, Number(((room.currentTurnSec || 12) - 0.5).toFixed(1)));
+      const nextTurnEndsAtMs = now + nextTurnSec * 1000;
+      const usedAnswers = [...(room.usedAnswers || []), canonical];
+      const recentPasses = [
+        ...(room.recentPasses || []).slice(-7),
+        { playerName: me?.name || 'Jogador', answer: canonical, km, isRare },
+      ];
+      const lastEvent = {
+        type: isRare ? 'rare_pass' : 'pass',
+        playerName: me?.name || 'Jogador',
+        message: healed
+          ? `⚡ RARA! ${me?.name} disse "${canonical}" (${km} km) e recuperou +1 ❤️!`
+          : isRare
+            ? `⚡ RARA! ${me?.name} passou a bomba com "${canonical}" (${km} km)!`
+            : `✅ ${me?.name} passou a bomba com "${canonical}"!`,
+        at: now,
+      };
 
-    const updated = {
-      ...room,
-      players,
-      activePlayerId: nextActiveId,
-      currentTurnSec: nextTurnSec,
-      turnEndsAtMs: nextTurnEndsAtMs,
-      usedAnswers,
-      recentPasses,
-      lastEvent,
-      updatedAt: new Date(now).toISOString(),
-    };
+      const updated = {
+        ...room,
+        players,
+        activePlayerId: nextActiveId,
+        currentTurnSec: nextTurnSec,
+        turnEndsAtMs: nextTurnEndsAtMs,
+        usedAnswers,
+        recentPasses,
+        lastEvent,
+        updatedAt: new Date(now).toISOString(),
+      };
 
-    await ref.update({
-      players,
-      activePlayerId: nextActiveId,
-      currentTurnSec: nextTurnSec,
-      turnEndsAtMs: nextTurnEndsAtMs,
-      usedAnswers,
-      recentPasses,
-      lastEvent,
-      updatedAt: updated.updatedAt,
+      tx.update(ref, {
+        players,
+        activePlayerId: nextActiveId,
+        currentTurnSec: nextTurnSec,
+        turnEndsAtMs: nextTurnEndsAtMs,
+        usedAnswers,
+        recentPasses,
+        lastEvent,
+        updatedAt: updated.updatedAt,
+      });
+
+      return {
+        httpStatus: 200,
+        body: {
+          status: 'matched',
+          canonical,
+          km,
+          isRare,
+          healed,
+          room: serializeBombRoom(updated),
+        },
+      };
     });
 
-    return res.json({
-      status: 'matched',
-      canonical,
-      km,
-      isRare,
-      healed,
-      room: serializeBombRoom(updated),
-    });
+    return res.status(txOutcome.httpStatus).json(txOutcome.body);
   } catch (err) {
     console.error('POST /api/bomb/:code/answer error:', err);
     return res.status(500).json({ error: 'Erro ao validar resposta na Bomba.' });
