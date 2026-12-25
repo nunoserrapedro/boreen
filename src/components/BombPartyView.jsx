@@ -237,21 +237,15 @@ export default function BombPartyView({ initialCode = '', profile }) {
   if (!room) {
     return (
       <div className="stack-md">
-        <div
-          className="card stack-sm"
-          style={{
-            background: 'linear-gradient(135deg, #fff5f5 0%, #fffbeb 100%)',
-            borderColor: '#fca5a5',
-          }}
-        >
+        <div className="card stack-sm">
           <div className="row" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
-            <span className="category-tag" style={{ background: '#fee2e2', color: '#b91c1c' }}>
+            <span className="category-tag">
               💣 NOVO · MODO ELIMINAÇÃO
             </span>
           </div>
-          <h2 style={{ fontSize: '1.35rem', margin: 0 }}>Bomba Voltinha (Batata Quente)</h2>
+          <h2 style={{ fontSize: '1.32rem', margin: 0 }}>Bomba Voltinha</h2>
           <p style={{ fontSize: '0.88rem', color: 'var(--ink-muted)', margin: 0 }}>
-            2 a 10 amigos, cada um no seu telemóvel! A <strong>💣 bomba</strong> passa de mão em mão — diz uma resposta válida <strong>sem repetir</strong> antes do tempo acabar. Respostas raras (75–100 km) recuperam <strong>+1 ❤️</strong>!
+            2 a 10 amigos, cada um no seu telemóvel. A <strong>💣 bomba</strong> passa de mão em mão — escreve uma resposta válida <strong>sem repetir</strong> antes do tempo acabar. Respostas raras (75–100 km) recuperam <strong>+1 ❤️</strong>.
           </p>
         </div>
 

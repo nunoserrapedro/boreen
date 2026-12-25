@@ -675,7 +675,6 @@ export default function PlayView({
                 type="button"
                 className="intro-quick-link-pill"
                 onClick={onOpenBomb}
-                style={{ borderColor: '#fca5a5', background: '#fff5f5', color: '#b91c1c', fontWeight: 700 }}
               >
                 💣 Bomba (2–10 amigos)
               </button>
@@ -1267,11 +1266,6 @@ export default function PlayView({
           type="button"
           className="district-battle-slim-cta"
           onClick={onOpenBomb}
-          style={{
-            background: 'linear-gradient(135deg, #fff5f5 0%, #fffbeb 100%)',
-            borderColor: '#fca5a5',
-            color: '#991b1b',
-          }}
         >
           <span>
             💣 <strong>Queres continuar?</strong> Joga a <strong>Bomba Voltinha</strong> com amigos (2–10 telemóveis)

@@ -43,43 +43,44 @@
 
 /* Skin 2: Tabuleiro 3D (Default — Apple-Calibrated Warm Editorial Surface) */
 [data-theme='board'] {
-  --bg: #f6f2ea;
-  --bg-subtle: #ede7db;
-  --surface: #fffdf9;
+  --bg: #f7f5f0;
+  --bg-subtle: #efece5;
+  --surface: #ffffff;
   --surface-raised: #ffffff;
-  --ink: #1d1b17;
-  --ink-muted: #524c42;
-  --ink-soft: #696154;
-  --border: rgba(29, 27, 23, 0.1);
-  --border-strong: rgba(29, 27, 23, 0.18);
+  --ink: #1c1b18;
+  --ink-muted: #5c5850;
+  --ink-soft: #78736a;
+  --border: rgba(28, 27, 24, 0.08);
+  --border-strong: rgba(28, 27, 24, 0.16);
 
-  --azulejo: #1f6d7a;
-  --azulejo-dark: #15525c;
-  --azulejo-soft: #e4f2f4;
+  /* Disciplined palette: Charcoal ink + 1 signature Portuguese Terracotta accent */
+  --azulejo: #1c1b18;
+  --azulejo-dark: #000000;
+  --azulejo-soft: #efece5;
 
-  --terracotta: #bd4b28;
-  --terracotta-dark: #943619;
-  --terracotta-soft: #fcece6;
+  --terracotta: #c44b27;
+  --terracotta-dark: #a33a1b;
+  --terracotta-soft: #fdf0ec;
 
-  --olive: #2c734d;
-  --olive-soft: #e3f2ea;
+  --olive: #2f7d4f;
+  --olive-soft: #ebf6ef;
 
-  --ochre: #c78818;
-  --ochre-soft: #fdf2d6;
+  --ochre: #b57c16;
+  --ochre-soft: #fbf4e4;
 
-  --danger: #c43226;
-  --danger-soft: #fceceb;
+  --danger: #c6362c;
+  --danger-soft: #fdeeed;
 
-  --topbar-bg: rgba(255, 253, 249, 0.82);
-  --bg-glow-1: rgba(31, 109, 122, 0.06);
-  --bg-glow-2: rgba(199, 136, 24, 0.08);
+  --topbar-bg: rgba(247, 245, 240, 0.84);
+  --bg-glow-1: rgba(196, 75, 39, 0.03);
+  --bg-glow-2: rgba(28, 27, 24, 0.02);
 
   --radius-sm: 10px;
   --radius-md: 14px;
   --radius-lg: 20px;
-  --shadow-sm: 0 1px 2px rgba(29, 27, 23, 0.04), 0 4px 12px rgba(29, 27, 23, 0.05);
-  --shadow-md: 0 2px 4px rgba(29, 27, 23, 0.04), 0 12px 32px rgba(29, 27, 23, 0.08);
-  --font-display: 'Fraunces', Georgia, serif;
+  --shadow-sm: 0 1px 2px rgba(28, 27, 24, 0.04), 0 4px 14px rgba(28, 27, 24, 0.04);
+  --shadow-md: 0 2px 6px rgba(28, 27, 24, 0.04), 0 12px 28px rgba(28, 27, 24, 0.06);
+  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Plus Jakarta Sans', sans-serif;
 }
 
 /* Skin 3: Surf Pop (Neo-Brutalist Portuguese Surf Arcade) */
@@ -2135,21 +2136,12 @@ tr:last-child td {
 }
 
 /* =========================================================================
-   SKIN 2: TABULEIRO 3D ([data-theme='board']) — Isometric Board Game
+   SKIN 2: CLEAN PORTUGUESE MINIMAL ([data-theme='board']) — Apple Warm Paper
    ========================================================================= */
 [data-theme='board'] .azulejo-strip {
-  height: 7px;
-  background: repeating-linear-gradient(
-    90deg,
-    #257582 0px,
-    #257582 20px,
-    #d69622 20px,
-    #d69622 28px,
-    #cc5632 28px,
-    #cc5632 48px,
-    #f6f1e6 48px,
-    #f6f1e6 56px
-  );
+  height: 3px;
+  background: linear-gradient(90deg, #c44b27 0%, #d9825b 50%, #c44b27 100%);
+  opacity: 0.85;
 }
 
 [data-theme='board'] .skin-quick-switcher {
@@ -2158,40 +2150,89 @@ tr:last-child td {
 }
 
 [data-theme='board'] .card {
-  border: 1.5px solid #d9ccb4;
-  border-radius: 22px;
-  box-shadow: 0 6px 0 #dfd3bc, 0 14px 28px rgba(42, 34, 24, 0.08);
+  background: #ffffff;
+  border: 1px solid rgba(28, 27, 24, 0.07);
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(28, 27, 24, 0.03), 0 6px 20px rgba(28, 27, 24, 0.045);
 }
 
 [data-theme='board'] .hero-card {
-  border: 2px solid #c9b595;
-  box-shadow: 0 9px 0 #cbb899, 0 22px 40px rgba(42, 34, 24, 0.13);
+  background: #ffffff;
+  border: 1px solid rgba(28, 27, 24, 0.08);
+  border-radius: 24px;
+  box-shadow: 0 2px 6px rgba(28, 27, 24, 0.04), 0 14px 34px rgba(28, 27, 24, 0.06);
 }
 
 [data-theme='board'] .fauna-card-pt {
-  background: #fffdf8;
-  border: 1.5px solid #d9ccb4;
-  border-radius: 18px;
-  box-shadow: 0 4px 0 #dfd3bc;
+  background: #ffffff;
+  border: 1px solid rgba(28, 27, 24, 0.08);
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(28, 27, 24, 0.04);
 }
 
 [data-theme='board'] .fauna-card-pt:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 7px 0 #d5c5a7;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(28, 27, 24, 0.07);
 }
 
 [data-theme='board'] .fauna-thumb,
 [data-theme='board'] .fauna-reveal-img,
 [data-theme='board'] .fauna-recap-img {
   border-radius: 50%;
-  border: 3px solid #d69622;
-  box-shadow: 0 3px 0 #9a6914, 0 6px 12px rgba(0, 0, 0, 0.12);
+  border: 2px solid rgba(28, 27, 24, 0.1);
+  box-shadow: 0 4px 12px rgba(28, 27, 24, 0.08);
 }
 
 [data-theme='board'] .scenic-road-wrap {
-  background: linear-gradient(180deg, #faf5ea 0%, #f1e9d7 100%);
-  border: 1.5px solid #d5c6aa;
-  box-shadow: inset 0 2px 6px rgba(130, 108, 72, 0.12);
+  background: #f5f2eb;
+  border: 1px solid rgba(28, 27, 24, 0.07);
+  box-shadow: none;
+}
+
+[data-theme='board'] .input,
+[data-theme='board'] .select,
+[data-theme='board'] .textarea {
+  background: #f6f4ef;
+  border: 1px solid rgba(28, 27, 24, 0.1);
+  box-shadow: none;
+}
+
+[data-theme='board'] .input:focus,
+[data-theme='board'] .select:focus,
+[data-theme='board'] .textarea:focus {
+  background: #ffffff;
+  border-color: rgba(196, 75, 39, 0.55);
+  box-shadow: 0 0 0 3px rgba(196, 75, 39, 0.12);
+}
+
+[data-theme='board'] .mode-toggle-bar {
+  background: #ece9e1;
+  border: 1px solid rgba(28, 27, 24, 0.06);
+  border-radius: 12px;
+}
+
+[data-theme='board'] .mode-toggle-btn.active {
+  background: #ffffff;
+  color: #1c1b18;
+  border-color: rgba(28, 27, 24, 0.06);
+  box-shadow: 0 1px 3px rgba(28, 27, 24, 0.08);
+}
+
+[data-theme='board'] .mode-toggle-btn.sub15.active {
+  background: #ffffff;
+  color: #1c1b18;
+  border-color: rgba(28, 27, 24, 0.06);
+  box-shadow: 0 1px 3px rgba(28, 27, 24, 0.08);
+}
+
+[data-theme='board'] .mode-toggle-tag {
+  background: rgba(196, 75, 39, 0.1);
+  color: #a33a1b;
+}
+
+[data-theme='board'] .mobile-nav-btn.active {
+  background: transparent;
+  color: #c44b27;
 }
 
 /* =========================================================================

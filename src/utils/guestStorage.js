@@ -1,13 +1,13 @@
 const GUEST_RUNS_KEY = 'voltinha_guest_runs_v1';
-const THEME_KEY = 'voltinha_game_skin_v3';
+const THEME_KEY = 'voltinha_game_skin_v4';
 
 export const VISUAL_THEMES = [
   {
     id: 'board',
-    icon: '🎲',
-    name: 'Tabuleiro 3D',
-    desc: 'Diorama isométrico da costa portuguesa, pins esmaltados e relevo tátil',
-    swatches: ['#2E7D87', '#C95A35', '#D99E32'],
+    icon: '✨',
+    name: 'Minimalista',
+    desc: 'Papel quente português, linhas finas estilo Apple e um único tom terracota',
+    swatches: ['#F7F5F0', '#1C1B18', '#C44B27'],
   },
   {
     id: 'pixel',
