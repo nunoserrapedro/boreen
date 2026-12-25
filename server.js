@@ -918,7 +918,7 @@ app.get('/api/journeys/:id/reveal', optionalAuth, async (req, res) => {
     const answerCounts = journey.answerCounts || {};
     const invalidCounts = journey.invalidCounts || {};
 
-    let rarestSighting = null;
+    let rarestCandidates = [];
     let mostPopular = null;
     let mostTriedInvalid = null;
 
@@ -946,8 +946,16 @@ app.get('/api/journeys/:id/reveal', optionalAuth, async (req, res) => {
             if (!mostPopular || count > mostPopular.count) {
               mostPopular = { name: a.name, count, percent, km: effectiveKm, questionIndex: qIdx, prompt: q.prompt };
             }
-            if (!rarestSighting || effectiveKm > rarestSighting.km || (effectiveKm === rarestSighting.km && count < rarestSighting.count)) {
-              rarestSighting = { name: a.name, count, percent, km: effectiveKm, questionIndex: qIdx, prompt: q.prompt };
+            const cand = { name: a.name, count, percent, km: effectiveKm, questionIndex: qIdx, prompt: q.prompt };
+            if (rarestCandidates.length === 0) {
+              rarestCandidates = [cand];
+            } else {
+              const best = rarestCandidates[0];
+              if (effectiveKm > best.km || (effectiveKm === best.km && count < best.count)) {
+                rarestCandidates = [cand];
+              } else if (effectiveKm === best.km && count === best.count) {
+                rarestCandidates.push(cand);
+              }
             }
           }
           return {
@@ -971,7 +979,9 @@ app.get('/api/journeys/:id/reveal', optionalAuth, async (req, res) => {
       };
     });
 
-    // Build lightweight score distribution for live percentile ("Viajaste mais longe do que X% dos jogadores hoje!")
+    let rarestSighting = rarestCandidates[0] || null;
+
+    // Build lightweight score distribution for live percentile + resolve who spotted the rarest sighting
     let scoreDistribution = [];
     try {
       const [runsSnap, lbTodaySnap] = await Promise.all([
@@ -992,42 +1002,54 @@ app.get('/api/journeys/:id/reveal', optionalAuth, async (req, res) => {
         }
       }
 
-      const spotterIds = [];
+      // Map `${qIdx}|${canonicalName}` -> earliest ownerId from journeyRuns
+      const runSpotters = new Map();
       for (const d of runsSnap.docs) {
         const r = d.data();
         const ownerKey = r.ownerId || d.id;
         if (typeof r.totalKm === 'number') byOwner.set(ownerKey, r.totalKm);
-        if (
-          rarestSighting &&
-          Array.isArray(r.answers) &&
-          r.answers[rarestSighting.questionIndex]?.matched &&
-          r.answers[rarestSighting.questionIndex]?.canonicalName === rarestSighting.name
-        ) {
-          spotterIds.push({ ownerId: r.ownerId, completedAt: r.completedAt || '' });
+        if (r.ownerId && Array.isArray(r.answers)) {
+          const completedAt = r.completedAt || '';
+          for (let qi = 0; qi < r.answers.length; qi++) {
+            const ans = r.answers[qi];
+            if (ans?.matched && ans?.canonicalName) {
+              const key = `${qi}|${ans.canonicalName}`;
+              const prev = runSpotters.get(key);
+              if (!prev || String(completedAt).localeCompare(String(prev.completedAt)) < 0) {
+                runSpotters.set(key, { ownerId: r.ownerId, completedAt });
+              }
+            }
+          }
         }
       }
       scoreDistribution = Array.from(byOwner.values());
 
-      if (rarestSighting) {
-        const storedSpotter =
-          journey.answerSpotters?.[String(rarestSighting.questionIndex)]?.[rarestSighting.name] || '';
-        if (storedSpotter) {
-          rarestSighting.spottedBy = storedSpotter;
-        } else if (spotterIds.length > 0) {
-          spotterIds.sort((a, b) => String(a.completedAt).localeCompare(String(b.completedAt)));
-          const firstOwner = spotterIds[0].ownerId;
-          let nick = lbNickById.get(firstOwner) || '';
-          if (!nick && firstOwner) {
-            const profSnap = await db.collection('userProfiles').doc(firstOwner).get().catch(() => null);
-            if (profSnap?.exists) {
-              const pd = profSnap.data();
-              nick = pd?.nickname || (pd?.email ? pd.email.split('@')[0] : '') || '';
+      if (rarestCandidates.length > 0) {
+        let chosen = null;
+        for (const cand of rarestCandidates) {
+          const storedSpotter =
+            journey.answerSpotters?.[String(cand.questionIndex)]?.[cand.name] || '';
+          if (storedSpotter) {
+            chosen = { ...cand, spottedBy: storedSpotter };
+            break;
+          }
+          const runHit = runSpotters.get(`${cand.questionIndex}|${cand.name}`);
+          if (runHit?.ownerId) {
+            let nick = lbNickById.get(runHit.ownerId) || '';
+            if (!nick) {
+              const profSnap = await db.collection('userProfiles').doc(runHit.ownerId).get().catch(() => null);
+              if (profSnap?.exists) {
+                const pd = profSnap.data();
+                nick = pd?.nickname || (pd?.email ? pd.email.split('@')[0] : '') || '';
+              }
+            }
+            if (nick) {
+              chosen = { ...cand, spottedBy: nick };
+              break;
             }
           }
-          if (nick) {
-            rarestSighting.spottedBy = nick;
-          }
         }
+        rarestSighting = chosen || rarestCandidates[0];
       }
     } catch {
       scoreDistribution = [];
