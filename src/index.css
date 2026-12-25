@@ -5401,3 +5401,273 @@ body.bomb-screen-shake {
   70% { transform: translate3d(5px, -4px, 0) rotate(0.3deg); }
   85% { transform: translate3d(-3px, 2px, 0); }
 }
+
+/* =========================================================================
+   COMPACT MINIMALIST SCALE PASS & LIVING PORTUGUESE HORIZON ANIMATIONS
+   ========================================================================= */
+
+/* Krillion-style clean underlined utility link (e.g. "Como jogar") */
+.krillion-link-btn {
+  background: none;
+  border: none;
+  padding: 0.1rem 0.15rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition: color 0.14s ease;
+}
+
+.krillion-link-btn:hover {
+  color: var(--terracotta);
+}
+
+/* Living minimalist Portuguese coastal horizon strip during active play */
+.living-horizon-strip {
+  position: relative;
+  height: 58px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.living-horizon-hud {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.32rem 0.72rem 0;
+}
+
+.living-horizon-km {
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--terracotta);
+  font-variant-numeric: tabular-nums;
+}
+
+.living-horizon-meta {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.living-horizon-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.horizon-clouds {
+  animation: horizon-drift 22s linear infinite;
+}
+
+.horizon-road-dashes {
+  animation: road-dash-scroll 1.6s linear infinite;
+}
+
+.living-horizon-trail {
+  position: absolute;
+  left: 0;
+  bottom: 7px;
+  height: 2.5px;
+  background: var(--terracotta);
+  border-radius: 999px;
+  transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 2;
+}
+
+.living-horizon-car {
+  position: absolute;
+  bottom: 4px;
+  transform: translateX(-50%) scaleX(-1);
+  font-size: 1.05rem;
+  line-height: 1;
+  transition: left 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: horizon-car-bob 0.85s ease-in-out infinite;
+  z-index: 3;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.18));
+}
+
+@keyframes horizon-drift {
+  0% { transform: translateX(0); }
+  50% { transform: translateX(18px); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes road-dash-scroll {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: 18; }
+}
+
+@keyframes horizon-car-bob {
+  0%, 100% { transform: translateX(-50%) scaleX(-1) translateY(0); }
+  50% { transform: translateX(-50%) scaleX(-1) translateY(-1.5px); }
+}
+
+@keyframes card-spring-in {
+  0% { opacity: 0; transform: translateY(6px) scale(0.99); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes dot-current-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(196, 75, 39, 0.28); }
+  50% { box-shadow: 0 0 0 4px rgba(196, 75, 39, 0); }
+}
+
+[data-theme='board'] .play-question-card,
+[data-theme='dark'] .play-question-card {
+  animation: card-spring-in 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme='board'] .q-dot-cell.current,
+[data-theme='dark'] .q-dot-cell.current {
+  animation: dot-current-pulse 1.8s ease-in-out infinite;
+}
+
+/* Global compact scale & balance for Minimalista (Light & Dark) */
+[data-theme='board'] .stack-md,
+[data-theme='dark'] .stack-md {
+  gap: 0.7rem;
+}
+
+[data-theme='board'] .stack-sm,
+[data-theme='dark'] .stack-sm {
+  gap: 0.48rem;
+}
+
+[data-theme='board'] .card,
+[data-theme='dark'] .card {
+  padding: 0.95rem 1.05rem;
+  border-radius: 16px;
+}
+
+[data-theme='board'] .category-tag,
+[data-theme='dark'] .category-tag {
+  font-size: 0.67rem;
+  letter-spacing: 0.07em;
+  padding: 0.16rem 0.5rem;
+}
+
+[data-theme='board'] .btn,
+[data-theme='dark'] .btn {
+  padding: 0.5rem 0.88rem;
+  font-size: 0.85rem;
+  min-height: 39px;
+}
+
+[data-theme='board'] .btn-lg,
+[data-theme='dark'] .btn-lg {
+  padding: 0.62rem 1.05rem;
+  font-size: 0.92rem;
+  min-height: 43px;
+}
+
+[data-theme='board'] .btn-sm,
+[data-theme='dark'] .btn-sm {
+  padding: 0.28rem 0.62rem;
+  font-size: 0.78rem;
+  min-height: 31px;
+}
+
+[data-theme='board'] .input,
+[data-theme='board'] .select,
+[data-theme='dark'] .input,
+[data-theme='dark'] .select {
+  padding: 0.5rem 0.78rem;
+  min-height: 40px;
+}
+
+[data-theme='board'] .recap-card,
+[data-theme='dark'] .recap-card {
+  padding: 0.38rem 0.58rem;
+  border-radius: 10px;
+}
+
+[data-theme='board'] .recap-fauna-img,
+[data-theme='board'] .recap-missed-dot,
+[data-theme='dark'] .recap-fauna-img,
+[data-theme='dark'] .recap-missed-dot {
+  width: 28px;
+  height: 28px;
+}
+
+[data-theme='board'] .recap-card-ans,
+[data-theme='dark'] .recap-card-ans {
+  font-size: 0.84rem;
+}
+
+[data-theme='board'] .recap-km-pill,
+[data-theme='dark'] .recap-km-pill {
+  font-size: 0.72rem;
+  padding: 0.18rem 0.46rem;
+}
+
+/* Balance Bomb FAB size to match tighter minimalist scale */
+.bomb-fab-btn {
+  width: 68px;
+  height: 68px;
+}
+
+@media (min-width: 760px) {
+  .bomb-fab-btn {
+    width: 78px;
+    height: 78px;
+  }
+}
+
+@media (max-width: 680px) {
+  [data-theme='board'] .container,
+  [data-theme='dark'] .container {
+    padding: 0.65rem 0.72rem 4.9rem !important;
+  }
+
+  [data-theme='board'] .card,
+  [data-theme='dark'] .card {
+    padding: 0.82rem 0.88rem;
+    border-radius: 15px;
+  }
+
+  [data-theme='board'] .question-prompt,
+  [data-theme='dark'] .question-prompt {
+    font-size: 1.15rem;
+    line-height: 1.25;
+  }
+
+  [data-theme='board'] .topbar-inner,
+  [data-theme='dark'] .topbar-inner {
+    padding: 0.38rem 0.68rem;
+  }
+
+  [data-theme='board'] .brand-mark,
+  [data-theme='dark'] .brand-mark {
+    width: 28px;
+    height: 28px;
+    font-size: 0.9rem;
+    border-radius: 8px;
+  }
+
+  [data-theme='board'] .mobile-nav,
+  [data-theme='dark'] .mobile-nav {
+    padding-top: 0.25rem;
+    padding-bottom: max(0.32rem, env(safe-area-inset-bottom));
+  }
+
+  .bomb-fab-wrap {
+    top: 102px;
+    right: 10px;
+  }
+}

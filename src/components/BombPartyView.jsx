@@ -523,13 +523,23 @@ export default function BombPartyView({ initialCode = '', profile }) {
     return (
       <div className="stack-md">
         <div className="card stack-sm">
-          <div className="row" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
-            <span className="category-tag">
-              💣 MODO ELIMINAÇÃO · 2 A 10 AMIGOS
+          <div className="row-between" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
+            <span className="category-tag">💣 MODO ELIMINAÇÃO · 2–10 AMIGOS</span>
+            <button
+              type="button"
+              className="krillion-link-btn"
+              onClick={() => setShowRules((v) => !v)}
+            >
+              {showRules ? 'Fechar regras' : 'Como jogar'}
+            </button>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <h2 style={{ fontSize: '1.18rem', margin: 0 }}>Bomba Voltinha</h2>
+            <span style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
+              3 ❤️ vidas · último sobrevivente ganha
             </span>
           </div>
-          <h2 style={{ fontSize: '1.32rem', margin: 0 }}>Bomba Voltinha</h2>
-          <BombRulesBox />
+          {showRules && <BombRulesBox compact />}
         </div>
 
         {error && (
@@ -634,26 +644,37 @@ export default function BombPartyView({ initialCode = '', profile }) {
           <span className="category-tag">
             💣 SALA BOMBA · {room.division === 'sub15' ? 'JOVEM SUB-15' : 'CLÁSSICO'}
           </span>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={handleLeave}>
-            Sair
-          </button>
+          <div className="row" style={{ gap: '0.55rem' }}>
+            <button
+              type="button"
+              className="krillion-link-btn"
+              onClick={() => setShowRules((v) => !v)}
+            >
+              {showRules ? 'Fechar regras' : 'Como jogar'}
+            </button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={handleLeave}>
+              Sair
+            </button>
+          </div>
         </div>
 
-        <div style={{ textAlign: 'center', padding: '0.6rem 0' }}>
-          <div style={{ fontSize: '0.76rem', color: 'var(--ink-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-            Código da Sala
+        {showRules && <BombRulesBox compact />}
+
+        <div style={{ textAlign: 'center', padding: '0.25rem 0' }}>
+          <div style={{ fontSize: '0.7rem', color: 'var(--ink-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+            Código da Sala · 3 ❤️ vidas · Último sobrevivente
           </div>
-          <div style={{ fontSize: '2.2rem', fontWeight: 800, letterSpacing: '0.16em', color: 'var(--ink)', fontVariantNumeric: 'tabular-nums' }}>
+          <div style={{ fontSize: '1.85rem', fontWeight: 800, letterSpacing: '0.16em', color: 'var(--ink)', fontVariantNumeric: 'tabular-nums' }}>
             {room.code}
           </div>
-          <div className="row" style={{ justifyContent: 'center', gap: '0.5rem', marginTop: '0.6rem', flexWrap: 'wrap' }}>
+          <div className="row" style={{ justifyContent: 'center', gap: '0.45rem', marginTop: '0.45rem', flexWrap: 'wrap' }}>
             <a
               href={waInviteHref}
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn-whatsapp btn-sm"
             >
-              <MessageCircle size={15} />
+              <MessageCircle size={14} />
               Convidar no WhatsApp
             </a>
             <button
@@ -665,17 +686,17 @@ export default function BombPartyView({ initialCode = '', profile }) {
                 setTimeout(() => setCopiedCode(false), 2000);
               }}
             >
-              {copiedCode ? <Check size={14} /> : <Copy size={14} />}
+              {copiedCode ? <Check size={13} /> : <Copy size={13} />}
               {copiedCode ? 'Link copiado!' : 'Copiar link'}
             </button>
           </div>
         </div>
 
         <div className="stack-sm">
-          <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--ink-muted)' }}>
+          <div style={{ fontWeight: 700, fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
             Jogadores na sala ({room.players.length}/10)
           </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
             {room.players.map((p) => (
               <span
                 key={p.id}
@@ -684,10 +705,11 @@ export default function BombPartyView({ initialCode = '', profile }) {
                   background: p.id === playerId ? 'var(--terracotta-soft)' : 'var(--bg-subtle)',
                   color: p.id === playerId ? 'var(--terracotta)' : 'var(--ink)',
                   border: p.id === playerId ? '1px solid rgba(196, 75, 39, 0.28)' : '1px solid var(--border)',
-                  padding: '0.34rem 0.72rem',
+                  padding: '0.26rem 0.62rem',
+                  fontSize: '0.82rem',
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '0.35rem',
+                  gap: '0.32rem',
                 }}
               >
                 <span>
@@ -706,7 +728,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
                       padding: '0 0.1rem',
                       color: 'var(--ink-soft)',
                       cursor: 'pointer',
-                      fontSize: '0.88rem',
+                      fontSize: '0.86rem',
                       lineHeight: 1,
                     }}
                   >
@@ -718,14 +740,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
           </div>
         </div>
 
-        <div className="stack-xs">
-          <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--ink-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            Como funciona
-          </div>
-          <BombRulesBox compact />
-        </div>
-
-        {error && <div style={{ color: 'var(--terracotta-dark)', fontWeight: 700, fontSize: '0.86rem' }}>{error}</div>}
+        {error && <div style={{ color: 'var(--terracotta-dark)', fontWeight: 700, fontSize: '0.84rem' }}>{error}</div>}
 
         <button
           type="button"

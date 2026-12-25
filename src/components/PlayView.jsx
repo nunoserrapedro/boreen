@@ -750,6 +750,66 @@ export default function PlayView({
           <RoadTrack routeId={journey.routeId} km={totalKm} visualTheme={visualTheme} avatarId={avatarId} compact />
         </div>
 
+        {/* Sleek living minimalist Portuguese horizon strip (visible on mobile & desktop) */}
+        <div className="living-horizon-strip" aria-label={`Progresso da viagem: ${totalKm} km`}>
+          <div className="living-horizon-hud">
+            <span className="living-horizon-km">{totalKm} km</span>
+            <span className="living-horizon-meta">
+              {journey.route?.name || 'Voltinha'} · P{qIndex + 1}/{journey.questions.length}
+            </span>
+          </div>
+          <svg
+            className="living-horizon-svg"
+            viewBox="0 0 360 44"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            {/* Gently drifting clouds */}
+            <g className="horizon-clouds">
+              <rect x="28" y="7" width="26" height="4" rx="2" fill="currentColor" opacity="0.12" />
+              <rect x="34" y="4" width="14" height="4" rx="2" fill="currentColor" opacity="0.1" />
+              <rect x="165" y="10" width="32" height="4" rx="2" fill="currentColor" opacity="0.1" />
+              <rect x="280" y="6" width="22" height="4" rx="2" fill="currentColor" opacity="0.12" />
+            </g>
+            {/* Minimalist rolling Portuguese coastal hills */}
+            <path
+              d="M0 32 Q45 20 95 28 T195 25 T295 29 T360 22 L360 44 L0 44 Z"
+              fill="currentColor"
+              opacity="0.06"
+            />
+            <path
+              d="M0 35 Q70 27 140 33 T270 30 T360 34 L360 44 L0 44 Z"
+              fill="currentColor"
+              opacity="0.09"
+            />
+            {/* Road base & animated dashes */}
+            <line x1="0" y1="38" x2="360" y2="38" stroke="currentColor" strokeOpacity="0.18" strokeWidth="2" />
+            <line
+              className="horizon-road-dashes"
+              x1="0"
+              y1="38"
+              x2="360"
+              y2="38"
+              stroke="currentColor"
+              strokeOpacity="0.35"
+              strokeWidth="1.5"
+              strokeDasharray="8 10"
+            />
+          </svg>
+          {/* Terracotta progress trail + gliding car */}
+          <div
+            className="living-horizon-trail"
+            style={{ width: `${Math.max(4, Math.min(96, (totalKm / 700) * 100))}%` }}
+          />
+          <span
+            className="living-horizon-car"
+            style={{ left: `${Math.max(4, Math.min(93, (totalKm / 700) * 100))}%` }}
+            aria-hidden="true"
+          >
+            🚗
+          </span>
+        </div>
+
         <div className="q-dots" aria-label="Progresso das 7 perguntas">
           {journey.questions.map((q, idx) => {
             const ans = answers[idx];
