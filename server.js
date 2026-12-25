@@ -5206,7 +5206,7 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
 });
 
 // Admin-only Rejected Answers Radar: surfaces top non-matched answers players typed across all journeys
-app.get('/api/curator/missed-answers', requireAuth, requireAdmin, async (_req, res) => {
+app.get('/api/curator/missed-answers', requireAuth, requireAdmin, async (req, res) => {
   try {
     const snap = await db.collection('journeys').get();
     const items = [];
@@ -5276,8 +5276,12 @@ app.get('/api/curator/missed-answers', requireAuth, requireAdmin, async (_req, r
       }
     }
 
-    items.sort((a, b) => b.count - a.count || a.text.localeCompare(b.text, 'pt'));
-    return res.json({ items: items.slice(0, 40) });
+    const minCount = Math.max(1, Number(req.query?.minCount) || 2);
+    const singletonCount = items.filter((a) => a.count === 1).length;
+    const filtered = items
+      .filter((a) => a.count >= minCount)
+      .sort((a, b) => b.count - a.count || a.text.localeCompare(b.text, 'pt'));
+    return res.json({ items: filtered.slice(0, 40), minCount, singletonCount });
   } catch (err) {
     console.error('GET /api/curator/missed-answers error:', err);
     return res.status(500).json({ error: 'Erro ao carregar radar de respostas rejeitadas.' });

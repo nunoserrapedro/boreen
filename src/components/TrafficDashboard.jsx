@@ -67,10 +67,12 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Rejected Answers Radar (1-click approve/dismiss)
+  // Rejected Answers Radar (1-click approve/dismiss) — defaults to >= 2x to keep signal high
   const [missedList, setMissedList] = useState([]);
   const [missedBusyId, setMissedBusyId] = useState('');
   const [missedNotice, setMissedNotice] = useState('');
+  const [showSingletons, setShowSingletons] = useState(false);
+  const [singletonCount, setSingletonCount] = useState(0);
 
   // Interactive chart, traffic sources & recent players filter state
   const [chartPeriod, setChartPeriod] = useState('hourly'); // 'hourly' | 'daily' | 'weekly'
@@ -99,18 +101,30 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
     setWaChannelInput(appConfig.whatsappChannelUrl || '');
   }, [appConfig.ga4MeasurementId, appConfig.fcmVapidKey, appConfig.whatsappChannelUrl]);
 
+  async function loadMissed(includeSingletons = showSingletons) {
+    const min = includeSingletons ? 1 : 2;
+    const missedRes = await apiFetch(`/api/curator/missed-answers?minCount=${min}`).catch(() => ({
+      items: [],
+      singletonCount: 0,
+    }));
+    setMissedList(missedRes.items || []);
+    setSingletonCount(missedRes.singletonCount || 0);
+  }
+
   async function loadTraffic(silent = false) {
     if (!silent) setLoading(true);
     setError('');
     try {
+      const min = showSingletons ? 1 : 2;
       const [res, remStats, missedRes] = await Promise.all([
         apiFetch('/api/curator/traffic'),
         apiFetch('/api/curator/reminders/stats').catch(() => ({ activeSubscribers: 0 })),
-        apiFetch('/api/curator/missed-answers').catch(() => ({ items: [] })),
+        apiFetch(`/api/curator/missed-answers?minCount=${min}`).catch(() => ({ items: [], singletonCount: 0 })),
       ]);
       setData(res);
       setPushCount(remStats.activeSubscribers || 0);
       setMissedList(missedRes.items || []);
+      setSingletonCount(missedRes.singletonCount || 0);
     } catch (err) {
       setError(err.message || 'Erro ao carregar tráfego.');
     } finally {
@@ -607,12 +621,29 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
           <div>
             <h2 style={{ fontSize: '1.2rem' }}>📡 Radar de Respostas Rejeitadas (1-Clique)</h2>
             <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)', margin: 0 }}>
-              Respostas reais que os jogadores escreveram e deram "Não está na lista". Aprova com 1 clique para ficarem ativas na hora!
+              {showSingletons
+                ? 'A mostrar todas as respostas rejeitadas (incluindo 1×).'
+                : 'Apenas respostas repetidas (≥ 2×) para cortar o ruído. Aprova com 1 clique para ficarem ativas na hora!'}
             </p>
           </div>
-          <span className="km-badge" style={{ background: 'var(--azulejo-soft)', color: 'var(--azulejo-dark)' }}>
-            {missedList.length} por rever
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+            <span className="km-badge" style={{ background: 'var(--azulejo-soft)', color: 'var(--azulejo-dark)' }}>
+              {missedList.length} por rever
+            </span>
+            {(singletonCount > 0 || showSingletons) && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  const next = !showSingletons;
+                  setShowSingletons(next);
+                  loadMissed(next);
+                }}
+              >
+                {showSingletons ? 'Só ≥ 2×' : `Ver 1× (${singletonCount})`}
+              </button>
+            )}
+          </div>
         </div>
 
         {missedNotice && (
@@ -623,7 +654,9 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
 
         {missedList.length === 0 ? (
           <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)', margin: 0 }}>
-            Tudo limpo! Não há respostas rejeitadas pendentes neste momento.
+            {showSingletons
+              ? 'Tudo limpo! Não há respostas rejeitadas pendentes neste momento.'
+              : 'Tudo limpo nas respostas ≥ 2×! Não há respostas repetidas pendentes.'}
           </p>
         ) : (
           <div className="stack-sm">
