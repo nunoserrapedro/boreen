@@ -34,7 +34,7 @@ import BombPartyView from './components/BombPartyView.jsx';
 import { ArchiveView, MoreView } from './components/ArchiveAndGuideView.jsx';
 import LegalPages from './components/LegalPages.jsx';
 import { ANIMALS } from './data/animals.js';
-import { FaunaIcon, MinimalistBombIcon } from './components/VoltinhaArt.jsx';
+import { FaunaIcon, MinimalistBombIcon, VoltinhaLogoMark } from './components/VoltinhaArt.jsx';
 import {
   VISUAL_THEMES,
   clearSyncedGuestRuns,
@@ -429,18 +429,7 @@ export default function App() {
               navigateTab('today');
             }}
           >
-            <span className="brand-mark brand-mark-v" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 28 28" fill="none">
-                <path
-                  d="M6.5 6.5 L12.4 20.5 C13.2 22.4 15.8 22.4 16.6 20.5 L21.5 6.5"
-                  stroke="#FFFBF4"
-                  strokeWidth="3.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <circle cx="21.5" cy="20.5" r="2.3" fill="#FFC22E" />
-              </svg>
-            </span>
+            <VoltinhaLogoMark size={36} />
             <span>
               <span className="brand-title">Voltinha</span>
             </span>
