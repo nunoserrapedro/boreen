@@ -427,10 +427,10 @@ export default function App() {
                 aria-describedby="family-nav-tooltip"
               >
                 <Users size={16} />
-                Família 🎄
+                Grupo
               </button>
               <div id="family-nav-tooltip" className="family-tooltip-card below" role="tooltip">
-                <strong>🎄 Modo Família · Passa o Telemóvel</strong>
+                <strong>👥 Voltinha em Grupo · Passa o Telemóvel</strong>
                 <p>
                   Joguem <strong>2 a 10 pessoas no mesmo telemóvel</strong> à volta da mesa! Todos respondem em segredo às mesmas 7 perguntas e as respostas + km são revelados em grupo no fim de cada ronda.
                 </p>
@@ -751,7 +751,7 @@ export default function App() {
           onClick={() => navigateTab('family')}
         >
           <Users size={19} />
-          Família
+          Grupo
         </button>
         <button
           className={`mobile-nav-btn ${tab === 'leagues' ? 'active' : ''}`}

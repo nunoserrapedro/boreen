@@ -17,7 +17,7 @@ import LiveWorldMap from './LiveWorldMap.jsx';
 
 const MODE_LABELS = {
   today: '🧭 Voltinha de Hoje',
-  family: '🎄 Modo Família',
+  family: '👥 Voltinha em Grupo',
   natal: '✨ Especial Natal',
   praias: '🏖️ Especial Praias',
   vinhos: '🍷 Especial Vinhos',
@@ -182,7 +182,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
                     <div className="traffic-window-stats">
                       <div>▶ Iniciadas: <strong>{w.journeysStarted ?? 0}</strong></div>
                       <div>🏁 Concluídas: <strong>{w.journeysCompleted ?? 0}</strong></div>
-                      <div>🎄 Família: <strong>{w.familyGames ?? 0}</strong></div>
+                      <div>👥 Grupo: <strong>{w.familyGames ?? 0}</strong></div>
                       <div>💬 WhatsApp: <strong>{w.whatsappShares ?? 0}</strong></div>
                     </div>
                   </div>

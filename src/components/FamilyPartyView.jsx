@@ -343,7 +343,7 @@ export default function FamilyPartyView({
       <div className="stack-lg">
         <div className="natal-party-header card">
           <div className="row-between" style={{ marginBottom: '0.4rem' }}>
-            <span className="natal-kicker">🎄 MODO FAMÍLIA · PASSA O TELEMÓVEL</span>
+            <span className="natal-kicker">👥 VOLTINHA EM GRUPO · PASSA O TELEMÓVEL</span>
             {onBack && (
               <button type="button" className="btn btn-secondary btn-sm" onClick={onBack}>
                 <ArrowLeft size={15} />
@@ -352,7 +352,7 @@ export default function FamilyPartyView({
             )}
           </div>
           <h1 style={{ fontSize: '1.75rem', lineHeight: 1.15 }}>
-            Voltinha à Mesa — 2 a 10 Jogadores
+            Voltinha em Grupo — 2 a 10 Jogadores
           </h1>
           <p style={{ color: 'var(--ink-muted)', marginTop: '0.3rem', fontSize: '0.94rem' }}>
             Todos respondem <strong>em segredo</strong> às mesmas 7 perguntas no mesmo telemóvel — pode-se repetir respostas e <strong>tudo é revelado em grupo no fim de cada ronda!</strong>
@@ -779,7 +779,7 @@ export default function FamilyPartyView({
           onClick={advanceAfterRound}
           style={{ width: '100%' }}
         >
-          {isFinalRound ? 'Ver Pódio Final da Família 🏆' : `Próxima pergunta (${qIndex + 2}/${journey.questions.length})`}
+          {isFinalRound ? 'Ver Pódio Final do Grupo 🏆' : `Próxima pergunta (${qIndex + 2}/${journey.questions.length})`}
           <ArrowRight size={18} />
         </button>
       </div>
@@ -802,14 +802,14 @@ export default function FamilyPartyView({
     typeof window !== 'undefined' && window.location.hostname.includes('voltinha.pt')
       ? 'https://voltinha.pt'
       : origin;
-  const familyShareText = `🇵🇹 Voltinha em Família · ${journey?.theme || 'Especial Natal'}\n${VOLTINHA_SHARE_SLOGAN}\n${shareLines}\n${shareUrl}`;
+  const familyShareText = `🇵🇹 Voltinha em Grupo · ${journey?.theme || 'Voltinha'}\n${VOLTINHA_SHARE_SLOGAN}\n${shareLines}\n${shareUrl}`;
 
   return (
     <div className="stack-lg">
       <div className="card stack-md" style={{ position: 'relative', overflow: 'hidden', textAlign: 'center' }}>
         <CelebrationBurst km={100} />
         <span className="natal-kicker" style={{ margin: '0 auto' }}>
-          🏆 PÓDIO DA FAMÍLIA · {journey?.theme || 'VOLTINHA'}
+          🏆 PÓDIO DO GRUPO · {journey?.theme || 'VOLTINHA'}
         </span>
         <h1 style={{ fontSize: '2rem', lineHeight: 1.15 }}>
           <Crown size={28} color="var(--ochre)" style={{ verticalAlign: '-4px', marginRight: '0.4rem' }} />

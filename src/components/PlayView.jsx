@@ -545,7 +545,7 @@ export default function PlayView({
                 className="intro-quick-link-pill"
                 onClick={onOpenFamilyParty}
               >
-                🎄 Jogar em Família (2–10)
+                👥 Voltinha em Grupo (2–10)
               </button>
             )}
             {onPlayNatal && (
@@ -938,7 +938,7 @@ export default function PlayView({
                   aria-describedby="family-summary-tooltip"
                 >
                   <Users size={14} />
-                  🎄 Família
+                  Grupo
                 </button>
                 <div id="family-summary-tooltip" className="family-tooltip-card below align-right" role="tooltip">
                   <strong>Passa o Telemóvel (2–10 jogadores)</strong>
