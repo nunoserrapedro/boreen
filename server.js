@@ -6606,18 +6606,30 @@ function generateBombCode() {
 const BOMB_JOVEM_SKIP_RE =
   /arvore|sopa|disciplina escolar|mochila|escritor|erva aromatica|ponte famosa|batalha|navegador|rei ou rainha|rio que passa|serra ou montanha|ave que existe|queijo|cancao tradicional|festa popular|castelo ou palacio|monumento|parque natural|lenda, conto|profissao|fruta cultivada|invencao, descoberta|instrumento musical/i;
 
-function buildBombDeck(allJourneys, division = 'sub15') {
+const BOMB_DECK_VERSION = 2;
+
+function buildBombDeck(allJourneys, division = 'sub15', recentPromptKeys = []) {
   const isSub15 = division === 'sub15';
-  const concise = [];
-  const fallback = [];
+  const recentSet = new Set(
+    (Array.isArray(recentPromptKeys) ? recentPromptKeys : [])
+      .map((p) => normalizePt(String(p || '')))
+      .filter(Boolean)
+  );
+  const fresh = [];
+  const seenEarlier = [];
   const seenPrompts = new Set();
+
+  const addItem = (item) => {
+    const pKey = normalizePt(item.prompt || '');
+    if (!pKey || seenPrompts.has(pKey)) return;
+    seenPrompts.add(pKey);
+    if (recentSet.has(pKey)) seenEarlier.push(item);
+    else fresh.push(item);
+  };
 
   if (isSub15) {
     for (const tq of BOMB_TEEN_QUESTIONS) {
-      const pKey = normalizePt(tq.prompt || '');
-      if (!pKey || seenPrompts.has(pKey)) continue;
-      seenPrompts.add(pKey);
-      concise.push({
+      addItem({
         teenDeckId: tq.id,
         category: tq.category || '',
         prompt: tq.prompt,
@@ -6635,17 +6647,14 @@ function buildBombDeck(allJourneys, division = 'sub15') {
       const pKey = normalizePt(q.prompt || '');
       if (!pKey || seenPrompts.has(pKey)) continue;
       if (isSub15 && BOMB_JOVEM_SKIP_RE.test(pKey)) continue;
-      seenPrompts.add(pKey);
-      const item = {
+      addItem({
         journeyId: j.id,
         qIdx: qi,
         category: q.category || '',
         prompt: q.prompt,
         ruleNote: q.ruleNote || '',
         answerCount: q.answers.length,
-      };
-      if (String(q.prompt || '').length <= 72) concise.push(item);
-      else fallback.push(item);
+      });
     }
   }
   const shuffle = (arr) => {
@@ -6655,8 +6664,7 @@ function buildBombDeck(allJourneys, division = 'sub15') {
     }
     return arr;
   };
-  const pool = [...shuffle(concise), ...shuffle(fallback)];
-  return pool.slice(0, 35);
+  return [...shuffle(fresh), ...shuffle(seenEarlier)];
 }
 
 function serializeBombRoom(room) {
@@ -6754,6 +6762,12 @@ function computeBombTimeoutState(room, now) {
     nextTurnEndsAtMs = now + nextTurnSec * 1000;
   }
 
+  const curPrompt = room.deck?.[room.deckIndex || 0]?.prompt || '';
+  const prevUsed = Array.isArray(room.usedPrompts) ? room.usedPrompts : [];
+  const nextUsedPrompts = curPrompt
+    ? Array.from(new Set([...prevUsed, normalizePt(curPrompt)])).slice(-80)
+    : prevUsed;
+
   const lastEvent = {
     type: 'boom',
     playerName: victimName,
@@ -6772,6 +6786,7 @@ function computeBombTimeoutState(room, now) {
     winnerName,
     activePlayerId: nextActiveId,
     deckIndex: nextDeckIndex,
+    usedPrompts: nextUsedPrompts,
     currentTurnSec: nextTurnSec,
     turnEndsAtMs: nextTurnEndsAtMs,
     usedAnswers,
@@ -6800,6 +6815,7 @@ async function advanceBombTimeoutIfNeeded(roomRef, room) {
       winnerName: updated.winnerName,
       activePlayerId: updated.activePlayerId,
       deckIndex: updated.deckIndex,
+      usedPrompts: updated.usedPrompts,
       currentTurnSec: updated.currentTurnSec,
       turnEndsAtMs: updated.turnEndsAtMs,
       usedAnswers: updated.usedAnswers,
@@ -6823,8 +6839,11 @@ app.post('/api/bomb/create', async (req, res) => {
       return res.status(400).json({ error: 'Escreve uma alcunha com pelo menos 2 letras.' });
     }
 
+    const recentPrompts = Array.isArray(req.body?.recentPrompts)
+      ? req.body.recentPrompts.slice(-60)
+      : [];
     const allJourneys = await getAllJourneys();
-    const deck = buildBombDeck(allJourneys, division);
+    const deck = buildBombDeck(allJourneys, division, recentPrompts);
     if (deck.length === 0) {
       return res.status(500).json({ error: 'Sem perguntas disponíveis para a Bomba.' });
     }
@@ -6847,8 +6866,10 @@ app.post('/api/bomb/create', async (req, res) => {
       currentTurnSec: baseSeconds,
       startingLives,
       roundNumber: 1,
+      deckVersion: BOMB_DECK_VERSION,
       deck,
       deckIndex: 0,
+      usedPrompts: recentPrompts.map((p) => normalizePt(String(p || ''))).filter(Boolean).slice(-60),
       activePlayerId: null,
       turnEndsAtMs: null,
       usedAnswers: [],
@@ -6958,18 +6979,39 @@ app.post('/api/bomb/:code/start', async (req, res) => {
       lives: room.startingLives || 3,
     }));
     const firstPlayer = players[Math.floor(Math.random() * players.length)];
-    const nextDeckIndex =
+    const prevPrompt = room.deck?.[room.deckIndex || 0]?.prompt || '';
+    let usedPrompts = Array.isArray(room.usedPrompts) ? [...room.usedPrompts] : [];
+    if (room.status === 'finished' && prevPrompt) {
+      usedPrompts = Array.from(new Set([...usedPrompts, normalizePt(prevPrompt)])).slice(-80);
+    }
+
+    let deck = Array.isArray(room.deck) ? room.deck : [];
+    let deckVersion = room.deckVersion || 1;
+    let nextDeckIndex =
       room.status === 'finished'
-        ? ((room.deckIndex || 0) + 1) % Math.max(1, (room.deck || []).length)
+        ? (room.deckIndex || 0) + 1
         : room.deckIndex || 0;
-    const baseSec = room.baseSeconds || 12;
+
+    // Upgrade old rooms or rebuild when approaching end of deck so consecutive games stay 100% fresh
+    if (deckVersion !== BOMB_DECK_VERSION || deck.length === 0 || nextDeckIndex >= deck.length - 3) {
+      const allJourneys = await getAllJourneys();
+      deck = buildBombDeck(allJourneys, room.division || 'sub15', usedPrompts);
+      deckVersion = BOMB_DECK_VERSION;
+      nextDeckIndex = 0;
+    }
+
+    const baseSec = 20;
 
     const updated = {
       ...room,
       status: 'playing',
       players,
       roundNumber: room.status === 'finished' ? (room.roundNumber || 1) + 1 : 1,
+      deckVersion,
+      deck,
       deckIndex: nextDeckIndex,
+      usedPrompts,
+      baseSeconds: baseSec,
       activePlayerId: firstPlayer.id,
       currentTurnSec: baseSec,
       turnEndsAtMs: now + baseSec * 1000,
@@ -6989,7 +7031,11 @@ app.post('/api/bomb/:code/start', async (req, res) => {
       status: updated.status,
       players: updated.players,
       roundNumber: updated.roundNumber,
+      deckVersion: updated.deckVersion,
+      deck: updated.deck,
       deckIndex: updated.deckIndex,
+      usedPrompts: updated.usedPrompts,
+      baseSeconds: updated.baseSeconds,
       activePlayerId: updated.activePlayerId,
       currentTurnSec: updated.currentTurnSec,
       turnEndsAtMs: updated.turnEndsAtMs,

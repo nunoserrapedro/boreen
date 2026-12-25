@@ -25,6 +25,7 @@ import {
 } from '../utils/guestStorage.js';
 import DistrictBattleCard from './DistrictBattleCard.jsx';
 import { GARAGE_AVATARS, TROPHY_BADGES, getAvatarById } from '../data/garage.js';
+import { GarageVehicleSvg } from './VoltinhaArt.jsx';
 
 const SUBTAB_KEY = 'voltinha_leagues_subtab_v1';
 
@@ -1010,7 +1011,9 @@ export default function LeaguesView({
                       onClick={() => unlocked && handleEquipAvatar(av.id)}
                       title={av.unlockHint}
                     >
-                      <span className="garage-item-emoji">{av.emoji}</span>
+                      <span className="garage-item-emoji">
+                        <GarageVehicleSvg id={av.id} width={44} height={28} />
+                      </span>
                       <span className="garage-item-name">{av.name}</span>
                       <span className="garage-item-meta">
                         {equipped

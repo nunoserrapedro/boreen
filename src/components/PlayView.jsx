@@ -12,7 +12,8 @@ import {
   Waves,
   Zap,
 } from 'lucide-react';
-import { ANIMALS, ANIMAL_BY_ID, NO_MATCH_ANIMAL, getAnimalImage } from '../data/animals.js';
+import { ANIMALS, ANIMAL_BY_ID, NO_MATCH_ANIMAL } from '../data/animals.js';
+import { FaunaIcon } from './VoltinhaArt.jsx';
 import { apiFetch } from '../firebase.js';
 import { playChime, playSoftReject } from '../utils/sound.js';
 import {
@@ -776,8 +777,8 @@ export default function PlayView({
                 className={`q-dot-cell ${isCur ? 'current' : ''} ${ans ? 'done' : ''}`}
               >
                 {ans ? (
-                  <span>
-                    {ans.matched ? ANIMAL_BY_ID[ans.animalId]?.emoji : '⬛'} {ans.km}
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                    <FaunaIcon id={ans.matched ? ans.animalId : 'nenhum'} size={15} /> {ans.km}
                   </span>
                 ) : (
                   <span>{idx + 1}</span>
@@ -951,11 +952,7 @@ export default function PlayView({
             >
               <CelebrationBurst km={currentReveal?.matched ? currentReveal.km : 0} />
               <div className="reveal-animal-head">
-                {getAnimalImage(revAnimal, visualTheme) ? (
-                  <img src={getAnimalImage(revAnimal, visualTheme)} alt={revAnimal.name} className="fauna-reveal-img" />
-                ) : (
-                  <div className="reveal-emoji">{revAnimal?.emoji}</div>
-                )}
+                <FaunaIcon id={revAnimal?.id || 'nenhum'} size={58} className="fauna-reveal-svg" />
                 <div style={{ flex: 1 }}>
                   <div className="row-between">
                     <h3 style={{ fontSize: '1.35rem' }}>
@@ -997,7 +994,9 @@ export default function PlayView({
                       style={earned ? { borderColor: tier.color, background: 'var(--surface)' } : undefined}
                       title={`${tier.name} · ${tier.rarityLabel} (+${tier.km} km)`}
                     >
-                      <span className="reveal-ladder-emoji">{tier.emoji}</span>
+                      <span className="reveal-ladder-emoji">
+                        <FaunaIcon id={tier.id} size={22} />
+                      </span>
                       <span className="reveal-ladder-km">{tier.km}</span>
                     </div>
                   );
@@ -1157,7 +1156,6 @@ export default function PlayView({
         <div className="recap-grid">
           {answers.map((a, idx) => {
             const animal = a?.matched ? ANIMAL_BY_ID[a.animalId] || NO_MATCH_ANIMAL : NO_MATCH_ANIMAL;
-            const sprite = getAnimalImage(animal, visualTheme);
             const isMissed = !a?.matched;
             return (
               <button
@@ -1175,11 +1173,7 @@ export default function PlayView({
                 }}
               >
                 <div className="recap-card-left">
-                  {sprite ? (
-                    <img src={sprite} alt={animal.name} className="recap-fauna-img" />
-                  ) : (
-                    <span className="recap-missed-dot" aria-hidden="true">—</span>
-                  )}
+                  <FaunaIcon id={animal.id} size={34} />
                   <div className="recap-card-text">
                     <span className="recap-card-cat">
                       {idx + 1} · {a.category}
@@ -1514,7 +1508,7 @@ export default function PlayView({
                             background: tier.animal?.bg || 'var(--bg-subtle)',
                           }}
                         >
-                          <span>{tier.animal?.emoji}</span>
+                          <FaunaIcon id={tier.animal?.id || 'pardal'} size={18} />
                           <strong>{tier.km} km</strong>
                           <span className="explorer-tier-label">{tier.animal?.rarityLabel}</span>
                         </div>

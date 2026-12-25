@@ -7,8 +7,30 @@ import { loadGuestNickname, saveGuestNickname } from '../utils/guestStorage.js';
 import { trackEvent } from '../utils/analytics.js';
 import { SheepClassicIcon, SheepJovemIcon } from './ModeIcons.jsx';
 import { BombRooftopScene } from './PortugueseScenes.jsx';
+import { BombAvatarIcon, PastelDeNataLifeIcon } from './VoltinhaArt.jsx';
 
 const STORAGE_KEY = 'voltinha_bomb_room_v1';
+const RECENT_PROMPTS_KEY = 'voltinha_bomb_seen_v1';
+
+function loadRecentBombPrompts() {
+  try {
+    const raw = localStorage.getItem(RECENT_PROMPTS_KEY);
+    const arr = JSON.parse(raw || '[]');
+    return Array.isArray(arr) ? arr.slice(-55) : [];
+  } catch {
+    return [];
+  }
+}
+
+function recordRecentBombPrompt(prompt) {
+  const clean = String(prompt || '').trim();
+  if (!clean) return;
+  try {
+    const prev = loadRecentBombPrompts();
+    const next = [...prev.filter((p) => p !== clean), clean].slice(-55);
+    localStorage.setItem(RECENT_PROMPTS_KEY, JSON.stringify(next));
+  } catch {}
+}
 
 const BOMB_SHARDS = [
   { dx: '-46vw', dy: '-38vh', rot: '-260deg', color: '#FFD21E', size: 18, delay: 0 },
@@ -422,6 +444,13 @@ export default function BombPartyView({ initialCode = '', profile }) {
     }
   }, [isMyTurn, room?.turnEndsAtMs]);
 
+  // Remember seen prompts locally so consecutive rooms never repeat the same questions
+  useEffect(() => {
+    if (room?.currentQuestion?.prompt) {
+      recordRecentBombPrompt(room.currentQuestion.prompt);
+    }
+  }, [room?.currentQuestion?.prompt]);
+
   async function handleCreate(e) {
     e.preventDefault();
     const clean = nickname.trim().slice(0, 10);
@@ -436,7 +465,14 @@ export default function BombPartyView({ initialCode = '', profile }) {
       saveAvatar(avatar);
       const res = await apiFetch('/api/bomb/create', {
         method: 'POST',
-        body: JSON.stringify({ nickname: clean, avatar, division, baseSeconds, startingLives: 3 }),
+        body: JSON.stringify({
+          nickname: clean,
+          avatar,
+          division,
+          baseSeconds,
+          startingLives: 3,
+          recentPrompts: loadRecentBombPrompts(),
+        }),
       });
       setPlayerId(res.playerId);
       setRoomCode(res.room.code);
@@ -632,7 +668,9 @@ export default function BombPartyView({ initialCode = '', profile }) {
                     }}
                     title={a.label}
                   >
-                    <span className="pt-avatar-emoji">{a.icon}</span>
+                    <span className="pt-avatar-emoji">
+                      <BombAvatarIcon avatar={a.icon} size={28} />
+                    </span>
                     <span className="pt-avatar-label">{a.label}</span>
                   </button>
                 );
@@ -808,9 +846,10 @@ export default function BombPartyView({ initialCode = '', profile }) {
                   gap: '0.32rem',
                 }}
               >
-                <span>
-                  {p.id === room.hostPlayerId ? '👑 ' : ''}
-                  {p.avatar || '🐓'} {p.name}
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.32rem' }}>
+                  {p.id === room.hostPlayerId ? '👑' : null}
+                  <BombAvatarIcon avatar={p.avatar || '🐓'} size={20} />
+                  <span>{p.name}</span>
                 </span>
                 {room.hostPlayerId === playerId && p.id !== playerId && (
                   <button
@@ -903,9 +942,10 @@ export default function BombPartyView({ initialCode = '', profile }) {
                 border: idx === 0 ? '1px solid rgba(196, 75, 39, 0.25)' : '1px solid var(--border)',
               }}
             >
-              <strong>
-                {idx === 0 ? '👑 ' : `${idx + 1}. `}
-                {p.avatar || '🐓'} {p.name} {p.id === playerId ? '(Tu)' : ''}
+              <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '0.38rem' }}>
+                <span>{idx === 0 ? '👑' : `${idx + 1}.`}</span>
+                <BombAvatarIcon avatar={p.avatar || '🐓'} size={22} />
+                <span>{p.name} {p.id === playerId ? '(Tu)' : ''}</span>
               </strong>
               <span style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
                 {p.totalPasses} passes {p.rareSaves > 0 ? `· ⚡${p.rareSaves}` : ''} · 🏆 {p.wins}
@@ -1005,10 +1045,18 @@ export default function BombPartyView({ initialCode = '', profile }) {
               className={`bomb-player-chip ${isActive ? 'active' : ''} ${!p.alive ? 'dead' : ''}`}
             >
               {isActive && <span className="bomb-chip-dot" aria-hidden="true" />}
-              <span aria-hidden="true">{p.avatar || '🐓'}</span>
+              <BombAvatarIcon avatar={p.avatar || '🐓'} size={20} />
               <span className="bomb-chip-name">{p.name}</span>
-              <span className="bomb-chip-hearts" aria-label={`${p.lives} pastéis de nata`}>
-                {p.alive ? '🥧'.repeat(p.lives) : '💀'}
+              <span
+                className="bomb-chip-hearts"
+                aria-label={`${p.lives} pastéis de nata`}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '2px' }}
+              >
+                {p.alive
+                  ? Array.from({ length: room.startingLives || 3 }).map((_, idx) => (
+                      <PastelDeNataLifeIcon key={idx} alive={idx < p.lives} size={16} />
+                    ))
+                  : '✕'}
               </span>
             </div>
           );

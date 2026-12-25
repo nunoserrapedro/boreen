@@ -1,24 +1,20 @@
 import React from 'react';
 import { getRouteById } from '../data/routes.js';
 import { getAvatarById } from '../data/garage.js';
-import {
-  BoardTramSvg,
-  FinishLighthouseSvg,
-  PixelCampervanSvg,
-  SurfWagonSvg,
-} from './GameIcons.jsx';
+import { FinishLighthouseSvg } from './GameIcons.jsx';
+import { GarageVehicleSvg } from './VoltinhaArt.jsx';
 import { useAnimatedNumber } from './CelebrationBurst.jsx';
 
 /**
  * Scenic animated coastal road progress bar.
- * Features a skin-matched animated vehicle (or the player's equipped rare Garage vehicle)
+ * Features the unified minimalist Voltinha vector vehicle (classic van or equipped Garage vehicle)
  * smoothly driving from 0 km to 700 km along Portugal's daily route.
  */
 export default function RoadTrack({
   routeId,
   km = 0,
   compact = false,
-  visualTheme = 'pixel',
+  visualTheme = 'board',
   avatarId = 'classic',
 }) {
   const route = getRouteById(routeId);
@@ -29,14 +25,7 @@ export default function RoadTrack({
   const landmarks = route.landmarks || [];
   const startLabel = landmarks[0]?.name || 'Partida';
   const endLabel = landmarks[landmarks.length - 1]?.name || 'Meta';
-  const customAvatar = avatarId && avatarId !== 'classic' ? getAvatarById(avatarId) : null;
-
-  const Vehicle =
-    visualTheme === 'board'
-      ? BoardTramSvg
-      : visualTheme === 'pop'
-        ? SurfWagonSvg
-        : PixelCampervanSvg;
+  const activeAvatar = getAvatarById(avatarId || 'classic');
 
   return (
     <div className="scenic-road-wrap" aria-label={`Progresso na ${route.name}: ${clampedKm} de 700 km`}>
@@ -72,18 +61,9 @@ export default function RoadTrack({
           </div>
         )}
 
-        {/* Animated vehicle smoothly driving across Portugal */}
-        <div className="scenic-vehicle" style={{ left: `${pct}%` }}>
-          {customAvatar ? (
-            <span
-              className={`scenic-custom-vehicle${customAvatar.id === 'rocket' ? ' no-flip' : ''}`}
-              title={customAvatar.name}
-            >
-              {customAvatar.emoji}
-            </span>
-          ) : (
-            <Vehicle />
-          )}
+        {/* Unified minimalist vector vehicle smoothly driving across Portugal */}
+        <div className="scenic-vehicle" style={{ left: `${pct}%` }} title={activeAvatar.name}>
+          <GarageVehicleSvg id={activeAvatar.id} width={46} height={30} />
         </div>
 
         {/* Coastal lighthouse finish */}

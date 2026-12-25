@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { ANIMALS } from '../data/animals.js';
+import { FaunaIcon } from './VoltinhaArt.jsx';
 import { ROUTE_LIST } from '../data/routes.js';
 import { CATEGORIES } from '../data/journeys.js';
 import { apiFetch } from '../firebase.js';
@@ -402,7 +403,7 @@ export function MoreView({
             <div className="grid-2">
               {ANIMALS.map((a) => (
                 <div key={a.id} className="fauna-card-pt" style={{ background: a.bg }}>
-                  <img src={a.image} alt={a.name} className="fauna-thumb" />
+                  <FaunaIcon id={a.id} size={46} />
                   <div>
                     <div style={{ fontWeight: 700 }}>{a.name} · {a.km} km</div>
                     <div style={{ fontSize: '0.78rem', color: a.color, fontStyle: 'italic' }}>{a.latin}</div>

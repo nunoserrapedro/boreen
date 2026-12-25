@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
+import { MinimalistBombIcon } from './VoltinhaArt.jsx';
 
 const PIXEL_DEBRIS = [
   { dx: '-42vw', dy: '-26vh', rot: '-220deg', color: '#FFD21E', size: 18, delay: 0 },
@@ -133,38 +134,7 @@ export default function BombFabOverlay({ onLaunch, soundEnabled = true }) {
           aria-label="Jogar Bomba Voltinha (Novo modo)"
           title="💣 Novo: Jogar Bomba Voltinha!"
         >
-          {/* Pixel-art Bomb SVG */}
-          <svg
-            viewBox="0 0 24 24"
-            width="48"
-            height="48"
-            shapeRendering="crispEdges"
-            aria-hidden="true"
-            className="bomb-pixel-svg"
-          >
-            {/* Fuse stem */}
-            <rect x="11" y="4" width="2" height="2" fill="#E6C29F" />
-            <rect x="13" y="2" width="2" height="2" fill="#E6C29F" />
-            {/* Animated pixel spark */}
-            <g className="bomb-pixel-spark">
-              <rect x="15" y="1" width="2" height="2" fill="#FFD21E" />
-              <rect x="17" y="0" width="2" height="2" fill="#FF5449" />
-              <rect x="16" y="3" width="2" height="2" fill="#FFFFFF" />
-            </g>
-            {/* Bomb cap */}
-            <rect x="9" y="6" width="6" height="2" fill="#475569" />
-            {/* Bomb body (pixel circle) */}
-            <rect x="7" y="8" width="10" height="2" fill="#111827" />
-            <rect x="5" y="10" width="14" height="2" fill="#111827" />
-            <rect x="4" y="12" width="16" height="5" fill="#111827" />
-            <rect x="5" y="17" width="14" height="2" fill="#111827" />
-            <rect x="7" y="19" width="10" height="2" fill="#111827" />
-            {/* Pixel specular shine */}
-            <rect x="7" y="11" width="2" height="2" fill="#FFFFFF" />
-            <rect x="6" y="13" width="2" height="2" fill="#94A3B8" />
-            {/* Subtle red hot glow on bottom right */}
-            <rect x="15" y="16" width="2" height="2" fill="#FF5449" />
-          </svg>
+          <MinimalistBombIcon size={44} className="bomb-pixel-svg" />
 
           {!explosion && <span className="bomb-fab-badge">NOVO</span>}
         </button>
