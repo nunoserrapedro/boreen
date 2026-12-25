@@ -10,6 +10,7 @@ import {
   Trophy,
   Users,
   Waves,
+  Zap,
 } from 'lucide-react';
 import { ANIMALS, ANIMAL_BY_ID, NO_MATCH_ANIMAL, getAnimalImage } from '../data/animals.js';
 import { apiFetch } from '../firebase.js';
@@ -577,7 +578,7 @@ export default function PlayView({
                   className={`mode-toggle-btn ${gameMode !== 'sub15' ? 'active' : ''}`}
                   onClick={() => onChangeGameMode('classic')}
                 >
-                  🧭 Clássico
+                  <Compass size={14} /> Clássico
                 </button>
                 <button
                   type="button"
@@ -586,7 +587,7 @@ export default function PlayView({
                   className={`mode-toggle-btn sub15 ${gameMode === 'sub15' ? 'active' : ''}`}
                   onClick={() => onChangeGameMode('sub15')}
                 >
-                  🎒 Jovem <span className="mode-toggle-tag">Sub-15</span>
+                  <Zap size={14} /> Jovem
                 </button>
               </div>
             )}
@@ -638,7 +639,7 @@ export default function PlayView({
             <div className="intro-goal-box" aria-label="Objetivo do jogo">
               <div className="intro-goal-title">
                 {isSub15
-                  ? '🎒 Voltinha Jovem: perguntas divertidas (Música, Moda, Gaming, Desporto & Portugal)!'
+                  ? '⚡ Voltinha Jovem: perguntas divertidas (Música, Moda, Gaming, Desporto & Portugal)!'
                   : '🎯 Objetivo: pensa fora da caixa e faz o máximo de km por Portugal!'}
               </div>
               <div className="intro-steps-grid">
@@ -1241,7 +1242,7 @@ export default function PlayView({
             {guestRankSaved ? (
               <div className="row-between" style={{ gap: '0.5rem' }}>
                 <span>
-                  {isSub15 ? '🎒' : '🏆'} No <strong>{isSub15 ? 'Ranking Jovem' : 'Ranking Geral'}</strong> como <strong>{guestRankSaved.nickname}</strong> ({guestRankSaved.todayKm} km)!
+                  {isSub15 ? '⚡' : '🏆'} No <strong>{isSub15 ? 'Ranking Jovem' : 'Ranking Geral'}</strong> como <strong>{guestRankSaved.nickname}</strong> ({guestRankSaved.todayKm} km)!
                 </span>
                 {onOpenRanking && (
                   <button type="button" className="btn btn-primary btn-sm" onClick={onOpenRanking}>
@@ -1252,7 +1253,7 @@ export default function PlayView({
             ) : (
               <form onSubmit={handleGuestRankSubmit} className="stack-sm">
                 <div>
-                  <strong>{isSub15 ? '🎒 Entra no Ranking Jovem (sem login)' : '🏆 Entra no Ranking Geral (sem login)'}</strong>
+                  <strong>{isSub15 ? '⚡ Entra no Ranking Jovem (sem login)' : '🏆 Entra no Ranking Geral (sem login)'}</strong>
                 </div>
                 <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
                   <input

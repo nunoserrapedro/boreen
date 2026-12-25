@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Copy, Check, HelpCircle, MessageCircle, Play, RotateCcw, Send, Users } from 'lucide-react';
+import { Compass, Copy, Check, HelpCircle, MessageCircle, Play, RotateCcw, Send, Users, Zap } from 'lucide-react';
 import { apiFetch } from '../firebase.js';
 import { playChime, playSoftReject } from '../utils/sound.js';
 import { loadGuestNickname, saveGuestNickname } from '../utils/guestStorage.js';
@@ -666,13 +666,15 @@ export default function BombPartyView({ initialCode = '', profile }) {
                     className={`mode-toggle-btn sub15 ${division === 'sub15' ? 'active' : ''}`}
                     onClick={() => setDivision('sub15')}
                   >
-                    Jovem <span className="mode-toggle-tag">Sub-15</span>
+                    <Zap size={14} />
+                    Jovem
                   </button>
                   <button
                     type="button"
                     className={`mode-toggle-btn ${division === 'classic' ? 'active' : ''}`}
                     onClick={() => setDivision('classic')}
                   >
+                    <Compass size={14} />
                     Clássico
                   </button>
                 </div>
@@ -724,7 +726,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
   // ==========================
   const inviteUrl = `https://voltinha.pt/?bomba=${room.code}`;
   const waInviteHref = `https://api.whatsapp.com/send?text=${encodeURIComponent(
-    `💣 Entra na minha Bomba Voltinha (${room.division === 'sub15' ? 'Jovem Sub-15' : 'Clássico'})!\nCódigo: ${room.code}\n${inviteUrl}`
+    `💣 Entra na minha Bomba Voltinha (${room.division === 'sub15' ? 'Jovem' : 'Clássico'})!\nCódigo: ${room.code}\n${inviteUrl}`
   )}`;
 
   if (room.status === 'lobby') {
@@ -732,7 +734,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
       <div className="card stack-md">
         <div className="row-between" style={{ flexWrap: 'wrap', gap: '0.5rem' }}>
           <span className="category-tag">
-            💣 SALA BOMBA · {room.division === 'sub15' ? 'JOVEM SUB-15' : 'CLÁSSICO'}
+            💣 SALA BOMBA · {room.division === 'sub15' ? 'JOVEM' : 'CLÁSSICO'}
           </span>
           <div className="row" style={{ gap: '0.55rem' }}>
             <button

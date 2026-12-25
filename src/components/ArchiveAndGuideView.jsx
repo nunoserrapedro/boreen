@@ -120,7 +120,7 @@ export function ArchiveView({ journeys, user, appConfig = {}, onRequireSignIn, o
                     }
                   >
                     {j.isSub15
-                      ? '🎒 Pack Jovem'
+                      ? '⚡ Pack Jovem'
                       : j.id === 'natal-01'
                         ? '🎄 Especial'
                         : j.id === 'vinhos-01'

@@ -108,7 +108,7 @@ export default function GroupRoomView({
 
     sub15Map.set('sub15-08', {
       id: 'sub15-08',
-      title: '🎒 Música, Moda & Gaming',
+      title: '⚡ Música, Moda & Gaming',
       subtitle: 'Música, Sapatilhas, Videojogos, Gelados e Super-Heróis',
       badge: 'Favorito',
     });
@@ -119,9 +119,9 @@ export default function GroupRoomView({
         if (sub15Map.has(j.id)) continue;
         sub15Map.set(j.id, {
           id: j.id,
-          title: `🎒 ${j.theme || j.badgeLabel || `Voltinha Jovem #${j.number}`}`,
-          subtitle: `${j.badgeLabel || `Jovem #${j.number}`} · ${j.routeName || 'Sub-15'}`,
-          badge: 'Sub-15',
+          title: `⚡ ${j.theme || j.badgeLabel || `Voltinha Jovem #${j.number}`}`,
+          subtitle: `${(j.badgeLabel || `Jovem #${j.number}`).replace('🎒 ', '⚡ ')} · ${j.routeName || 'Jovem'}`,
+          badge: 'Jovem',
         });
       } else {
         if (classicMap.has(j.id)) continue;
@@ -486,7 +486,7 @@ export default function GroupRoomView({
                     if (sub15Packs[0]) setSelectedJourneyId(sub15Packs[0].id);
                   }}
                 >
-                  🎒 Jovem <span className="mode-toggle-tag">Sub-15</span>
+                  ⚡ Jovem
                 </button>
               </div>
               <div className="group-pack-list" style={{ maxHeight: showAllPacks ? '250px' : 'none' }}>
@@ -979,7 +979,7 @@ export default function GroupRoomView({
                 if (sub15Packs[0]) setNextRoundJourneyId(sub15Packs[0].id);
               }}
             >
-              🎒 Jovem <span className="mode-toggle-tag">Sub-15</span>
+              ⚡ Jovem
             </button>
           </div>
 

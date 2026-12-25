@@ -14,6 +14,7 @@ import { getAnimalForKm } from './src/data/animals.js';
 import { getRouteById } from './src/data/routes.js';
 import { DISTRICT_BY_ID, MACRO_REGIONS, isValidDistrictId } from './src/data/districts.js';
 import { GARAGE_AVATAR_MAP, computeUnlockedAvatars } from './src/data/garage.js';
+import { BOMB_TEEN_QUESTIONS } from './src/data/bombTeenDeck.js';
 import { levenshtein, matchAnswer, normalizePt, singularizePhrasePt } from './src/engine/matcher.js';
 import { judgeAnswerWithAI } from './src/engine/aiJudge.js';
 import {
@@ -6602,11 +6603,30 @@ function generateBombCode() {
   return out;
 }
 
+const BOMB_JOVEM_SKIP_RE =
+  /arvore|sopa|disciplina escolar|mochila|escritor|erva aromatica|ponte famosa|batalha|navegador|rei ou rainha|rio que passa|serra ou montanha|ave que existe|queijo|cancao tradicional|festa popular|castelo ou palacio|monumento|parque natural|lenda, conto|profissao|fruta cultivada|invencao, descoberta|instrumento musical/i;
+
 function buildBombDeck(allJourneys, division = 'sub15') {
   const isSub15 = division === 'sub15';
   const concise = [];
   const fallback = [];
   const seenPrompts = new Set();
+
+  if (isSub15) {
+    for (const tq of BOMB_TEEN_QUESTIONS) {
+      const pKey = normalizePt(tq.prompt || '');
+      if (!pKey || seenPrompts.has(pKey)) continue;
+      seenPrompts.add(pKey);
+      concise.push({
+        teenDeckId: tq.id,
+        category: tq.category || '',
+        prompt: tq.prompt,
+        ruleNote: tq.ruleNote || '',
+        answerCount: (tq.answers || []).length,
+      });
+    }
+  }
+
   for (const j of allJourneys || []) {
     if (isSub15 ? !j.isSub15 : Boolean(j.isSub15)) continue;
     for (let qi = 0; qi < (j.questions || []).length; qi++) {
@@ -6614,6 +6634,7 @@ function buildBombDeck(allJourneys, division = 'sub15') {
       if (!q || (q.answers || []).length < 25) continue;
       const pKey = normalizePt(q.prompt || '');
       if (!pKey || seenPrompts.has(pKey)) continue;
+      if (isSub15 && BOMB_JOVEM_SKIP_RE.test(pKey)) continue;
       seenPrompts.add(pKey);
       const item = {
         journeyId: j.id,
@@ -7044,8 +7065,13 @@ app.post('/api/bomb/:code/answer', async (req, res) => {
     const deckItem = preRoom.deck?.[preRoom.deckIndex];
     if (!deckItem) return res.status(500).json({ error: 'Pergunta indisponível.' });
 
-    const jSnap = await db.collection('journeys').doc(deckItem.journeyId).get();
-    const q = jSnap.exists ? jSnap.data()?.questions?.[deckItem.qIdx] : null;
+    let q = null;
+    if (deckItem.teenDeckId) {
+      q = BOMB_TEEN_QUESTIONS.find((item) => item.id === deckItem.teenDeckId) || null;
+    } else {
+      const jSnap = await db.collection('journeys').doc(deckItem.journeyId).get();
+      q = jSnap.exists ? jSnap.data()?.questions?.[deckItem.qIdx] : null;
+    }
     if (!q) return res.status(500).json({ error: 'Lista de respostas indisponível.' });
 
     const evalRes = matchAnswer(q, rawAnswer, { relaxedSpelling: preRoom.division === 'sub15' });
