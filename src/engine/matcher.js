@@ -141,6 +141,12 @@ function expandNormalizedVariants(rawText) {
 
     const noConn = stripConnectors(norm);
     if (noConn) set.add(noConn);
+
+    // Optional royal title prefix stripping as an extra variant (keeps "Rei Leão" intact while letting "Rei Dinis" / "Rei Felipe" match)
+    const noRoyal = norm.replace(/^(?:rei|rainha)\s+(?:d\s+)?/, '').trim();
+    if (noRoyal && noRoyal !== norm && noRoyal.length >= 4) {
+      set.add(noRoyal);
+    }
   }
 
   return set;
@@ -222,9 +228,9 @@ export function matchAnswer(question, rawInput, options = {}) {
   }
 
   // 2. Custom near-miss feedback (e.g. famous traps that don't qualify)
-  // Supports exact normalized match, phonetic equivalence (e.g. "Sirah" -> "Syrah"), and 1-edit typos (e.g. "Bacalhao" -> "Bacalhau").
+  // Supports exact normalized match, phonetic equivalence (e.g. "Sirah" -> "Syrah"), and 1-edit typos (e.g. "Bacalhao" -> "Bacalhau", "Rei Felipe" -> "Filipe").
   if (Array.isArray(question.nearMisses)) {
-    const inputPhonetic = norm.length >= 4 ? phoneticPt(norm) : '';
+    const fuzzyProbes = inputVariants.filter((v) => v.length >= 4 && !/^\d+$/.test(v));
     for (const nm of question.nearMisses) {
       const nmForms = new Set();
       for (const raw of [nm.text, ...(nm.aliases || [])]) {
@@ -233,13 +239,14 @@ export function matchAnswer(question, rawInput, options = {}) {
       if (inputVariants.some((v) => nmForms.has(v))) {
         return { status: 'near_miss', message: nm.reason };
       }
-      if (norm.length >= 4 && !/^\d+$/.test(norm)) {
+      for (const probe of fuzzyProbes) {
+        const probePhonetic = phoneticPt(probe);
         for (const f of nmForms) {
           if (f.length < 4) continue;
-          if (inputPhonetic && inputPhonetic === phoneticPt(f)) {
+          if (probePhonetic && probePhonetic === phoneticPt(f)) {
             return { status: 'near_miss', message: nm.reason };
           }
-          if (Math.abs(f.length - norm.length) <= 1 && levenshtein(norm, f) === 1) {
+          if (Math.abs(f.length - probe.length) <= 1 && levenshtein(probe, f) === 1) {
             return { status: 'near_miss', message: nm.reason };
           }
         }

@@ -73,6 +73,7 @@ const RAW_SEED_JOURNEYS = [
           { name: 'Bolo Podre', km: 100 },
           { name: 'Pão de Rala', aliases: ['pao de rala'], km: 100 },
           { name: 'Torta de Laranja', km: 75 },
+          { name: 'Farófias', aliases: ['farofia'], km: 55 },
           { name: 'Encharcada', aliases: ['encharcada alentejana'], km: 100 },
           { name: 'Pudim Molotof', aliases: ['molotof', 'molotov'], km: 55 },
           { name: 'Queijo de Figo', aliases: ['estrela de figo'], km: 100 },

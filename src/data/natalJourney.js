@@ -58,6 +58,7 @@ export const NATAL_SPECIAL_JOURNEY = {
         { name: 'Morgado', aliases: ['morgado do algarve'], km: 100 },
         { name: 'Bolo-Rei Escangalhado', aliases: ['bolo rei escangalhado'], km: 75 },
         { name: 'Doce de Abóbora com Nozes', aliases: ['doce de abobora'], km: 75 },
+        { name: 'Farófias', aliases: ['farofia'], km: 55 },
       ],
     },
     {
