@@ -1011,7 +1011,7 @@ export default function PlayView({
             {guestRankSaved ? (
               <div className="row-between" style={{ gap: '0.5rem' }}>
                 <span>
-                  🏆 No <strong>Ranking Geral</strong> como <strong>{guestRankSaved.nickname}</strong> ({guestRankSaved.todayKm} km)!
+                  {isSub15 ? '🎒' : '🏆'} No <strong>{isSub15 ? 'Ranking Jovem' : 'Ranking Geral'}</strong> como <strong>{guestRankSaved.nickname}</strong> ({guestRankSaved.todayKm} km)!
                 </span>
                 {onOpenRanking && (
                   <button type="button" className="btn btn-primary btn-sm" onClick={onOpenRanking}>
@@ -1022,7 +1022,7 @@ export default function PlayView({
             ) : (
               <form onSubmit={handleGuestRankSubmit} className="stack-sm">
                 <div>
-                  <strong>🏆 Entra no Ranking Geral (sem login)</strong>
+                  <strong>{isSub15 ? '🎒 Entra no Ranking Jovem (sem login)' : '🏆 Entra no Ranking Geral (sem login)'}</strong>
                 </div>
                 <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
                   <input

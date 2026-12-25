@@ -359,7 +359,7 @@ export default function FamilyPartyView({
         className={`mode-toggle-btn ${groupMode === 'remote' ? 'active' : ''}`}
         onClick={() => setGroupMode('remote')}
       >
-        📱 Cada um no seu telemóvel <span className="mode-toggle-tag">24h</span>
+        📱 Cada um no seu <span className="mode-toggle-tag">24h</span>
       </button>
       <button
         type="button"
@@ -368,7 +368,7 @@ export default function FamilyPartyView({
         className={`mode-toggle-btn ${groupMode === 'pass' ? 'active' : ''}`}
         onClick={() => setGroupMode('pass')}
       >
-        🤝 No mesmo telemóvel
+        🤝 Mesmo telemóvel
       </button>
     </div>
   );

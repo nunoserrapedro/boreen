@@ -91,6 +91,10 @@ export default function LeaguesView({
   const [myLeagues, setMyLeagues] = useState([]);
   const [globalData, setGlobalData] = useState({ players: [], sub15Players: [], leagueOfLeagues: [] });
   const [rankingDivision, setRankingDivision] = useState(gameMode === 'sub15' ? 'sub15' : 'classic');
+
+  useEffect(() => {
+    setRankingDivision(gameMode === 'sub15' ? 'sub15' : 'classic');
+  }, [gameMode]);
   const [period, setPeriod] = useState('today'); // 'today' | 'week' | 'month' | 'all' | 'streak'
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');

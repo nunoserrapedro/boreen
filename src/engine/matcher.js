@@ -156,8 +156,29 @@ function getAllForms(answer) {
   return Array.from(all);
 }
 
+function phoneticPt(norm) {
+  if (!norm) return '';
+  return norm
+    .replace(/ph/g, 'f')
+    .replace(/ch/g, 'x')
+    .replace(/qu(?=[ei])/g, 'k')
+    .replace(/gu(?=[ei])/g, 'g')
+    .replace(/c(?=[ei])/g, 's')
+    .replace(/z/g, 's')
+    .replace(/g(?=[ei])/g, 'j')
+    .replace(/c/g, 'k')
+    .replace(/y/g, 'i')
+    .replace(/w/g, 'u')
+    .replace(/(?<![ln])h/g, '')
+    .replace(/([a-z])\1+/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 /**
  * Evaluates a user's submitted text against a single question's answer list.
+ * Options:
+ *  - { relaxedSpelling: boolean } — enables kid-friendly phonetic + forgiving typo auto-matching (Voltinha Jovem)
  * Returns one of:
  *  - { status: 'matched', answer }
  *  - { status: 'disambiguate', message }
@@ -165,7 +186,8 @@ function getAllForms(answer) {
  *  - { status: 'did_you_mean', suggestions: [string] }
  *  - { status: 'no_match' }
  */
-export function matchAnswer(question, rawInput) {
+export function matchAnswer(question, rawInput, options = {}) {
+  const relaxedSpelling = Boolean(options?.relaxedSpelling);
   const norm = normalizePt(rawInput);
   if (!norm) {
     return { status: 'no_match' };
@@ -179,6 +201,23 @@ export function matchAnswer(question, rawInput) {
     const forms = getAllForms(ans);
     if (inputVariants.some((v) => forms.includes(v))) {
       return { status: 'matched', answer: ans };
+    }
+  }
+
+  // 1.5 Relaxed phonetic match for Voltinha Jovem (Sub-15): e.g. "pikaxu", "dinosauro", "amburguer", "harri poter"
+  if (relaxedSpelling && norm.length >= 3 && !/^\d+$/.test(norm)) {
+    const inputPhonetics = new Set(inputVariants.map(phoneticPt).filter((p) => p.length >= 3));
+    if (inputPhonetics.size > 0) {
+      const phoneticHits = [];
+      for (const ans of answers) {
+        const forms = getAllForms(ans);
+        if (forms.some((f) => inputPhonetics.has(phoneticPt(f)))) {
+          phoneticHits.push(ans);
+        }
+      }
+      if (phoneticHits.length === 1) {
+        return { status: 'matched', answer: phoneticHits[0] };
+      }
     }
   }
 
@@ -319,17 +358,29 @@ export function matchAnswer(question, rawInput) {
     }
   }
 
-  // 4. Typo-only "Quis dizer…?" suggestions (skip pure numbers and very short words)
+  // 4. Typo matching:
+  // - In Voltinha Jovem (relaxedSpelling): auto-accept forgiving spelling mistakes (up to 1-3 edits or phonetic slips)
+  // - In Clássico: show typo-only "Quis dizer…?" suggestions
   if (norm.length >= 4 && !/^\d+$/.test(norm)) {
-    const maxDist = norm.length <= 6 ? 1 : 2;
+    const maxDist = relaxedSpelling
+      ? norm.length <= 5
+        ? 1
+        : norm.length <= 9
+          ? 2
+          : 3
+      : norm.length <= 6
+        ? 1
+        : 2;
     const candidates = [];
     const seen = new Set();
     const checkInputs = [norm];
     const noGeoInput = stripGeoPrefix(norm);
     if (noGeoInput && noGeoInput.length >= 4) checkInputs.push(noGeoInput);
+    const inputPhonetics = relaxedSpelling ? checkInputs.map(phoneticPt).filter((p) => p.length >= 3) : [];
 
     for (const ans of answers) {
       let bestDist = Infinity;
+      let bestFirstMatch = false;
       const forms = getAllForms(ans);
       for (const probe of checkInputs) {
         for (const form of forms) {
@@ -337,20 +388,51 @@ export function matchAnswer(question, rawInput) {
           if (form.length < 4) continue;
           const dist = levenshtein(probe, form);
           if (dist > 0 && dist <= maxDist && dist < bestDist) {
-            if (form[0] === probe[0] || dist === 1 || probe.length >= 7) {
+            if (relaxedSpelling || form[0] === probe[0] || dist === 1 || probe.length >= 7) {
               bestDist = dist;
+              bestFirstMatch = form[0] === probe[0];
+            }
+          }
+        }
+      }
+      if (relaxedSpelling && bestDist > 1 && inputPhonetics.length > 0) {
+        for (const pProbe of inputPhonetics) {
+          const pMax = pProbe.length <= 5 ? 1 : 2;
+          for (const form of forms) {
+            const pForm = phoneticPt(form);
+            if (pForm.length < 3 || Math.abs(pForm.length - pProbe.length) > pMax) continue;
+            const pDist = levenshtein(pProbe, pForm);
+            if (pDist <= pMax && pDist < bestDist) {
+              bestDist = pDist;
+              bestFirstMatch = pForm[0] === pProbe[0];
             }
           }
         }
       }
       if (bestDist <= maxDist && !seen.has(ans.name)) {
         seen.add(ans.name);
-        candidates.push({ name: ans.name, dist: bestDist });
+        candidates.push({ ans, name: ans.name, dist: bestDist, firstMatch: bestFirstMatch });
       }
     }
 
     if (candidates.length > 0) {
-      candidates.sort((a, b) => a.dist - b.dist || a.name.localeCompare(b.name, 'pt'));
+      candidates.sort(
+        (a, b) =>
+          a.dist - b.dist ||
+          Number(b.firstMatch) - Number(a.firstMatch) ||
+          a.name.localeCompare(b.name, 'pt')
+      );
+      if (relaxedSpelling) {
+        const top = candidates[0];
+        const second = candidates[1];
+        const clearlyBest =
+          !second ||
+          top.dist < second.dist ||
+          (top.firstMatch && !second.firstMatch && top.dist <= 1);
+        if (clearlyBest) {
+          return { status: 'matched', answer: top.ans };
+        }
+      }
       return {
         status: 'did_you_mean',
         suggestions: candidates.slice(0, 3).map((c) => c.name),

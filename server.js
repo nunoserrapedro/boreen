@@ -780,7 +780,7 @@ app.post('/api/journeys/:id/check', async (req, res) => {
       return res.status(404).json({ error: 'Pergunta não encontrada.' });
     }
 
-    const result = matchAnswer(question, answer);
+    const result = matchAnswer(question, answer, { relaxedSpelling: Boolean(journey.isSub15) });
 
     if (result.status === 'matched') {
       const counts = journey.answerCounts?.[String(qIdx)] || {};
@@ -1107,7 +1107,7 @@ app.post('/api/journeys/:id/record-guest', async (req, res) => {
       const q = journey.questions[i];
       const submitted = rawAnswers[i];
       const text = typeof submitted?.answerText === 'string' ? submitted.answerText : '';
-      const matched = text ? matchAnswer(q, text) : { status: 'no_match' };
+      const matched = text ? matchAnswer(q, text, { relaxedSpelling: Boolean(journey.isSub15) }) : { status: 'no_match' };
       if (matched.status === 'matched') {
         matchedAny = true;
         const qMap = { ...(updatedAnswerCounts[String(i)] || {}) };
@@ -1143,7 +1143,7 @@ app.post('/api/journeys/:id/complete', requireAuth, async (req, res) => {
       return res.status(404).json({ error: 'Jornada não encontrada.' });
     }
     const journey = { id: journeySnap.id, ...journeySnap.data() };
-    if ((journey.dateStr || '') > todayLisbonStr) {
+    if (!journey.isSub15 && (journey.dateStr || '') > todayLisbonStr) {
       return res.status(403).json({ error: 'Esta jornada ainda não abriu.' });
     }
 
@@ -1168,7 +1168,7 @@ app.post('/api/journeys/:id/complete', requireAuth, async (req, res) => {
       const q = journey.questions[i];
       const submitted = rawAnswers[i];
       const text = typeof submitted?.answerText === 'string' ? submitted.answerText : '';
-      const matched = text ? matchAnswer(q, text) : { status: 'no_match' };
+      const matched = text ? matchAnswer(q, text, { relaxedSpelling: Boolean(journey.isSub15) }) : { status: 'no_match' };
 
       if (matched.status === 'matched') {
         const qMap = { ...(updatedAnswerCounts[String(i)] || {}) };
@@ -1532,8 +1532,8 @@ app.post('/api/leaderboard/guest-submit', async (req, res) => {
 
     const { todayJourney } = await getLisbonPartition();
     const journeyId = String(req.body?.journeyId || todayJourney?.id || '').trim();
-    if (!todayJourney || journeyId !== todayJourney.id) {
-      return res.status(400).json({ error: 'Só a Voltinha de hoje conta para o Ranking Geral.' });
+    if (!journeyId) {
+      return res.status(400).json({ error: 'Voltinha inválida.' });
     }
 
     const journeySnap = await db.collection('journeys').doc(journeyId).get();
@@ -1542,6 +1542,10 @@ app.post('/api/leaderboard/guest-submit', async (req, res) => {
     }
     const journey = { id: journeySnap.id, ...journeySnap.data() };
 
+    if (!journey.isSub15 && (!todayJourney || journeyId !== todayJourney.id)) {
+      return res.status(400).json({ error: 'Só a Voltinha de hoje conta para o Ranking Geral.' });
+    }
+
     const rawAnswers = Array.isArray(req.body?.answers) ? req.body.answers.slice(0, 7) : [];
     const answerCounts = journey.answerCounts || {};
     let totalKm = 0;
@@ -1549,7 +1553,7 @@ app.post('/api/leaderboard/guest-submit', async (req, res) => {
       const q = journey.questions[i];
       const submitted = rawAnswers[i];
       const text = typeof submitted?.answerText === 'string' ? submitted.answerText : '';
-      const matched = text ? matchAnswer(q, text) : { status: 'no_match' };
+      const matched = text ? matchAnswer(q, text, { relaxedSpelling: Boolean(journey.isSub15) }) : { status: 'no_match' };
       if (matched.status === 'matched') {
         const qMap = answerCounts[String(i)] || {};
         totalKm += resolveVerifiedKm({
@@ -2793,7 +2797,7 @@ app.post('/api/group-sessions/:code/submit', optionalAuth, async (req, res) => {
     const verifiedAnswers = (journey.questions || []).map((q, idx) => {
       const submitted = rawAnswers[idx] || {};
       const text = String(submitted.answerText || submitted.canonicalName || '').trim();
-      const matched = text ? matchAnswer(q, text) : { status: 'no_match' };
+      const matched = text ? matchAnswer(q, text, { relaxedSpelling: Boolean(journey.isSub15) }) : { status: 'no_match' };
       if (matched.status === 'matched') {
         const qCounts = answerCounts[String(idx)] || {};
         const km = resolveVerifiedKm({

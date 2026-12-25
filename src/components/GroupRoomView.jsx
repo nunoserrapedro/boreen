@@ -511,7 +511,7 @@ export default function GroupRoomView({
     return (
       <div className="card stack-md">
         <div className="row-between">
-          <span className="natal-kicker">👥 SALA DE GRUPO · VÁLIDA 24H</span>
+          <span className="category-tag">👥 SALA DE GRUPO · VÁLIDA 24H</span>
           <button
             type="button"
             className="btn btn-secondary btn-sm"
@@ -554,7 +554,7 @@ export default function GroupRoomView({
             style={{ width: '100%' }}
           >
             {copied ? <Check size={15} /> : <Copy size={15} />}
-            {copied ? 'Link copiado!' : `Copiar link (${inviteUrl})`}
+            {copied ? 'Link copiado!' : 'Copiar link de convite'}
           </button>
         </div>
 
@@ -625,29 +625,42 @@ export default function GroupRoomView({
         </div>
 
         {phase === 'playing' ? (
-          <form className="stack-sm" onSubmit={handleCheckAnswer}>
-            <div className="boreen-input-dock">
-              <div
-                className={`boreen-timer-ring ${timerClass}`}
-                style={{ '--pct': `${pctTime}%` }}
-                aria-label={`${timeLeft} segundos restantes`}
-              >
-                <span className="boreen-timer-num">{timeLeft}</span>
-              </div>
-              <input
-                ref={inputRef}
-                className="input boreen-dock-input"
-                placeholder="Escreve a tua resposta…"
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                autoComplete="off"
-                autoCorrect="off"
-                spellCheck="false"
-                disabled={checking}
-              />
-              <button type="submit" className="btn btn-primary boreen-dock-go" disabled={checking || !input.trim()}>
-                {checking ? '…' : 'Ir'}
-              </button>
+          <div className="stack-sm">
+            <div className={`answer-dock boreen-input-dock ${timerClass}`}>
+              <form className="boreen-dock-form" onSubmit={handleCheckAnswer}>
+                <div
+                  className={`boreen-ring-wrap ${timerClass}`}
+                  aria-live="polite"
+                  title={`${timeLeft}s restantes`}
+                >
+                  <svg viewBox="0 0 44 44" className="boreen-ring-svg">
+                    <circle cx="22" cy="22" r="18" className="boreen-ring-track" />
+                    <circle
+                      cx="22"
+                      cy="22"
+                      r="18"
+                      className={`boreen-ring-prog ${timerClass}`}
+                      strokeDasharray={2 * Math.PI * 18}
+                      strokeDashoffset={(2 * Math.PI * 18) * (1 - Math.max(0, Math.min(1, pctTime / 100)))}
+                    />
+                  </svg>
+                  <span className={`boreen-ring-num ${timerClass}`}>{timeLeft}</span>
+                </div>
+                <input
+                  ref={inputRef}
+                  className="input answer-input"
+                  placeholder="Escreve a tua resposta…"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck="false"
+                  disabled={checking}
+                />
+                <button type="submit" className="btn btn-primary boreen-dock-go" disabled={checking || !input.trim()}>
+                  {checking ? '…' : 'Ir'}
+                </button>
+              </form>
             </div>
 
             {feedback && (
@@ -673,7 +686,7 @@ export default function GroupRoomView({
                 Passar
               </button>
             </div>
-          </form>
+          </div>
         ) : (
           <div className="stack-md" style={{ textAlign: 'center', position: 'relative' }}>
             {currentReveal?.matched && <CelebrationBurst km={currentReveal.km} />}
@@ -739,7 +752,7 @@ export default function GroupRoomView({
       <div className="card stack-md">
         <div className="row-between">
           <div>
-            <span className="natal-kicker">
+            <span className="category-tag">
               👥 SALA {sess?.code} · {isExpired ? 'ENCERRADA (24H)' : `ABERTA ${formatRemaining24h(roomData?.msRemaining)}`}
             </span>
             <h2 style={{ fontSize: '1.45rem', marginTop: '0.3rem' }}>
