@@ -6062,17 +6062,17 @@ body.bomb-screen-shake {
 }
 
 [data-theme='dark'] {
-  --scene-sky-top: #12141a;
-  --scene-sky-bot: #1f1c19;
-  --scene-sun: #f2c97d;
-  --scene-cloud: rgba(245, 243, 238, 0.16);
-  --scene-hill-far: #201e1c;
-  --scene-hill-near: #2a2724;
-  --scene-house: #3a3530;
-  --scene-road: #131210;
-  --scene-road-dash: rgba(245, 243, 238, 0.25);
-  --scene-bomb-top: #151417;
-  --scene-bomb-bot: #211c19;
+  --scene-sky-top: #141926;
+  --scene-sky-bot: #29221d;
+  --scene-sun: #f5cd7e;
+  --scene-cloud: rgba(245, 243, 238, 0.24);
+  --scene-hill-far: #26262e;
+  --scene-hill-near: #34302b;
+  --scene-house: #5c554d;
+  --scene-road: #161513;
+  --scene-road-dash: rgba(245, 243, 238, 0.34);
+  --scene-bomb-top: #171822;
+  --scene-bomb-bot: #29201c;
 }
 
 .pt-scene-card {

@@ -1082,6 +1082,12 @@ export default function PlayView({
       )}
 
       <div className="card stack-md summary-hero-card">
+        <PortugueseRoadScene
+          km={animatedTotalKm}
+          routeName={journey.route?.name || 'Voltinha'}
+          stepLabel={`${animatedTotalKm} / 700 km`}
+          variant="play"
+        />
         <div className="summary-hero-head">
           <span className="category-tag summary-hero-eyebrow">
             {journey.badgeLabel
