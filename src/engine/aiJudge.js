@@ -151,3 +151,103 @@ export async function judgeAnswerWithAI({
     clearTimeout(timer);
   }
 }
+
+const bombAiCache = new Map();
+
+/**
+ * Turbo live AI judge for Bomba Voltinha (~400-700ms, 2.5s hard timeout).
+ * Skips Wikipedia lookup for speed and caches results in memory so repeated
+ * answers resolve in 0ms.
+ */
+export async function judgeBombAnswerFast({
+  prompt,
+  ruleNote = '',
+  category = '',
+  existingSample = [],
+  submittedText,
+  isSub15 = false,
+}) {
+  const cleanText = String(submittedText || '').trim();
+  if (cleanText.length < 2 || cleanText.length > 50) {
+    return { evaluated: false, valid: false };
+  }
+
+  const cacheKey = `${String(prompt || '').toLowerCase().trim()}::${cleanText.toLowerCase()}`;
+  if (bombAiCache.has(cacheKey)) {
+    return bombAiCache.get(cacheKey);
+  }
+
+  let token = '';
+  try {
+    token = await getVertexAccessToken();
+  } catch {
+    return { evaluated: false, valid: false };
+  }
+  if (!token) return { evaluated: false, valid: false };
+
+  const endpoint = `https://${VERTEX_LOCATION}-aiplatform.googleapis.com/v1/projects/${GCP_PROJECT}/locations/${VERTEX_LOCATION}/publishers/google/models/${VERTEX_MODEL}:generateContent`;
+
+  const systemPrompt = [
+    'És o juiz ultrarrápido do jogo português Bomba Voltinha.',
+    'Decide se a resposta do jogador é factualmente válida para a pergunta e regra.',
+    'Sê justo com pequenos erros ortográficos ou nomes populares (ex: "nike", "cr7", "stranger things", "crumbl"), mas rejeita respostas inventadas, vagas demais, erradas ou insultos.',
+    'Responde APENAS JSON: {"valid": boolean, "canonicalName": string, "km": 55|75|100}.',
+  ].join('\n');
+
+  const userPrompt = [
+    `Modo: ${isSub15 ? 'Jovem' : 'Clássico'}`,
+    `Categoria: ${category}`,
+    `Pergunta: ${prompt}`,
+    ruleNote ? `Regra: ${ruleNote}` : '',
+    existingSample.length > 0 ? `Exemplos válidos: ${existingSample.slice(0, 8).join(', ')}` : '',
+    `Resposta: "${cleanText}"`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2500);
+
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+        generationConfig: {
+          temperature: 0.05,
+          maxOutputTokens: 110,
+          responseMimeType: 'application/json',
+        },
+      }),
+    });
+
+    if (!res.ok) return { evaluated: false, valid: false };
+    const data = await res.json();
+    const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const parsed = JSON.parse(rawJson);
+    const result = {
+      evaluated: true,
+      valid: Boolean(parsed?.valid),
+      canonicalName: String(parsed?.canonicalName || cleanText).trim().slice(0, 56) || cleanText,
+      km: [55, 75, 100].includes(Number(parsed?.km)) ? Number(parsed.km) : 75,
+    };
+
+    if (bombAiCache.size > 1000) {
+      const firstKey = bombAiCache.keys().next().value;
+      if (firstKey) bombAiCache.delete(firstKey);
+    }
+    bombAiCache.set(cacheKey, result);
+    return result;
+  } catch {
+    return { evaluated: false, valid: false };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+

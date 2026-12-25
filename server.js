@@ -16,7 +16,7 @@ import { DISTRICT_BY_ID, MACRO_REGIONS, isValidDistrictId } from './src/data/dis
 import { GARAGE_AVATAR_MAP, computeUnlockedAvatars } from './src/data/garage.js';
 import { BOMB_TEEN_QUESTIONS } from './src/data/bombTeenDeck.js';
 import { levenshtein, matchAnswer, normalizePt, singularizePhrasePt } from './src/engine/matcher.js';
-import { judgeAnswerWithAI } from './src/engine/aiJudge.js';
+import { judgeAnswerWithAI, judgeBombAnswerFast } from './src/engine/aiJudge.js';
 import {
   DEFAULT_COOLDOWN_DAYS,
   addDaysToDateStr,
@@ -7074,7 +7074,34 @@ app.post('/api/bomb/:code/answer', async (req, res) => {
     }
     if (!q) return res.status(500).json({ error: 'Lista de respostas indisponível.' });
 
-    const evalRes = matchAnswer(q, rawAnswer, { relaxedSpelling: preRoom.division === 'sub15' });
+    const submittedAtMs = Date.now();
+    let evalRes = matchAnswer(q, rawAnswer, { relaxedSpelling: preRoom.division === 'sub15' });
+    let aiVerified = false;
+
+    // Turbo Live AI Judge fallback (~400-700ms) when local list doesn't have the answer
+    if (
+      evalRes.status === 'no_match' &&
+      rawAnswer.length >= 2 &&
+      preRoom.status === 'playing' &&
+      preRoom.activePlayerId === playerId &&
+      (!preRoom.turnEndsAtMs || submittedAtMs < preRoom.turnEndsAtMs)
+    ) {
+      const aiRes = await judgeBombAnswerFast({
+        prompt: q.prompt,
+        ruleNote: q.ruleNote || '',
+        category: q.category || '',
+        existingSample: (q.answers || []).slice(0, 8).map((a) => a.name),
+        submittedText: rawAnswer,
+        isSub15: preRoom.division === 'sub15',
+      });
+      if (aiRes?.evaluated && aiRes?.valid && aiRes.canonicalName) {
+        evalRes = {
+          status: 'matched',
+          answer: { name: aiRes.canonicalName, km: aiRes.km || 75 },
+        };
+        aiVerified = true;
+      }
+    }
 
     const txOutcome = await db.runTransaction(async (tx) => {
       const snap = await tx.get(ref);
@@ -7082,8 +7109,9 @@ app.post('/api/bomb/:code/answer', async (req, res) => {
       const room = snap.data();
       const now = Date.now();
 
-      // Atomic timeout check before accepting answer
-      if (room.status === 'playing' && room.turnEndsAtMs && now >= room.turnEndsAtMs) {
+      // Clock-safe timeout check: evaluate against submittedAtMs so AI check latency never penalizes the player
+      const checkMs = evalRes.status === 'matched' ? submittedAtMs : now;
+      if (room.status === 'playing' && room.turnEndsAtMs && checkMs >= room.turnEndsAtMs) {
         const timedOut = computeBombTimeoutState(room, now);
         tx.update(ref, {
           players: timedOut.players,
@@ -7120,7 +7148,7 @@ app.post('/api/bomb/:code/answer', async (req, res) => {
               evalRes.message ||
               (evalRes.status === 'did_you_mean'
                 ? `Quiseste dizer ${(evalRes.suggestions || [])[0]}?`
-                : `"${rawAnswer}" não está na lista — tenta outra rápido!`),
+                : `"${rawAnswer}" não conta — tenta outra rápido!`),
             suggestions: evalRes.suggestions || [],
           },
         };
@@ -7160,16 +7188,20 @@ app.post('/api/bomb/:code/answer', async (req, res) => {
       const usedAnswers = [...(room.usedAnswers || []), canonical];
       const recentPasses = [
         ...(room.recentPasses || []).slice(-7),
-        { playerName: me?.name || 'Jogador', answer: canonical, km, isRare },
+        { playerName: me?.name || 'Jogador', answer: canonical, km, isRare, aiVerified },
       ];
       const lastEvent = {
         type: isRare ? 'rare_pass' : 'pass',
         playerName: me?.name || 'Jogador',
-        message: healed
-          ? `⚡ RARA! ${me?.name} disse "${canonical}" (${km} km) e recuperou +1 🥧!`
-          : isRare
-            ? `⚡ RARA! ${me?.name} passou a bomba com "${canonical}" (${km} km)!`
-            : `✅ ${me?.name} passou a bomba com "${canonical}"!`,
+        message: aiVerified
+          ? healed
+            ? `🤖✨ IA aceitou! ${me?.name} disse "${canonical}" e recuperou +1 🥧!`
+            : `🤖✨ IA aceitou! ${me?.name} passou com "${canonical}"!`
+          : healed
+            ? `⚡ RARA! ${me?.name} disse "${canonical}" (${km} km) e recuperou +1 🥧!`
+            : isRare
+              ? `⚡ RARA! ${me?.name} passou a bomba com "${canonical}" (${km} km)!`
+              : `✅ ${me?.name} passou a bomba com "${canonical}"!`,
         at: now,
       };
 
@@ -7204,10 +7236,38 @@ app.post('/api/bomb/:code/answer', async (req, res) => {
           km,
           isRare,
           healed,
+          aiVerified,
           room: serializeBombRoom(updated),
         },
       };
     });
+
+    // Self-learning: add AI-verified answer into runtime/Firestore deck for 2ms future matches
+    if (aiVerified && txOutcome.httpStatus === 200 && txOutcome.body?.status === 'matched') {
+      const learnedName = txOutcome.body.canonical;
+      const learnedKm = txOutcome.body.km || 75;
+      const learnedNorm = normalizePt(learnedName);
+      if (deckItem.teenDeckId) {
+        const already = (q.answers || []).some((a) => normalizePt(a.name) === learnedNorm);
+        if (!already) q.answers.push({ name: learnedName, km: learnedKm });
+      } else if (deckItem.journeyId) {
+        db.collection('journeys')
+          .doc(deckItem.journeyId)
+          .get()
+          .then((jSnap) => {
+            if (!jSnap.exists) return;
+            const jData = jSnap.data();
+            const qs = [...(jData.questions || [])];
+            const targetQ = qs[deckItem.qIdx];
+            if (!targetQ) return;
+            const exists = (targetQ.answers || []).some((a) => normalizePt(a.name) === learnedNorm);
+            if (exists) return;
+            targetQ.answers = [...(targetQ.answers || []), { name: learnedName, km: learnedKm }];
+            return jSnap.ref.update({ questions: qs });
+          })
+          .catch(() => {});
+      }
+    }
 
     return res.status(txOutcome.httpStatus).json(txOutcome.body);
   } catch (err) {
