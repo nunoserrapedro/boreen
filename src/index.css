@@ -4400,6 +4400,205 @@ body {
   }
 }
 
+/* =========================================================================
+   GARAGEM DA VOLTINHA, MINI PROFILE CARD & TROPHY SHELF
+   ========================================================================= */
+.player-avatar-icon {
+  display: inline-block;
+  margin-right: 0.36rem;
+  font-size: 1.05rem;
+  line-height: 1;
+  vertical-align: -1px;
+}
+
+.scenic-custom-vehicle {
+  display: inline-block;
+  font-size: 1.65rem;
+  line-height: 1;
+  transform: scaleX(-1);
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25));
+}
+
+.scenic-custom-vehicle.no-flip {
+  transform: rotate(45deg);
+}
+
+.garage-panel {
+  padding: 0.9rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle, #f7f4ec);
+  border: 1.5px solid var(--border);
+}
+
+.garage-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 0.5rem;
+}
+
+.garage-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.18rem;
+  padding: 0.65rem 0.45rem;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--surface, #ffffff);
+  color: var(--ink);
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.garage-item.unlocked:hover:not(:disabled) {
+  border-color: var(--azulejo);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(15, 76, 129, 0.1);
+}
+
+.garage-item.equipped {
+  border-color: var(--olive, #2d6a4f);
+  background: rgba(45, 106, 79, 0.08);
+  box-shadow: 0 0 0 1px var(--olive, #2d6a4f);
+}
+
+.garage-item.locked {
+  opacity: 0.56;
+  cursor: not-allowed;
+  background: rgba(0, 0, 0, 0.02);
+}
+
+.garage-item-emoji {
+  font-size: 1.75rem;
+  line-height: 1.1;
+}
+
+.garage-item-name {
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+
+.garage-item-meta {
+  font-size: 0.69rem;
+  line-height: 1.25;
+  color: var(--ink-muted);
+}
+
+.garage-item.equipped .garage-item-meta {
+  color: var(--olive, #2d6a4f);
+  font-weight: 800;
+}
+
+.garage-trophies-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.mini-profile-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.mini-profile-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.mini-profile-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--surface, #ffffff);
+  border: 1.5px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.45rem;
+  flex-shrink: 0;
+}
+
+.mini-profile-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.mini-profile-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  font-size: 0.92rem;
+}
+
+.mini-profile-vehicle-tag {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: var(--azulejo-soft);
+  color: var(--azulejo);
+}
+
+.mini-profile-stats {
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+.mini-profile-trophies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.34rem;
+}
+
+.mini-profile-no-trophies {
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+  font-style: italic;
+}
+
+.trophy-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.24rem;
+  padding: 0.22rem 0.54rem;
+  border-radius: 999px;
+  background: var(--ochre-soft, #fdf3d7);
+  border: 1px solid rgba(214, 150, 34, 0.38);
+  color: var(--ink);
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.trophy-chip.locked {
+  background: rgba(0, 0, 0, 0.03);
+  border-color: var(--border);
+  color: var(--ink-muted);
+  opacity: 0.5;
+  filter: grayscale(0.9);
+}
+
+.trophy-chip-count {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--azulejo);
+}
+
+@media (max-width: 680px) {
+  .garage-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 
 
 

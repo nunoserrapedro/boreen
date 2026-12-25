@@ -61,6 +61,7 @@ export default function App() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [approvedAppeals, setApprovedAppeals] = useState([]);
   const [nudges, setNudges] = useState([]);
+  const [garage, setGarage] = useState({ avatarId: 'classic', unlockedAvatars: ['classic'], trophies: {} });
   const [archiveList, setArchiveList] = useState([]);
 
   // Playing an archive journey
@@ -259,11 +260,15 @@ export default function App() {
       const inboxUrl = user
         ? '/api/nudges/inbox'
         : `/api/nudges/inbox?guestId=${encodeURIComponent(guestId)}`;
-      const [todayRes, listRes, cfgRes, nudgeRes] = await Promise.all([
+      const garageUrl = user
+        ? '/api/garage/me'
+        : `/api/garage/me?guestId=${encodeURIComponent(guestId)}`;
+      const [todayRes, listRes, cfgRes, nudgeRes, garageRes] = await Promise.all([
         apiFetch('/api/journeys/today'),
         apiFetch('/api/journeys'),
         apiFetch('/api/config').catch(() => ({})),
         apiFetch(inboxUrl).catch(() => ({ nudges: [] })),
+        apiFetch(garageUrl).catch(() => null),
       ]);
       setTodayJourney(todayRes.journey);
       setTodayRun(todayRes.existingRun || null);
@@ -271,6 +276,9 @@ export default function App() {
       setIsAdmin(Boolean(todayRes.isAdmin));
       setApprovedAppeals(todayRes.newlyApprovedAppeals || []);
       setNudges(Array.isArray(nudgeRes?.nudges) ? nudgeRes.nudges : []);
+      if (garageRes && garageRes.avatarId) {
+        setGarage(garageRes);
+      }
       setArchiveList(listRes.journeys || []);
       setAppConfig(cfgRes || {});
     } catch (err) {
@@ -564,6 +572,7 @@ export default function App() {
             profile={profile}
             appConfig={appConfig}
             visualTheme={visualTheme}
+            avatarId={garage.avatarId}
             activeChallenge={activeChallenge}
             onDismissChallenge={dismissChallenge}
             onPlayPraias={() => handleOpenArchivePlay('praias-01')}
@@ -607,6 +616,8 @@ export default function App() {
           <LeaguesView
             user={user}
             profile={profile}
+            garage={garage}
+            onGarageUpdate={setGarage}
             initialInviteCode={initialLeagueCode}
             onRequireSignIn={handleSignIn}
             onProfileRefresh={fetchGameData}

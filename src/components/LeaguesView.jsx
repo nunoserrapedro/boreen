@@ -22,6 +22,7 @@ import {
   saveGuestNickname,
 } from '../utils/guestStorage.js';
 import DistrictBattleCard from './DistrictBattleCard.jsx';
+import { GARAGE_AVATARS, TROPHY_BADGES, getAvatarById } from '../data/garage.js';
 
 const SUBTAB_KEY = 'voltinha_leagues_subtab_v1';
 
@@ -69,6 +70,8 @@ function getLeagueWhatsAppHref(leagueName, code, focusLabel = '') {
 export default function LeaguesView({
   user,
   profile,
+  garage = { avatarId: 'classic', unlockedAvatars: ['classic'], trophies: {} },
+  onGarageUpdate,
   initialInviteCode = '',
   onRequireSignIn,
   onProfileRefresh,
@@ -155,33 +158,141 @@ export default function LeaguesView({
     }
   }
 
-  function renderNudgeBarRow(rowKey, toId, toName, colSpan) {
+  // Garagem da Voltinha state
+  const [showGarage, setShowGarage] = useState(false);
+  const [equippingAvatar, setEquippingAvatar] = useState('');
+  const [garageNotice, setGarageNotice] = useState('');
+
+  async function handleEquipAvatar(avatarId) {
+    if (equippingAvatar) return;
+    setEquippingAvatar(avatarId);
+    setGarageNotice('');
+    try {
+      const res = await apiFetch('/api/garage/avatar', {
+        method: 'POST',
+        body: JSON.stringify({
+          avatarId,
+          guestId: user ? undefined : getPersistentGuestId(),
+        }),
+      });
+      if (res?.ok) {
+        onGarageUpdate?.({
+          ...garage,
+          avatarId: res.avatarId,
+          unlockedAvatars: res.unlockedAvatars || garage.unlockedAvatars,
+          trophies: res.trophies || garage.trophies,
+        });
+        const av = getAvatarById(res.avatarId);
+        setGarageNotice(`✅ ${av.emoji} ${av.name} equipado na estrada e nos rankings!`);
+        // Optimistically update avatar in loaded ranking & league rows
+        const actorId = user?.uid || `guest_${getPersistentGuestId()}`;
+        setGlobalData((prev) => ({
+          ...prev,
+          players: (prev.players || []).map((p) =>
+            p.id === actorId ? { ...p, avatarId: res.avatarId } : p
+          ),
+        }));
+        setMyLeagues((prev) =>
+          prev.map((lg) => ({
+            ...lg,
+            members: (lg.members || []).map((m) =>
+              m.uid === actorId ? { ...m, avatarId: res.avatarId } : m
+            ),
+          }))
+        );
+      }
+    } catch (err) {
+      setGarageNotice(err.message || 'Erro ao equipar veículo.');
+    } finally {
+      setEquippingAvatar('');
+    }
+  }
+
+  function renderNudgeBarRow(rowKey, playerObj, colSpan, isMe = false) {
+    const toId = playerObj.id || playerObj.uid;
+    const toName = playerObj.nickname || 'Viajante';
+    const av = getAvatarById(playerObj.avatarId);
+    const trophyMap = playerObj.trophies || {};
+    const earnedTrophies = TROPHY_BADGES.filter((b) => (trophyMap[b.id] || 0) > 0);
     const fb = nudgeFeedback && nudgeFeedback.key === rowKey ? nudgeFeedback : null;
+
     return (
       <tr className="nudge-bar-row">
         <td colSpan={colSpan} className="nudge-bar-cell">
-          <div className="nudge-bar-inner">
-            <span className="nudge-bar-label">Mandar a {toName}:</span>
-            <div className="nudge-pills">
-              {NUDGE_OPTIONS.map((opt) => (
+          <div className="mini-profile-card">
+            <div className="mini-profile-head">
+              <span className="mini-profile-avatar" title={av.name}>{av.emoji}</span>
+              <div className="mini-profile-meta">
+                <div className="mini-profile-name-row">
+                  <strong>{toName}</strong>
+                  <span className="mini-profile-vehicle-tag">{av.name}</span>
+                </div>
+                <span className="mini-profile-stats">
+                  {playerObj.allTimeKm || 0} km totais · {playerObj.daysPlayed || 1}{' '}
+                  {(playerObj.daysPlayed || 1) === 1 ? 'dia' : 'dias'}
+                  {(playerObj.bestStreak || 0) > 1 ? ` · 🔥 ${playerObj.bestStreak}d série` : ''}
+                </span>
+              </div>
+            </div>
+
+            {earnedTrophies.length > 0 ? (
+              <div className="mini-profile-trophies">
+                {earnedTrophies.map((b) => {
+                  const count = trophyMap[b.id] || 1;
+                  return (
+                    <span key={b.id} className="trophy-chip" title={b.desc}>
+                      <span>{b.emoji}</span>
+                      <span>{b.label}</span>
+                      {count > 1 && <span className="trophy-chip-count">×{count}</span>}
+                    </span>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="mini-profile-no-trophies">
+                Ainda sem troféus raros — continua na estrada!
+              </div>
+            )}
+
+            {isMe ? (
+              <div style={{ marginTop: '0.2rem' }}>
                 <button
-                  key={opt.type}
                   type="button"
-                  className="nudge-pill-btn"
-                  disabled={nudgeSending}
+                  className="btn btn-secondary btn-sm"
                   onClick={(e) => {
                     e.stopPropagation();
-                    handleSendNudge(rowKey, toId, toName, opt.type);
+                    setShowGarage(true);
+                    setActiveNudgeKey(null);
                   }}
                 >
-                  <span>{opt.emoji}</span>
-                  <span>{opt.label}</span>
+                  {av.emoji} Abrir a minha Garagem
                 </button>
-              ))}
-            </div>
-            {fb && (
-              <div className={`nudge-feedback ${fb.isError ? 'error' : 'ok'}`}>
-                {fb.text}
+              </div>
+            ) : (
+              <div className="nudge-bar-inner">
+                <span className="nudge-bar-label">Mandar reação a {toName}:</span>
+                <div className="nudge-pills">
+                  {NUDGE_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.type}
+                      type="button"
+                      className="nudge-pill-btn"
+                      disabled={nudgeSending}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleSendNudge(rowKey, toId, toName, opt.type);
+                      }}
+                    >
+                      <span>{opt.emoji}</span>
+                      <span>{opt.label}</span>
+                    </button>
+                  ))}
+                </div>
+                {fb && (
+                  <div className={`nudge-feedback ${fb.isError ? 'error' : 'ok'}`}>
+                    {fb.text}
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -235,12 +346,19 @@ export default function LeaguesView({
       const mineUrl = user
         ? '/api/leagues/mine'
         : `/api/leagues/mine?guestId=${encodeURIComponent(guestId)}${hasGuestRun ? '&playedToday=1' : ''}`;
-      const [gData, mData] = await Promise.all([
+      const garageUrl = user
+        ? '/api/garage/me'
+        : `/api/garage/me?guestId=${encodeURIComponent(guestId)}`;
+      const [gData, mData, garageRes] = await Promise.all([
         apiFetch('/api/leagues/global'),
         apiFetch(mineUrl),
+        apiFetch(garageUrl).catch(() => null),
       ]);
       setGlobalData(gData);
       setMyLeagues(mData.leagues || []);
+      if (garageRes && garageRes.avatarId) {
+        onGarageUpdate?.(garageRes);
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -560,7 +678,7 @@ export default function LeaguesView({
 
                   {lg.members.length > 1 && (
                     <p className="nudge-hint">
-                      Toca num jogador para mandar um aplauso ou picardia 👏🔥👑🐢🤡
+                      Toca num jogador para ver troféus e mandar uma reação 👏🔥👑🐢🤡
                     </p>
                   )}
 
@@ -579,6 +697,7 @@ export default function LeaguesView({
                           const isMe = m.uid === myRankingId;
                           const rowKey = `league_${lg.id}_${m.uid}`;
                           const isExpanded = activeNudgeKey === rowKey;
+                          const mAv = getAvatarById(m.avatarId);
                           const val =
                             lg.focusType === 'special'
                               ? `${m.allTimeKm || m.todayKm || 0} km`
@@ -596,24 +715,21 @@ export default function LeaguesView({
                           return (
                             <React.Fragment key={m.uid}>
                               <tr
-                                className={
-                                  isMe
-                                    ? 'ranking-row-me'
-                                    : `ranking-row-clickable${isExpanded ? ' active' : ''}`
-                                }
-                                onClick={!isMe ? () => toggleNudgeRow(rowKey) : undefined}
-                                title={!isMe ? `Toca para mandar uma reação a ${m.nickname}` : undefined}
+                                className={`ranking-row-clickable${isMe ? ' ranking-row-me' : ''}${isExpanded ? ' active' : ''}`}
+                                onClick={() => toggleNudgeRow(rowKey)}
+                                title={`Toca para ver troféus de ${m.nickname}`}
                               >
                                 <td style={{ fontWeight: 700, color: 'var(--ink-muted)' }}>{idx + 1}</td>
                                 <td style={{ fontWeight: isMe ? 700 : 500 }}>
-                                  {m.hasCrown && <Crown size={15} color="var(--ochre)" style={{ marginRight: '0.35rem', verticalAlign: '-2px' }} />}
+                                  <span className="player-avatar-icon" title={mAv.name}>{mAv.emoji}</span>
+                                  {m.hasCrown && <Crown size={14} color="var(--ochre)" style={{ marginRight: '0.28rem', verticalAlign: '-2px' }} />}
                                   {m.nickname}
                                   {isMe ? ' (tu)' : <span className="nudge-row-cue" aria-hidden="true">👋</span>}
                                 </td>
                                 <td style={{ fontWeight: 700, color: 'var(--azulejo)' }}>{val}</td>
                                 <td style={{ color: 'var(--ink-muted)' }}>{m.daysPlayed}</td>
                               </tr>
-                              {isExpanded && renderNudgeBarRow(rowKey, m.uid, m.nickname, 4)}
+                              {isExpanded && renderNudgeBarRow(rowKey, m, 4, isMe)}
                             </React.Fragment>
                           );
                         })}
@@ -824,6 +940,99 @@ export default function LeaguesView({
                           : `${myGlobalEntry.allTimeKm} km totais`}
                 </strong>
               </span>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setShowGarage((v) => !v)}
+              >
+                {getAvatarById(garage.avatarId).emoji} {showGarage ? 'Fechar Garagem' : 'Garagem'}
+              </button>
+            </div>
+          )}
+
+          {!myGlobalEntry && (
+            <div className="row" style={{ justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setShowGarage((v) => !v)}
+              >
+                {getAvatarById(garage.avatarId).emoji} {showGarage ? 'Fechar Garagem' : 'A Minha Garagem'}
+              </button>
+            </div>
+          )}
+
+          {showGarage && (
+            <div className="garage-panel stack-sm">
+              <div className="row-between">
+                <div>
+                  <strong style={{ fontSize: '1.02rem' }}>🚗 A Tua Garagem & Troféus</strong>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', margin: '0.1rem 0 0' }}>
+                    Escolhe o teu veículo na estrada e no ranking. Sobe ao Top 5 ou #1 para desbloquear modelos raros!
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="duel-dismiss-btn"
+                  onClick={() => setShowGarage(false)}
+                  aria-label="Fechar Garagem"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              {garageNotice && (
+                <div className="nudge-feedback ok" style={{ fontSize: '0.82rem' }}>
+                  {garageNotice}
+                </div>
+              )}
+
+              <div className="garage-grid">
+                {GARAGE_AVATARS.map((av) => {
+                  const unlocked = (garage.unlockedAvatars || ['classic']).includes(av.id);
+                  const equipped = (garage.avatarId || 'classic') === av.id;
+                  return (
+                    <button
+                      key={av.id}
+                      type="button"
+                      className={`garage-item ${equipped ? 'equipped' : ''} ${unlocked ? 'unlocked' : 'locked'}`}
+                      disabled={!unlocked || equippingAvatar === av.id}
+                      onClick={() => unlocked && handleEquipAvatar(av.id)}
+                      title={av.unlockHint}
+                    >
+                      <span className="garage-item-emoji">{av.emoji}</span>
+                      <span className="garage-item-name">{av.name}</span>
+                      <span className="garage-item-meta">
+                        {equipped
+                          ? '✓ Equipado'
+                          : unlocked
+                            ? av.rarity
+                            : `🔒 ${av.unlockHint}`}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="garage-trophies-section">
+                <span className="nudge-bar-label">Os teus troféus colecionáveis:</span>
+                <div className="mini-profile-trophies">
+                  {TROPHY_BADGES.map((b) => {
+                    const count = garage.trophies?.[b.id] || 0;
+                    return (
+                      <span
+                        key={b.id}
+                        className={`trophy-chip ${count > 0 ? 'earned' : 'locked'}`}
+                        title={b.desc}
+                      >
+                        <span>{b.emoji}</span>
+                        <span>{b.label}</span>
+                        {count > 1 && <span className="trophy-chip-count">×{count}</span>}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           )}
 
@@ -854,7 +1063,7 @@ export default function LeaguesView({
           ) : (
             <>
               <p className="nudge-hint">
-                Toca num jogador para mandar um aplauso ou picardia 👏🔥👑🐢🤡
+                Toca num jogador para ver os seus troféus e mandar uma reação 👏🔥👑🐢🤡
               </p>
               <div className="table-wrap">
                 <table>
@@ -873,19 +1082,17 @@ export default function LeaguesView({
                       const isMe = p.id === myRankingId;
                       const rowKey = `global_${p.id}`;
                       const isExpanded = activeNudgeKey === rowKey;
+                      const pAv = getAvatarById(p.avatarId);
                       return (
                         <React.Fragment key={p.id}>
                           <tr
-                            className={
-                              isMe
-                                ? 'ranking-row-me'
-                                : `ranking-row-clickable${isExpanded ? ' active' : ''}`
-                            }
-                            onClick={!isMe ? () => toggleNudgeRow(rowKey) : undefined}
-                            title={!isMe ? `Toca para mandar uma reação a ${p.nickname}` : undefined}
+                            className={`ranking-row-clickable${isMe ? ' ranking-row-me' : ''}${isExpanded ? ' active' : ''}`}
+                            onClick={() => toggleNudgeRow(rowKey)}
+                            title={`Toca para ver troféus de ${p.nickname}`}
                           >
                             <td style={{ fontWeight: 800, color: 'var(--ink-muted)' }}>{medal}</td>
                             <td style={{ fontWeight: isMe ? 800 : 600 }}>
+                              <span className="player-avatar-icon" title={pAv.name}>{pAv.emoji}</span>
                               {p.nickname}
                               {isMe ? ' (tu)' : <span className="nudge-row-cue" aria-hidden="true">👋</span>}
                               {p.isGuest && (
@@ -918,7 +1125,7 @@ export default function LeaguesView({
                             <td className="hide-mobile-col" style={{ color: 'var(--ink-muted)' }}>{p.daysPlayed || 1}</td>
                             <td className="hide-mobile-col" style={{ color: 'var(--ink-muted)' }}>{p.bestStreak} dias</td>
                           </tr>
-                          {isExpanded && renderNudgeBarRow(rowKey, p.id, p.nickname, 5)}
+                          {isExpanded && renderNudgeBarRow(rowKey, p, 5, isMe)}
                         </React.Fragment>
                       );
                     })}

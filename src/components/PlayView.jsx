@@ -54,6 +54,7 @@ export default function PlayView({
   profile,
   appConfig = {},
   visualTheme = 'pixel',
+  avatarId = 'classic',
   activeChallenge = null,
   onDismissChallenge,
   onPlayPraias,
@@ -571,7 +572,7 @@ export default function PlayView({
         )}
 
         <div className="play-roadtrack-wrap">
-          <RoadTrack routeId={journey.routeId} km={totalKm} visualTheme={visualTheme} compact />
+          <RoadTrack routeId={journey.routeId} km={totalKm} visualTheme={visualTheme} avatarId={avatarId} compact />
         </div>
 
         <div className="q-dots" aria-label="Progresso das 7 perguntas">
@@ -1067,7 +1068,7 @@ export default function PlayView({
 
         <div className="summary-route-grid">
           <div className="stack-md">
-            <RoadTrack routeId={journey.routeId} km={totalKm} visualTheme={visualTheme} />
+            <RoadTrack routeId={journey.routeId} km={totalKm} visualTheme={visualTheme} avatarId={avatarId} />
           </div>
           <PortugalRouteMap routeId={journey.routeId} km={totalKm} />
         </div>

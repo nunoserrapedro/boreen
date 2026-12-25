@@ -13,6 +13,7 @@ import { SEED_JOURNEYS } from './src/data/journeys.js';
 import { getAnimalForKm } from './src/data/animals.js';
 import { getRouteById } from './src/data/routes.js';
 import { DISTRICT_BY_ID, MACRO_REGIONS, isValidDistrictId } from './src/data/districts.js';
+import { GARAGE_AVATAR_MAP, computeUnlockedAvatars } from './src/data/garage.js';
 import { matchAnswer, normalizePt, singularizePhrasePt } from './src/engine/matcher.js';
 import {
   DEFAULT_COOLDOWN_DAYS,
@@ -1262,6 +1263,13 @@ app.post('/api/journeys/:id/complete', requireAuth, async (req, res) => {
         db.collection('leaderboardEntries').doc(`guest_${prevGuestId}`).delete().catch(() => {});
       }
 
+      // Record instant skill & pioneer trophies
+      recordRunTrophies(uid, {
+        answers: verifiedAnswers,
+        dateStr: todayStr,
+        bestStreak,
+      }).catch(() => {});
+
       // Auto-credit Batalha dos Distritos if user already chose their district
       const userDistrict = String(req.body?.districtId || updatedProfile.district || '').trim();
       if (isValidDistrictId(userDistrict)) {
@@ -1525,6 +1533,11 @@ app.post('/api/leaderboard/guest-submit', async (req, res) => {
           verifiedGuestAnswers.push({ category: q.category, km, matched: true });
         }
       }
+      recordRunTrophies(docId, {
+        answers: verifiedGuestAnswers,
+        dateStr: todayStr,
+        bestStreak: nextBestStreak,
+      }).catch(() => {});
       const gLeaguesSnap = await db.collection('leagues').where('memberIds', 'array-contains', docId).get();
       for (const lDoc of gLeaguesSnap.docs) {
         const league = lDoc.data();
@@ -1672,7 +1685,42 @@ app.get('/api/leagues/global', async (_req, res) => {
       );
     }
 
-    const players = Array.from(playersById.values());
+    await ensureRankingAwardsUpToDate();
+    const awardsSnap = await db.collection('playerAwards').limit(300).get();
+    const awardsById = new Map();
+    for (const aDoc of awardsSnap.docs) {
+      awardsById.set(aDoc.id, aDoc.data() || {});
+    }
+
+    const rawPlayers = Array.from(playersById.values());
+    const todayRankedIds = rawPlayers
+      .filter((p) => p.todayKm >= 50)
+      .sort((a, b) => b.todayKm - a.todayKm)
+      .map((p) => p.id);
+    const weekRankedIds = rawPlayers
+      .filter((p) => p.weekKm >= 100)
+      .sort((a, b) => b.weekKm - a.weekKm)
+      .map((p) => p.id);
+
+    const players = rawPlayers.map((p) => {
+      const aw = awardsById.get(p.id) || {};
+      const todayRankIdx = todayRankedIds.indexOf(p.id);
+      const weekRankIdx = weekRankedIds.indexOf(p.id);
+      const trophies = buildEffectiveTrophies(aw.trophies, p, {
+        isLiveTop5Day: todayRankIdx >= 0 && todayRankIdx < 5,
+        isLiveDayWinner: todayRankIdx === 0 && p.todayKm >= 80,
+        isLiveTop5Week: weekRankIdx >= 0 && weekRankIdx < 5,
+        isLiveWeekChamp: weekRankIdx === 0 && p.weekKm >= 150,
+        todayStr,
+      });
+      const unlocked = computeUnlockedAvatars(trophies, p);
+      const avatarId = aw.avatarId && unlocked.includes(aw.avatarId) ? aw.avatarId : 'classic';
+      return {
+        ...p,
+        avatarId,
+        trophies,
+      };
+    });
 
     const leaguesSnap = await db.collection('leagues').orderBy('streakDays', 'desc').limit(50).get();
     const leagueOfLeagues = leaguesSnap.docs.map((d) => {
@@ -2304,10 +2352,21 @@ app.get('/api/leagues/mine', optionalAuth, async (req, res) => {
       for (const mem of members) {
         if (mem.lastWeekKm > maxPrev) maxPrev = mem.lastWeekKm;
       }
-      const membersWithCrown = members.map((mem) => ({
-        ...mem,
-        hasCrown: members.length >= 2 && maxPrev > 0 && mem.lastWeekKm === maxPrev,
-      }));
+      const memberAwardSnaps = await Promise.all(
+        members.map((mem) => db.collection('playerAwards').doc(mem.uid).get().catch(() => null))
+      );
+      const membersWithCrown = members.map((mem, idx) => {
+        const aw = memberAwardSnaps[idx]?.exists ? memberAwardSnaps[idx].data() : {};
+        const trophies = buildEffectiveTrophies(aw.trophies, mem, { todayStr });
+        const unlocked = computeUnlockedAvatars(trophies, mem);
+        const avatarId = aw.avatarId && unlocked.includes(aw.avatarId) ? aw.avatarId : 'classic';
+        return {
+          ...mem,
+          hasCrown: members.length >= 2 && maxPrev > 0 && mem.lastWeekKm === maxPrev,
+          avatarId,
+          trophies,
+        };
+      });
 
       leagues.push({
         id: lDoc.id,
@@ -2461,6 +2520,329 @@ app.post('/api/nudges/seen', optionalAuth, async (req, res) => {
   } catch (err) {
     console.error('POST /api/nudges/seen error:', err);
     return res.status(500).json({ error: 'Erro ao marcar reações como vistas.' });
+  }
+});
+
+// =========================================================================
+// GARAGEM DA VOLTINHA — UNLOCKABLE AVATARS & COLLECTIBLE TROPHY BADGES
+// =========================================================================
+let lastRankingAwardCheckMs = 0;
+
+function isXmasLaunchWeek(dateStr) {
+  return typeof dateStr === 'string' && dateStr >= '2026-12-24' && dateStr <= '2026-12-31';
+}
+
+async function recordRunTrophies(actorId, { answers = [], dateStr = '', bestStreak = 0 } = {}) {
+  if (!actorId) return;
+  try {
+    const ref = db.collection('playerAwards').doc(actorId);
+    const snap = await ref.get();
+    const cur = snap.exists ? snap.data() : {};
+    const trophies = { ...(cur.trophies || {}) };
+    let changed = false;
+
+    const dStr = dateStr || getLisbonDateStr();
+    if (isXmasLaunchWeek(dStr) && !trophies.xmas_pioneer) {
+      trophies.xmas_pioneer = 1;
+      changed = true;
+    }
+    const hits = Array.isArray(answers) ? answers.filter((a) => a && a.matched).length : 0;
+    const lynxHits = Array.isArray(answers)
+      ? answers.filter((a) => a && a.matched && Number(a.km) >= 100).length
+      : 0;
+    if (lynxHits > 0) {
+      trophies.lynx_hunter = (trophies.lynx_hunter || 0) + lynxHits;
+      changed = true;
+    }
+    if (hits >= 7) {
+      trophies.perfect_7 = (trophies.perfect_7 || 0) + 1;
+      changed = true;
+    }
+    if (bestStreak >= 7 && !trophies.streak_7) {
+      trophies.streak_7 = 1;
+      changed = true;
+    }
+
+    if (changed) {
+      await ref.set(
+        {
+          avatarId: cur.avatarId || 'classic',
+          trophies,
+          updatedAt: new Date().toISOString(),
+        },
+        { merge: true }
+      );
+    }
+  } catch (err) {
+    console.error('recordRunTrophies error:', err);
+  }
+}
+
+async function ensureRankingAwardsUpToDate() {
+  const now = Date.now();
+  if (now - lastRankingAwardCheckMs < 10 * 60 * 1000) return;
+  lastRankingAwardCheckMs = now;
+
+  try {
+    const todayStr = getLisbonDateStr();
+    const yesterdayStr = addDaysToDateStr(todayStr, -1);
+    const datesToCheck = new Set([yesterdayStr]);
+    if (todayStr > '2026-12-24') datesToCheck.add('2026-12-24');
+
+    const { allJourneys } = await getLisbonPartition();
+    for (const dStr of datesToCheck) {
+      if (!dStr || dStr >= todayStr) continue;
+      const awardRef = db.collection('rankingAwards').doc(`day_${dStr}`);
+      const awardSnap = await awardRef.get();
+      if (awardSnap.exists) continue;
+
+      const dayJourney = allJourneys.find((j) => j.dateStr === dStr);
+      const scores = new Map();
+
+      if (dayJourney?.id) {
+        const runsSnap = await db
+          .collection('journeyRuns')
+          .where('journeyId', '==', dayJourney.id)
+          .limit(200)
+          .get();
+        for (const rDoc of runsSnap.docs) {
+          const r = rDoc.data();
+          if (!r?.ownerId || r.timerOff || !(r.totalKm > 0)) continue;
+          scores.set(r.ownerId, Math.max(scores.get(r.ownerId) || 0, Number(r.totalKm) || 0));
+        }
+      }
+
+      const lbSnap = await db
+        .collection('leaderboardEntries')
+        .where('todayDate', '==', dStr)
+        .limit(200)
+        .get();
+      for (const lDoc of lbSnap.docs) {
+        const p = lDoc.data();
+        if (!(p.todayKm > 0)) continue;
+        scores.set(lDoc.id, Math.max(scores.get(lDoc.id) || 0, Number(p.todayKm) || 0));
+      }
+
+      const ranked = Array.from(scores.entries())
+        .filter(([, km]) => km >= 50)
+        .sort((a, b) => b[1] - a[1]);
+
+      if (ranked.length > 0) {
+        const top5 = ranked.slice(0, 5);
+        for (let i = 0; i < top5.length; i++) {
+          const [actorId] = top5[i];
+          const pRef = db.collection('playerAwards').doc(actorId);
+          const pSnap = await pRef.get();
+          const cur = pSnap.exists ? pSnap.data() : {};
+          const t = { ...(cur.trophies || {}) };
+          t.top5_day = (t.top5_day || 0) + 1;
+          if (i === 0) t.day_winner = (t.day_winner || 0) + 1;
+          if (isXmasLaunchWeek(dStr) && !t.xmas_pioneer) t.xmas_pioneer = 1;
+          await pRef.set(
+            {
+              avatarId: cur.avatarId || 'classic',
+              trophies: t,
+              updatedAt: new Date().toISOString(),
+            },
+            { merge: true }
+          );
+        }
+      }
+
+      await awardRef.set({
+        dateStr: dStr,
+        winnerId: ranked[0]?.[0] || null,
+        top5Ids: ranked.slice(0, 5).map(([id]) => id),
+        awardedAt: new Date().toISOString(),
+      });
+    }
+  } catch (err) {
+    console.error('ensureRankingAwardsUpToDate error:', err);
+  }
+}
+
+function buildEffectiveTrophies(storedTrophies, player, { isLiveTop5Day = false, isLiveDayWinner = false, isLiveTop5Week = false, isLiveWeekChamp = false, todayStr = '' } = {}) {
+  const t = { ...(storedTrophies || {}) };
+  if (isXmasLaunchWeek(todayStr) && ((player?.daysPlayed || 0) > 0 || (player?.allTimeKm || 0) > 0 || (player?.todayKm || 0) > 0)) {
+    if (!t.xmas_pioneer) t.xmas_pioneer = 1;
+  }
+  if ((player?.bestStreak || 0) >= 7 && !t.streak_7) {
+    t.streak_7 = 1;
+  }
+  if (isLiveTop5Day && !t.top5_day) t.top5_day = 1;
+  if (isLiveDayWinner && !t.day_winner) t.day_winner = 1;
+  if (isLiveTop5Week && !t.top5_week) t.top5_week = 1;
+  if (isLiveWeekChamp && !t.week_champ) t.week_champ = 1;
+  return t;
+}
+
+app.get('/api/garage/me', optionalAuth, async (req, res) => {
+  try {
+    const actor = resolveLeagueActor(req);
+    if (!actor) {
+      return res.json({
+        avatarId: 'classic',
+        unlockedAvatars: ['classic'],
+        trophies: {},
+        stats: {},
+      });
+    }
+    const actorId = actor.actorId;
+    const todayStr = getLisbonDateStr();
+    const weekKey = getWeekKey(todayStr);
+
+    await ensureRankingAwardsUpToDate();
+
+    const [awardSnap, lbSnap, topTodaySnap, topWeekSnap] = await Promise.all([
+      db.collection('playerAwards').doc(actorId).get(),
+      db.collection('leaderboardEntries').doc(actorId).get(),
+      db.collection('leaderboardEntries').where('todayDate', '==', todayStr).limit(100).get(),
+      db.collection('leaderboardEntries').where('weekKey', '==', weekKey).limit(100).get(),
+    ]);
+
+    const awardData = awardSnap.exists ? awardSnap.data() : {};
+    const lbData = lbSnap.exists ? lbSnap.data() : {};
+
+    const todayRanked = topTodaySnap.docs
+      .map((d) => ({ id: d.id, km: d.data()?.todayKm || 0 }))
+      .filter((x) => x.km >= 50)
+      .sort((a, b) => b.km - a.km);
+    const weekRanked = topWeekSnap.docs
+      .map((d) => ({ id: d.id, km: d.data()?.weekKm || 0 }))
+      .filter((x) => x.km >= 100)
+      .sort((a, b) => b.km - a.km);
+
+    const todayRankIdx = todayRanked.findIndex((x) => x.id === actorId);
+    const weekRankIdx = weekRanked.findIndex((x) => x.id === actorId);
+
+    const playerStats = {
+      daysPlayed: lbData.daysPlayed || 0,
+      allTimeKm: lbData.allTimeKm || 0,
+      todayKm: lbData.todayDate === todayStr ? lbData.todayKm || 0 : 0,
+      bestStreak: lbData.bestStreak || 0,
+    };
+
+    const isLiveTop5Day = todayRankIdx >= 0 && todayRankIdx < 5;
+    const isLiveDayWinner = todayRankIdx === 0 && (todayRanked[0]?.km || 0) >= 80;
+    const isLiveTop5Week = weekRankIdx >= 0 && weekRankIdx < 5;
+    const isLiveWeekChamp = weekRankIdx === 0 && (weekRanked[0]?.km || 0) >= 150;
+
+    const effectiveTrophies = buildEffectiveTrophies(awardData.trophies, playerStats, {
+      isLiveTop5Day,
+      isLiveDayWinner,
+      isLiveTop5Week,
+      isLiveWeekChamp,
+      todayStr,
+    });
+
+    // Persist newly achieved live milestones so the player keeps them permanently
+    const prevT = awardData.trophies || {};
+    const needsPersist =
+      Object.keys(effectiveTrophies).some((k) => (effectiveTrophies[k] || 0) > (prevT[k] || 0));
+    if (needsPersist) {
+      db.collection('playerAwards')
+        .doc(actorId)
+        .set(
+          {
+            avatarId: awardData.avatarId || 'classic',
+            trophies: effectiveTrophies,
+            updatedAt: new Date().toISOString(),
+          },
+          { merge: true }
+        )
+        .catch(() => {});
+    }
+
+    const unlockedAvatars = computeUnlockedAvatars(effectiveTrophies, playerStats);
+    const rawAvatar = awardData.avatarId || 'classic';
+    const avatarId = unlockedAvatars.includes(rawAvatar) ? rawAvatar : 'classic';
+
+    return res.json({
+      avatarId,
+      unlockedAvatars,
+      trophies: effectiveTrophies,
+      stats: playerStats,
+    });
+  } catch (err) {
+    console.error('GET /api/garage/me error:', err);
+    return res.json({
+      avatarId: 'classic',
+      unlockedAvatars: ['classic'],
+      trophies: {},
+      stats: {},
+    });
+  }
+});
+
+app.post('/api/garage/avatar', optionalAuth, async (req, res) => {
+  try {
+    const actor = resolveLeagueActor(req);
+    if (!actor) {
+      return res.status(400).json({ error: 'Sessão inválida — recarrega a página.' });
+    }
+    const actorId = actor.actorId;
+    const avatarId = String(req.body?.avatarId || '').trim();
+    if (!GARAGE_AVATAR_MAP[avatarId]) {
+      return res.status(400).json({ error: 'Veículo inválido.' });
+    }
+
+    const todayStr = getLisbonDateStr();
+    const weekKey = getWeekKey(todayStr);
+    const [awardSnap, lbSnap, topTodaySnap, topWeekSnap] = await Promise.all([
+      db.collection('playerAwards').doc(actorId).get(),
+      db.collection('leaderboardEntries').doc(actorId).get(),
+      db.collection('leaderboardEntries').where('todayDate', '==', todayStr).limit(100).get(),
+      db.collection('leaderboardEntries').where('weekKey', '==', weekKey).limit(100).get(),
+    ]);
+
+    const awardData = awardSnap.exists ? awardSnap.data() : {};
+    const lbData = lbSnap.exists ? lbSnap.data() : {};
+    const todayRanked = topTodaySnap.docs
+      .map((d) => ({ id: d.id, km: d.data()?.todayKm || 0 }))
+      .filter((x) => x.km >= 50)
+      .sort((a, b) => b.km - a.km);
+    const weekRanked = topWeekSnap.docs
+      .map((d) => ({ id: d.id, km: d.data()?.weekKm || 0 }))
+      .filter((x) => x.km >= 100)
+      .sort((a, b) => b.km - a.km);
+
+    const todayRankIdx = todayRanked.findIndex((x) => x.id === actorId);
+    const weekRankIdx = weekRanked.findIndex((x) => x.id === actorId);
+    const playerStats = {
+      daysPlayed: lbData.daysPlayed || 0,
+      allTimeKm: lbData.allTimeKm || 0,
+      todayKm: lbData.todayDate === todayStr ? lbData.todayKm || 0 : 0,
+      bestStreak: lbData.bestStreak || 0,
+    };
+
+    const effectiveTrophies = buildEffectiveTrophies(awardData.trophies, playerStats, {
+      isLiveTop5Day: todayRankIdx >= 0 && todayRankIdx < 5,
+      isLiveDayWinner: todayRankIdx === 0 && (todayRanked[0]?.km || 0) >= 80,
+      isLiveTop5Week: weekRankIdx >= 0 && weekRankIdx < 5,
+      isLiveWeekChamp: weekRankIdx === 0 && (weekRanked[0]?.km || 0) >= 150,
+      todayStr,
+    });
+
+    const unlockedAvatars = computeUnlockedAvatars(effectiveTrophies, playerStats);
+    if (!unlockedAvatars.includes(avatarId)) {
+      return res.status(403).json({
+        error: `Ainda não desbloqueaste ${GARAGE_AVATAR_MAP[avatarId].name}: ${GARAGE_AVATAR_MAP[avatarId].unlockHint}.`,
+      });
+    }
+
+    await db.collection('playerAwards').doc(actorId).set(
+      {
+        avatarId,
+        trophies: effectiveTrophies,
+        updatedAt: new Date().toISOString(),
+      },
+      { merge: true }
+    );
+
+    return res.json({ ok: true, avatarId, unlockedAvatars, trophies: effectiveTrophies });
+  } catch (err) {
+    console.error('POST /api/garage/avatar error:', err);
+    return res.status(500).json({ error: 'Erro ao equipar veículo.' });
   }
 });
 
