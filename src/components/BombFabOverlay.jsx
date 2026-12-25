@@ -198,7 +198,6 @@ export default function BombFabOverlay({ onLaunch, soundEnabled = true }) {
                 />
               ))}
             </div>
-            <div className="bomb-mega-boom">💥 BOOM!</div>
           </div>,
           document.body
         )}

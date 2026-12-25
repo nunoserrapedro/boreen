@@ -128,14 +128,13 @@ function BombExplosionOverlay({ blast }) {
           />
         ))}
       </div>
-      <div className="bomb-mega-boom">
-        <div>{isElim ? '💀 ELIMINADO!' : '💥 BOOM!'}</div>
-        {blast.playerName && (
+      {blast.playerName && (
+        <div className="bomb-mega-boom">
           <div className="bomb-mega-sub">
-            {blast.playerName} {isElim ? 'saiu do jogo' : 'perdeu -1 ❤️'}
+            {isElim ? `💀 ${blast.playerName}` : `${blast.playerName} · -1 ❤️`}
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>,
     document.body
   );
@@ -159,7 +158,7 @@ const BOMB_RULES = [
   },
   {
     icon: '🔄',
-    title: 'Nova pergunta após cada BOOM',
+    title: 'Nova pergunta após cada explosão',
     text: 'Sempre que a bomba explode, muda a categoria e a bomba passa ao próximo jogador vivo.',
   },
 ];
@@ -243,7 +242,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
   const [nickname, setNickname] = useState(() => profile?.nickname || loadGuestNickname() || '');
   const [joinCode, setJoinCode] = useState(normInitial || '');
   const [division, setDivision] = useState('sub15'); // Default Jovem Sub-15 for instant teen/family energy!
-  const [baseSeconds, setBaseSeconds] = useState(12);
+  const [baseSeconds, setBaseSeconds] = useState(20);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
@@ -254,7 +253,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
   const [guess, setGuess] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState(null);
-  const [timeLeft, setTimeLeft] = useState(12);
+  const [timeLeft, setTimeLeft] = useState(20);
   const clockOffsetRef = useRef(0);
   const inputRef = useRef(null);
   const lastEventAtRef = useRef(0);
@@ -577,7 +576,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
               </button>
             </div>
             <div className="row" style={{ gap: '0.4rem' }}>
-              {[12, 15].map((sec) => (
+              {[15, 20].map((sec) => (
                 <button
                   key={sec}
                   type="button"

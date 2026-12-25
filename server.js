@@ -6793,7 +6793,8 @@ app.post('/api/bomb/create', async (req, res) => {
     await ensureSeeded();
     const nickname = String(req.body?.nickname || '').trim().slice(0, 24);
     const division = req.body?.division === 'classic' ? 'classic' : 'sub15';
-    const baseSeconds = Number(req.body?.baseSeconds) === 15 ? 15 : 12;
+    const rawSec = Number(req.body?.baseSeconds);
+    const baseSeconds = [12, 15, 20].includes(rawSec) ? rawSec : 20;
     const startingLives = [2, 3].includes(Number(req.body?.startingLives)) ? Number(req.body?.startingLives) : 3;
 
     if (nickname.length < 2) {
