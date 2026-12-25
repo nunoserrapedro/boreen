@@ -131,7 +131,7 @@ function BombExplosionOverlay({ blast }) {
       {blast.playerName && (
         <div className="bomb-mega-boom">
           <div className="bomb-mega-sub">
-            {isElim ? `💀 ${blast.playerName}` : `${blast.playerName} · -1 ❤️`}
+            {isElim ? `💀 ${blast.playerName}` : `${blast.playerName} · -1 🥧`}
           </div>
         </div>
       )}
@@ -142,19 +142,19 @@ function BombExplosionOverlay({ blast }) {
 
 const BOMB_RULES = [
   {
-    icon: '❤️',
-    title: '3 vidas · Último sobrevivente',
-    text: 'Não há número fixo de rondas — joga-se até sobrar 1 jogador. Se o tempo acabar contigo, perdes 1 ❤️ (0 ❤️ = eliminado).',
+    icon: '🥧',
+    title: '3 Pastéis de Nata · Último sobrevivente',
+    text: 'Cada jogador começa com 3 🥧 (vidas). Não há número fixo de rondas — se o tempo acabar contigo, perdes 1 🥧 (0 🥧 = eliminado).',
   },
   {
     icon: '💣',
-    title: 'Passa a bomba sem repetir',
-    text: 'Escreve uma resposta válida para passar a bomba. Cada passe encurta o tempo (-0,5s até 7s) e não podes repetir respostas.',
+    title: '20 segundos · Passa sem repetir',
+    text: 'Escreve uma resposta válida para passar a bomba. Cada passe encurta o tempo (-0,5s até 8s) e não podes repetir respostas.',
   },
   {
     icon: '⚡',
-    title: 'Resposta rara recupera +1 ❤️',
-    text: 'Acertar numa resposta rara (75–100 km) devolve-te 1 coração (até ao máximo de 3 ❤️).',
+    title: 'Resposta rara recupera +1 🥧',
+    text: 'Acertar numa resposta rara (75–100 km) devolve-te 1 Pastel de Nata (até ao máximo de 3 🥧).',
   },
   {
     icon: '🔄',
@@ -528,7 +528,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
           <div>
             <h2 style={{ fontSize: '1.12rem', margin: 0, letterSpacing: '-0.02em' }}>Bomba Voltinha</h2>
             <div style={{ fontSize: '0.74rem', color: 'var(--ink-muted)', marginTop: '0.08rem' }}>
-              2–10 amigos · 3 ❤️ vidas · último sobrevivente
+              2–10 amigos · 3 🥧 vidas · 20s por jogada
             </div>
           </div>
           <button
@@ -591,7 +591,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
             <form className="stack-sm" onSubmit={handleCreate}>
               <div className="stack-xs">
                 <div style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--ink-soft)' }}>
-                  Temas & Tempo
+                  Temas · 20s por jogada
                 </div>
                 <div className="mode-toggle-bar" role="tablist" aria-label="Temas da Bomba">
                   <button
@@ -608,18 +608,6 @@ export default function BombPartyView({ initialCode = '', profile }) {
                   >
                     Clássico
                   </button>
-                </div>
-                <div className="mode-toggle-bar" role="tablist" aria-label="Segundos por jogada">
-                  {[15, 20].map((sec) => (
-                    <button
-                      key={sec}
-                      type="button"
-                      className={`mode-toggle-btn ${baseSeconds === sec ? 'active' : ''}`}
-                      onClick={() => setBaseSeconds(sec)}
-                    >
-                      {sec}s por jogada
-                    </button>
-                  ))}
                 </div>
               </div>
 
@@ -697,7 +685,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
 
         <div style={{ textAlign: 'center', padding: '0.25rem 0' }}>
           <div style={{ fontSize: '0.7rem', color: 'var(--ink-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-            Código da Sala · 3 ❤️ vidas · Último sobrevivente
+            Código da Sala · 3 🥧 vidas · 20s
           </div>
           <div style={{ fontSize: '1.85rem', fontWeight: 800, letterSpacing: '0.16em', color: 'var(--ink)', fontVariantNumeric: 'tabular-nums' }}>
             {room.code}
@@ -898,7 +886,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
   const activePlayer = room.players.find((p) => p.id === room.activePlayerId);
   const aliveCount = (room.players || []).filter((p) => p.alive).length;
   const urgent = timeLeft <= 4;
-  const maxSec = Math.max(1, room.currentTurnSec || room.baseSeconds || 12);
+  const maxSec = Math.max(1, room.currentTurnSec || room.baseSeconds || 20);
   const fusePct = Math.max(0, Math.min(100, (timeLeft / maxSec) * 100));
   const ringR = 38;
   const ringC = 2 * Math.PI * ringR;
@@ -945,8 +933,8 @@ export default function BombPartyView({ initialCode = '', profile }) {
             >
               {isActive && <span className="bomb-chip-dot" aria-hidden="true" />}
               <span className="bomb-chip-name">{p.name}</span>
-              <span className="bomb-chip-hearts" aria-label={`${p.lives} vidas`}>
-                {p.alive ? '❤️'.repeat(p.lives) : '💀'}
+              <span className="bomb-chip-hearts" aria-label={`${p.lives} pastéis de nata`}>
+                {p.alive ? '🥧'.repeat(p.lives) : '💀'}
               </span>
             </div>
           );

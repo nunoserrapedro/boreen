@@ -6715,7 +6715,7 @@ function computeBombTimeoutState(room, now) {
   let winnerName = null;
   let nextActiveId = null;
   let nextDeckIndex = room.deckIndex || 0;
-  let nextTurnSec = room.baseSeconds || 12;
+  let nextTurnSec = room.baseSeconds || 20;
   let nextTurnEndsAtMs = null;
   const usedAnswers = [];
 
@@ -6737,8 +6737,8 @@ function computeBombTimeoutState(room, now) {
     playerName: victimName,
     message:
       victim && victim.lives === 0
-        ? `💀 BOOM! ${victimName} foi eliminado(a)!`
-        : `💥 BOOM! ${victimName} ficou sem tempo (-1 ❤️)!`,
+        ? `💀 ${victimName} ficou sem pastéis de nata e saiu do jogo!`
+        : `💥 ${victimName} ficou sem tempo (-1 🥧)!`,
     at: now,
   };
 
@@ -6793,8 +6793,7 @@ app.post('/api/bomb/create', async (req, res) => {
     await ensureSeeded();
     const nickname = String(req.body?.nickname || '').trim().slice(0, 24);
     const division = req.body?.division === 'classic' ? 'classic' : 'sub15';
-    const rawSec = Number(req.body?.baseSeconds);
-    const baseSeconds = [12, 15, 20].includes(rawSec) ? rawSec : 20;
+    const baseSeconds = 20;
     const startingLives = [2, 3].includes(Number(req.body?.startingLives)) ? Number(req.body?.startingLives) : 3;
 
     if (nickname.length < 2) {
@@ -7125,7 +7124,7 @@ app.post('/api/bomb/:code/answer', async (req, res) => {
       }
 
       const nextActiveId = pickNextAlivePlayerId(players, playerId);
-      const nextTurnSec = Math.max(7, Number(((room.currentTurnSec || 12) - 0.5).toFixed(1)));
+      const nextTurnSec = Math.max(8, Number(((room.currentTurnSec || 20) - 0.5).toFixed(1)));
       const nextTurnEndsAtMs = now + nextTurnSec * 1000;
       const usedAnswers = [...(room.usedAnswers || []), canonical];
       const recentPasses = [
@@ -7136,7 +7135,7 @@ app.post('/api/bomb/:code/answer', async (req, res) => {
         type: isRare ? 'rare_pass' : 'pass',
         playerName: me?.name || 'Jogador',
         message: healed
-          ? `⚡ RARA! ${me?.name} disse "${canonical}" (${km} km) e recuperou +1 ❤️!`
+          ? `⚡ RARA! ${me?.name} disse "${canonical}" (${km} km) e recuperou +1 🥧!`
           : isRare
             ? `⚡ RARA! ${me?.name} passou a bomba com "${canonical}" (${km} km)!`
             : `✅ ${me?.name} passou a bomba com "${canonical}"!`,
