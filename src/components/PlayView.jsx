@@ -361,6 +361,9 @@ export default function PlayView({
     const nextIdx = qIndex + 1;
     if (nextIdx >= journey.questions.length) {
       setPhase('summary');
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
       const mode =
         journey?.isSub15
           ? 'sub15'

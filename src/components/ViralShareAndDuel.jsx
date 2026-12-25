@@ -453,6 +453,9 @@ export function ViralSharePanel({
 
   return (
     <div className="viral-share-wrap viral-share-compact stack-sm">
+      <div style={{ textAlign: 'center', fontSize: '0.84rem', fontWeight: 700, color: 'var(--ink-muted)' }}>
+        🚀 Desafia os teus amigos — partilha já o teu resultado!
+      </div>
       <div className="viral-share-layout">
         <a
           id="whatsapp-share-btn"

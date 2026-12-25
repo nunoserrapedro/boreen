@@ -14,7 +14,8 @@ import {
   X,
 } from 'lucide-react';
 import { apiFetch } from '../firebase.js';
-import { getWhatsAppHref } from './ViralShareAndDuel.jsx';
+import { VOLTINHA_SHARE_SLOGAN, getWhatsAppHref } from './ViralShareAndDuel.jsx';
+import { trackEvent } from '../utils/analytics.js';
 import {
   getPersistentGuestId,
   loadGuestNickname,
@@ -1091,9 +1092,75 @@ export default function LeaguesView({
             </p>
           ) : (
             <>
-              <p className="nudge-hint">
-                Toca num jogador para ver os seus troféus e mandar uma reação 👏🔥👑🐢🤡
-              </p>
+              {(() => {
+                const periodTitles = {
+                  today: 'de Hoje',
+                  week: 'da Semana',
+                  month: 'do Mês',
+                  all: 'Geral',
+                  streak: 'de Séries',
+                };
+                const divPrefix = rankingDivision === 'sub15' ? '🎒 Ranking Jovem' : '🏆 Ranking';
+                const pTitle = periodTitles[period] || 'de Hoje';
+                const top5Lines = sortedGlobal
+                  .slice(0, 5)
+                  .map((p, idx) => {
+                    const m = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
+                    const val =
+                      period === 'streak'
+                        ? `🔥 ${p.streak} dias`
+                        : `${
+                            period === 'today'
+                              ? p.todayKm
+                              : period === 'week'
+                                ? p.weekKm
+                                : period === 'month'
+                                  ? p.monthKm
+                                  : p.allTimeKm
+                          } km`;
+                    return `${m} ${p.nickname} — ${val}`;
+                  })
+                  .join('\n');
+                const myLine =
+                  myGlobalEntry && myGlobalIndex >= 5
+                    ? `\n📍 A minha posição: #${myGlobalIndex + 1} (${
+                        period === 'streak'
+                          ? `${myGlobalEntry.streak} dias`
+                          : `${
+                              period === 'today'
+                                ? myGlobalEntry.todayKm
+                                : period === 'week'
+                                  ? myGlobalEntry.weekKm
+                                  : period === 'month'
+                                    ? myGlobalEntry.monthKm
+                                    : myGlobalEntry.allTimeKm
+                            } km`
+                      })`
+                    : '';
+                const rankShareText = `${divPrefix} ${pTitle} · Voltinha\n${top5Lines}${myLine}\n${VOLTINHA_SHARE_SLOGAN}\nhttps://voltinha.pt/?src=wa`;
+                return (
+                  <div className="row-between" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <p className="nudge-hint" style={{ margin: 0 }}>
+                      Toca num jogador para ver troféus e mandar reações 👏🔥👑🐢🤡
+                    </p>
+                    <a
+                      className="btn btn-whatsapp btn-sm"
+                      href={getWhatsAppHref(rankShareText)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() =>
+                        trackEvent('whatsapp_share', {
+                          mode: rankingDivision === 'sub15' ? 'sub15' : 'leagues',
+                          label: `ranking_${period}`,
+                        })
+                      }
+                    >
+                      <MessageCircle size={15} />
+                      Partilhar Ranking {pTitle}
+                    </a>
+                  </div>
+                );
+              })()}
               <div className="table-wrap">
                 <table>
                   <thead>
