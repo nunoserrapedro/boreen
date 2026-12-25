@@ -35,7 +35,7 @@ import {
 import DailyReminderCard from './DailyReminderCard.jsx';
 import DistrictBattleCard from './DistrictBattleCard.jsx';
 
-const QUESTION_SECONDS = 60;
+const QUESTION_SECONDS = 30;
 
 function formatCountdown(sec) {
   const s = Math.max(0, Math.floor(sec));
@@ -468,7 +468,7 @@ export default function PlayView({
                 <ArrowRight size={18} />
               </button>
               <span className="hero-play-meta">
-                {timerEnabled ? '⏱️ 60s por pergunta' : '🌿 Sem temporizador'} · Grátis e sem login
+                {timerEnabled ? '⏱️ 30s por pergunta' : '🌿 Sem temporizador'} · Grátis e sem login
               </span>
             </div>
 
@@ -481,7 +481,7 @@ export default function PlayView({
                   <span className="intro-step-num">1</span>
                   <div>
                     <strong>7 perguntas sobre Portugal</strong>
-                    <span>Tens 60s para cada uma.</span>
+                    <span>Tens 30s para cada uma.</span>
                   </div>
                 </div>
                 <div className="intro-step">

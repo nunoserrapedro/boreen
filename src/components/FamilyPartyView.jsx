@@ -38,8 +38,8 @@ const PLAYER_COLORS = [
 ];
 
 const TIMER_OPTIONS = [
-  { value: 60, label: '60s (Padrão)' },
-  { value: 0, label: 'Sem tempo' },
+  { value: 30, label: '30 segundos' },
+  { value: 60, label: '60 segundos' },
 ];
 
 export default function FamilyPartyView({
@@ -51,7 +51,7 @@ export default function FamilyPartyView({
   const [phase, setPhase] = useState('setup'); // 'setup' | 'handoff' | 'turn' | 'turn_result' | 'round_recap' | 'podium'
   const [playerNames, setPlayerNames] = useState(['Jogador 1', 'Jogador 2', 'Jogador 3']);
   const [selectedJourneyId, setSelectedJourneyId] = useState('natal-01');
-  const [timerSec, setTimerSec] = useState(60);
+  const [timerSec, setTimerSec] = useState(30);
   const [playedPackIds, setPlayedPackIds] = useState([]);
 
   const [journey, setJourney] = useState(null);
