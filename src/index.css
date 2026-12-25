@@ -6989,5 +6989,302 @@ body.bomb-screen-shake {
   justify-content: center;
 }
 
+/* =========================================================================
+   MOCKUP-EXACT CLEAN LIGHT THEME — HOJE + GLOBAL BOTTOM NAV (360px FIRST)
+   ========================================================================= */
+html,
+body {
+  background: #fffbf4 !important;
+  background-image: none !important;
+  color: #16161d !important;
+}
+
+/* Strip any leftover thick dark-blue borders or offset shadows globally */
+.card,
+.btn,
+.input,
+.topbar,
+.mobile-nav {
+  box-shadow: none !important;
+}
+
+.card {
+  background: #ffffff !important;
+  border: 1px solid #eae4d9 !important;
+  border-radius: 14px !important;
+}
+
+/* PNG-only banner slots (empty until user uploads PNGs) */
+.pt-png-road-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.pt-png-banner-slot {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.pt-png-banner-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: cover;
+}
+
+.pt-clean-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+  width: 100%;
+}
+
+.pt-clean-progress-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: #eae4d9;
+  overflow: hidden;
+}
+
+.pt-clean-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: #e8502b;
+  transition: width 0.5s ease;
+}
+
+/* Hoje open hero (directly on #FFFBF4 warm white, zero outer card box) */
+.summary-hero-open {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0 0.25rem;
+}
+
+.summary-hero-open .summary-hero-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  text-align: center;
+}
+
+.summary-hero-open .summary-km-title {
+  font-size: 2.35rem !important;
+  line-height: 1.08 !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.03em;
+  color: #16161d !important;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-rank-line {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #16161d;
+}
+
+.summary-countdown-line {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #6b6760;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Clean WhatsApp primary CTA + 'Postal · Mensagem' inline text links */
+.viral-share-clean {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.viral-share-clean .viral-whatsapp-primary {
+  width: 100%;
+  min-height: 46px;
+  border-radius: 12px !important;
+  background: #12995a !important;
+  border: none !important;
+  color: #ffffff !important;
+  font-size: 0.96rem !important;
+  font-weight: 700 !important;
+}
+
+.viral-text-links {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
+.viral-inline-link {
+  background: none;
+  border: none;
+  padding: 0.2rem 0.25rem;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #57544c;
+  cursor: pointer;
+}
+
+.viral-inline-link:hover,
+.viral-inline-link.active {
+  color: #e8502b;
+  text-decoration: underline;
+}
+
+.viral-link-sep {
+  color: #a39e95;
+  font-size: 0.85rem;
+}
+
+/* Single flat white card for the 7 compact white answer rows + accordions */
+.hoje-results-card {
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+.hoje-answer-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.hoje-answer-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.72rem 0.95rem;
+  background: #ffffff;
+  border: none;
+  border-bottom: 1px solid #eae4d9;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.12s ease;
+}
+
+.hoje-answer-row:last-child {
+  border-bottom: none;
+}
+
+.hoje-answer-row:hover {
+  background: #faf7f0;
+}
+
+.hoje-answer-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.hoje-answer-main {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: #16161d;
+  line-height: 1.28;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.hoje-answer-sub {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #6b6760;
+}
+
+.hoje-km-pill {
+  flex-shrink: 0;
+  padding: 0.24rem 0.58rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.hoje-results-card .voltinha-accordion {
+  padding: 0 0.95rem;
+}
+
+.hoje-results-card .voltinha-accordion-summary {
+  padding: 0.72rem 0;
+}
+
+/* Bottom Nav: aligned whole bomb icon, NO turquoise background, terracotta active top line */
+.mobile-nav {
+  background: #ffffff !important;
+  border-top: 1px solid #eae4d9 !important;
+  padding: 0 !important;
+  height: 58px !important;
+}
+
+.mobile-nav-btn {
+  position: relative;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  color: #6b6760 !important;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 0 4px !important;
+  font-size: 0.7rem !important;
+  font-weight: 600 !important;
+}
+
+.mobile-nav-btn.active {
+  background: transparent !important;
+  color: #e8502b !important;
+  font-weight: 700 !important;
+}
+
+.mobile-nav-btn.active::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 18%;
+  right: 18%;
+  height: 2.5px;
+  border-radius: 0 0 3px 3px;
+  background: #e8502b;
+}
+
+.mobile-nav-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  overflow: visible;
+}
+
+.mobile-nav-novo {
+  top: -5px;
+  right: -19px;
+  background: #e8502b;
+  color: #ffffff;
+  font-size: 0.55rem;
+  padding: 2px 5px;
+}
+
+
 
 

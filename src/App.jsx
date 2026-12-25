@@ -688,21 +688,7 @@ export default function App() {
           />
         )}
 
-        <footer className="site-footer" aria-label="Informações legais e aparência">
-          <div className="theme-pill-bar" role="group" aria-label="Mudar paleta de cores">
-            {VISUAL_THEMES.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                className={`theme-pill-btn ${visualTheme === t.id ? 'active' : ''}`}
-                onClick={() => setVisualTheme(t.id)}
-                title={t.desc}
-              >
-                <span className="theme-dot" style={{ background: t.swatches[0] }} />
-                {t.name}
-              </button>
-            ))}
-          </div>
+        <footer className="site-footer" aria-label="Informações legais">
           <div className="site-footer-links">
             <a
               href="/privacidade"
@@ -834,7 +820,7 @@ export default function App() {
             </div>
 
             <div className="stack-sm">
-              <div className="menu-section-label">Modos & Especiais</div>
+              <div className="menu-section-label">Modos e Especiais</div>
               <button
                 type="button"
                 className="menu-nav-row"
@@ -843,7 +829,7 @@ export default function App() {
                   navigateTab('family');
                 }}
               >
-                <span>💣 Bomba Voltinha (2–10 amigos)</span>
+                <span>Bomba Voltinha (2–10 amigos)</span>
                 <span className="menu-row-sub">Ao vivo</span>
               </button>
               <button
@@ -854,7 +840,7 @@ export default function App() {
                   handleOpenArchivePlay('natal-01');
                 }}
               >
-                <span><Sparkles size={14} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />Especial Natal</span>
+                <span>Especial Natal</span>
                 <span className="menu-row-sub">Jogar</span>
               </button>
               <button
@@ -865,7 +851,7 @@ export default function App() {
                   handleOpenArchivePlay('praias-01');
                 }}
               >
-                <span>🏖️ Especial Praias</span>
+                <span>Especial Praias</span>
                 <span className="menu-row-sub">Jogar</span>
               </button>
               <button
@@ -876,7 +862,7 @@ export default function App() {
                   navigateTab('archive');
                 }}
               >
-                <span>📚 Arquivo de Voltinhas</span>
+                <span>Arquivo de Voltinhas</span>
                 <span className="menu-row-sub">Ver todos</span>
               </button>
               <button
@@ -887,7 +873,7 @@ export default function App() {
                   navigateTab('leagues');
                 }}
               >
-                <span>🏆 Ranking, Ligas & Garagem</span>
+                <span>Ranking, Ligas e Garagem</span>
                 <span className="menu-row-sub">Abrir</span>
               </button>
               <button
@@ -898,20 +884,8 @@ export default function App() {
                   navigateTab('more');
                 }}
               >
-                <span>⚙️ Guia completo & Definições</span>
+                <span>Guia completo e Definições</span>
                 <span className="menu-row-sub">Abrir</span>
-              </button>
-            </div>
-
-            <div className="stack-sm">
-              <div className="menu-section-label">Aparência</div>
-              <button
-                type="button"
-                className="menu-nav-row"
-                onClick={() => setVisualTheme(visualTheme === 'dark' ? 'board' : 'dark')}
-              >
-                <span>{visualTheme === 'dark' ? '☀️ Mudar para Modo Claro' : '🌙 Mudar para Modo Escuro'}</span>
-                <span className="menu-row-sub">{visualTheme === 'dark' ? 'Escuro' : 'Claro'}</span>
               </button>
             </div>
           </div>

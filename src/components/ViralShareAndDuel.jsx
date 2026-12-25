@@ -452,51 +452,45 @@ export function ViralSharePanel({
   ];
 
   return (
-    <div className="viral-share-wrap viral-share-compact stack-sm">
-      <div style={{ textAlign: 'center', fontSize: '0.84rem', fontWeight: 700, color: 'var(--ink-muted)' }}>
-        🚀 Desafia os teus amigos — partilha já o teu resultado!
-      </div>
-      <div className="viral-share-layout">
-        <a
-          id="whatsapp-share-btn"
-          className="btn btn-whatsapp viral-whatsapp-primary"
-          href={getWhatsAppHref(shareText.replace(shareUrl, `${shareUrl}/?src=wa`))}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() => trackEvent('whatsapp_share', { mode: shareMode, label: journey?.id })}
+    <div className="viral-share-wrap viral-share-clean">
+      <a
+        id="whatsapp-share-btn"
+        className="btn btn-whatsapp viral-whatsapp-primary"
+        href={getWhatsAppHref(shareText.replace(shareUrl, `${shareUrl}/?src=wa`))}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={() => trackEvent('whatsapp_share', { mode: shareMode, label: journey?.id })}
+      >
+        <MessageCircle size={17} />
+        Partilhar no WhatsApp
+      </a>
+
+      <div className="viral-text-links">
+        <button
+          id="open-postal-btn"
+          type="button"
+          className="viral-inline-link"
+          onClick={handleOpenPostal}
+          disabled={generatingPostal}
         >
-          <MessageCircle size={17} />
-          Partilhar no WhatsApp
-        </a>
-
-        <div className="viral-secondary-grid">
-          <button
-            id="open-postal-btn"
-            type="button"
-            className="btn btn-secondary btn-sm viral-sec-btn"
-            onClick={handleOpenPostal}
-            disabled={generatingPostal}
-          >
-            <ImageIcon size={14} />
-            {generatingPostal ? 'A gerar…' : 'Postal'}
-          </button>
-
-          <button
-            type="button"
-            className={`btn btn-secondary btn-sm viral-sec-btn share-note-inline-btn ${showComposer || customNote ? 'active' : ''}`}
-            onClick={() => setShowComposer((v) => !v)}
-            title={customNote ? `Mensagem: "${customNote}"` : 'Adicionar mensagem antes de partilhar'}
-          >
-            ✍️ {customNote ? 'Mensagem ✓' : 'Adicionar mensagem'}
-          </button>
-        </div>
+          {generatingPostal ? 'A gerar postal…' : 'Postal'}
+        </button>
+        <span className="viral-link-sep" aria-hidden="true">·</span>
+        <button
+          type="button"
+          className={`viral-inline-link ${showComposer || customNote ? 'active' : ''}`}
+          onClick={() => setShowComposer((v) => !v)}
+          title={customNote ? `Mensagem: "${customNote}"` : 'Adicionar mensagem antes de partilhar'}
+        >
+          {customNote ? 'Mensagem adicionada' : 'Mensagem'}
+        </button>
       </div>
 
       {showComposer && (
         <div className="share-composer-box">
           <div className="row-between" style={{ gap: '0.4rem' }}>
             <label htmlFor="custom-share-note" className="share-composer-label">
-              ✍️ Mensagem antes de partilhar
+              Mensagem antes de partilhar
             </label>
             <button
               type="button"

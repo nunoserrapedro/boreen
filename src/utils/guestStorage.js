@@ -4,40 +4,19 @@ const THEME_KEY = 'voltinha_game_skin_v5';
 export const VISUAL_THEMES = [
   {
     id: 'board',
-    icon: '☀️',
-    name: 'Minimalista',
-    desc: 'Papel quente português, linhas finas estilo Apple e um único tom terracota',
-    swatches: ['#F7F5F0', '#1C1B18', '#C44B27'],
-  },
-  {
-    id: 'dark',
-    icon: '🌙',
-    name: 'Escuro',
-    desc: 'Versão noturna do Minimalista — preto carvão Apple, bordas finas e terracota quente',
-    swatches: ['#E0633C', '#1C1B19', '#F5F3EE'],
-  },
-  {
-    id: 'pop',
-    icon: '🏄',
-    name: 'Surf Pop',
-    desc: 'Poster de surf neo-brutalista, contornos gráficos, amarelo sol e stickers',
-    swatches: ['#FFD21E', '#11B5AE', '#FF5449'],
+    name: 'Voltinha',
+    desc: 'Tema claro minimalista português',
+    swatches: ['#FFFBF4', '#16161D', '#E8502B'],
   },
 ];
 
 export function loadVisualTheme() {
-  try {
-    const saved = localStorage.getItem(THEME_KEY);
-    if (saved && VISUAL_THEMES.some((t) => t.id === saved)) return saved;
-  } catch {
-    // ignore storage errors
-  }
   return 'board';
 }
 
-export function saveVisualTheme(themeId) {
+export function saveVisualTheme() {
   try {
-    localStorage.setItem(THEME_KEY, themeId);
+    localStorage.setItem(THEME_KEY, 'board');
   } catch {
     // ignore storage errors
   }

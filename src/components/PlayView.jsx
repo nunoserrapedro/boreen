@@ -550,7 +550,13 @@ export default function PlayView({
         )}
 
         <div className="card hero-card hero-card-clean hero-card-krillion">
-          <div className="hero-art hero-art-tall">
+          <div style={{ padding: '1.35rem 1.25rem 0.2rem', textAlign: 'center' }}>
+            <span className="category-tag" style={{ display: 'inline-block', marginBottom: '0.35rem' }}>
+              {journey.badgeLabel ? journey.badgeLabel : `Voltinha #${numStr}`} · {journey.route?.dayLabel || 'Hoje'}
+            </span>
+            <h1 style={{ fontSize: '1.55rem', lineHeight: 1.2, margin: '0 0 0.75rem', color: '#16161D' }}>
+              {journey.theme || journey.route?.name}
+            </h1>
             <PortugueseRoadScene
               km={0}
               routeName={journey.badgeLabel ? journey.badgeLabel : `Voltinha #${numStr}`}
@@ -558,12 +564,6 @@ export default function PlayView({
               variant="hero-tall"
               avatarId={avatarId}
             />
-            <div className="hero-art-overlay">
-              <span className="hero-kicker">
-                {journey.badgeLabel ? journey.badgeLabel : `Voltinha #${numStr}`} · {journey.route?.dayLabel || 'Hoje'}
-              </span>
-              <h1>{journey.theme || journey.route?.name}</h1>
-            </div>
           </div>
 
           <div className="hero-body hero-body-krillion stack-md">
@@ -1006,29 +1006,21 @@ export default function PlayView({
         />
       )}
 
-      <div className="card stack-md summary-hero-card">
+      <div className="summary-hero-open stack-md">
         <div className="summary-hero-head">
-          <span className="category-tag summary-hero-eyebrow">
-            {journey.badgeLabel
-              ? (journey.theme || journey.route?.name || journey.badgeLabel)
-              : `Voltinha #${numStr} · ${journey.theme || journey.route?.name}`}
-          </span>
           <h1 className="summary-km-title">
             {animatedTotalKm} km
           </h1>
-          <div className="summary-meta-row">
-            {percentileBetter !== null && (
-              <span className="summary-percentile-pill">
-                Melhor do que <strong>{percentileBetter}%</strong> {isArchivePlay ? 'nesta voltinha' : 'hoje'}
-              </span>
-            )}
-            {!isArchivePlay && midnightSec !== null && (
-              <span className="summary-countdown-pill">
-                <Clock size={12} />
-                Próxima em <strong>{formatCountdown(midnightSec)}</strong>
-              </span>
-            )}
-          </div>
+          {percentileBetter !== null && (
+            <div className="summary-rank-line">
+              Melhor do que {percentileBetter}% {isArchivePlay ? 'nesta voltinha' : 'hoje'}
+            </div>
+          )}
+          {!isArchivePlay && midnightSec !== null && (
+            <div className="summary-countdown-line">
+              Próxima em {formatCountdown(midnightSec)}
+            </div>
+          )}
         </div>
 
         <ViralSharePanel
@@ -1045,12 +1037,14 @@ export default function PlayView({
         <PortugueseRoadScene
           km={animatedTotalKm}
           routeName={journey.route?.name || 'Voltinha'}
-          stepLabel={`${animatedTotalKm} km`}
+          stepLabel=""
           variant="play"
           avatarId={avatarId}
         />
+      </div>
 
-        <div className="recap-grid">
+      <div className="card hoje-results-card">
+        <div className="hoje-answer-list">
           {answers.map((a, idx) => {
             const animal = a?.matched ? ANIMAL_BY_ID[a.animalId] || NO_MATCH_ANIMAL : NO_MATCH_ANIMAL;
             const isMissed = !a?.matched;
@@ -1058,30 +1052,34 @@ export default function PlayView({
               <button
                 key={idx}
                 type="button"
-                className={`recap-card ${isMissed ? 'missed' : ''}`}
-                style={{
-                  '--recap-accent': animal.color,
-                  '--recap-bg': visualTheme === 'pop' && animal.popBg ? animal.popBg : animal.bg,
-                }}
+                className={`hoje-answer-row ${isMissed ? 'missed' : ''}`}
                 title={`${idx + 1}. ${a.category} — ${a.prompt}`}
                 onClick={() => {
                   setExplorerTab(idx);
-                  document.getElementById('answer-explorer-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  const el = document.getElementById('answer-explorer-card');
+                  if (el) {
+                    el.open = true;
+                    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }
                 }}
               >
-                <div className="recap-card-left">
-                  <FaunaIcon id={animal.id} size={34} />
-                  <div className="recap-card-text">
-                    <span className="recap-card-cat">
-                      {idx + 1} · {a.category}
-                    </span>
-                    <span className="recap-card-ans">
-                      {a.matched ? a.canonicalName : 'Sem resposta'}
-                      {a.retroactive ? ' ✨' : ''}
-                    </span>
-                  </div>
+                <FaunaIcon id={animal.id} size={36} />
+                <div className="hoje-answer-text">
+                  <span className="hoje-answer-main">
+                    {a.matched ? a.canonicalName : 'Sem resposta'}
+                  </span>
+                  <span className="hoje-answer-sub">
+                    {idx + 1} · {a.category}
+                  </span>
                 </div>
-                <span className="recap-km-pill" style={{ background: animal.color }}>
+                <span
+                  className="hoje-km-pill"
+                  style={{
+                    background: isMissed ? '#F2EFE9' : animal.bg,
+                    color: isMissed ? '#6E665C' : animal.color,
+                    borderColor: isMissed ? '#E4DFD5' : `${animal.color}40`,
+                  }}
+                >
                   +{a.km} km
                 </span>
               </button>
@@ -1090,7 +1088,7 @@ export default function PlayView({
         </div>
 
         {!user && !isArchivePlay && timerEnabled && (
-          <div className="banner banner-gold stack-sm" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+          <div className="banner banner-gold stack-sm" style={{ flexDirection: 'column', alignItems: 'stretch', margin: '0.75rem 1rem' }}>
             {guestRankSaved ? (
               <div className="row-between" style={{ gap: '0.5rem' }}>
                 <span>
