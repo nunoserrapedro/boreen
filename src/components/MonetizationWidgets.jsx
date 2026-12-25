@@ -79,21 +79,34 @@ export function AdSenseSlot({ config = {}, placement = 'results' }) {
   return null;
 }
 
-const BICA_TIERS = [
-  { amount: 2, label: 'Uma bica', sub: '€2 · Café no balcão' },
-  { amount: 5, label: 'Bica + Pastel de Nata', sub: '€5 · Clássico português' },
-  { amount: 10, label: 'Pequeno-almoço', sub: '€10 · Apoio generoso' },
+const COFFEE_TIERS = [
+  { amount: 0.5, priceLabel: '0,50 €', label: 'Um café', sub: '0,50 € · Apoio simpático' },
+  { amount: 2, priceLabel: '2 €', label: 'Café + Pastel de Nata', sub: '2 € · Clássico português' },
+  { amount: 5, priceLabel: '5 €', label: 'Pequeno-almoço', sub: '5 € · Apoio generoso' },
 ];
 
+function buildSupportHref(baseUrl, amount) {
+  const clean = String(baseUrl || '').trim();
+  if (!clean) return '';
+  // Revolut.me supports direct amount prefill: https://revolut.me/handle/2eur or similar; keep standard URL safe
+  if (/^https?:\/\/revolut\.me\/[^/]+\/?$/i.test(clean)) {
+    const base = clean.replace(/\/+$/, '');
+    const amtStr = Number.isInteger(amount) ? String(amount) : amount.toFixed(2);
+    return `${base}/${amtStr}eur`;
+  }
+  return clean;
+}
+
 /**
- * Charming Portuguese "Paga uma bica" indie supporter card.
+ * Charming Portuguese "Pagar um café" indie supporter card.
  */
 export function BicaSupportCard({ config = {}, compact = false }) {
-  const [selected, setSelected] = useState(BICA_TIERS[1]);
+  const [selected, setSelected] = useState(COFFEE_TIERS[1]);
   const [copiedMbway, setCopiedMbway] = useState(false);
 
   const supportUrl = config.bicaUrl || '';
   const mbwayNote = config.mbwayNote || '';
+  const resolvedHref = buildSupportHref(supportUrl, selected.amount);
 
   function handleCopyMbway() {
     if (!mbwayNote) return;
@@ -105,38 +118,60 @@ export function BicaSupportCard({ config = {}, compact = false }) {
 
   if (compact) {
     return (
-      <div className="bica-compact">
-        <div className="row" style={{ gap: '0.6rem' }}>
-          <span className="bica-icon-pill" aria-hidden="true">
-            <Coffee size={17} />
-          </span>
-          <div>
-            <strong style={{ fontSize: '0.94rem' }}>Gostaste da viagem de hoje? Paga uma bica à Voltinha!</strong>
-            <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
-              Projeto independente feito em Portugal — gratuito e sem paywalls.
+      <div className="bica-compact" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '0.65rem' }}>
+        <div className="row-between" style={{ gap: '0.6rem', flexWrap: 'wrap' }}>
+          <div className="row" style={{ gap: '0.6rem', minWidth: 0 }}>
+            <span className="bica-icon-pill" aria-hidden="true">
+              <Coffee size={17} />
+            </span>
+            <div style={{ minWidth: 0 }}>
+              <strong style={{ fontSize: '0.94rem' }}>Gostaste da viagem de hoje? Paga um café à Voltinha!</strong>
+              <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
+                Projeto independente feito em Portugal — gratuito e sem paywalls.
+              </div>
             </div>
           </div>
         </div>
-        {supportUrl ? (
-          <a
-            href={supportUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn btn-terracotta btn-sm"
-          >
-            <Coffee size={15} />
-            Pagar uma bica
-          </a>
-        ) : mbwayNote ? (
-          <button type="button" className="btn btn-terracotta btn-sm" onClick={handleCopyMbway}>
-            <Coffee size={15} />
-            {copiedMbway ? 'Copiado!' : `MB Way: ${mbwayNote}`}
-          </button>
-        ) : (
-          <span style={{ fontSize: '0.82rem', color: 'var(--ink-soft)', fontWeight: 600 }}>
-            ☕ Em breve via MB Way / Revolut
-          </span>
-        )}
+
+        <div className="row-between" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+            {COFFEE_TIERS.map((tier) => {
+              const active = selected.amount === tier.amount;
+              return (
+                <button
+                  key={tier.amount}
+                  type="button"
+                  className={`btn btn-sm ${active ? 'btn-primary' : 'btn-secondary'}`}
+                  style={{ padding: '0.32rem 0.65rem', fontSize: '0.8rem' }}
+                  onClick={() => setSelected(tier)}
+                >
+                  ☕ {tier.priceLabel}
+                </button>
+              );
+            })}
+          </div>
+
+          {resolvedHref ? (
+            <a
+              href={resolvedHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-terracotta btn-sm"
+            >
+              <Coffee size={15} />
+              Pagar um café ({selected.priceLabel})
+            </a>
+          ) : mbwayNote ? (
+            <button type="button" className="btn btn-terracotta btn-sm" onClick={handleCopyMbway}>
+              <Coffee size={15} />
+              {copiedMbway ? 'MB Way copiado!' : `MB Way (${selected.priceLabel}): ${mbwayNote}`}
+            </button>
+          ) : (
+            <span style={{ fontSize: '0.8rem', color: 'var(--ink-soft)', fontWeight: 600 }}>
+              ☕ {selected.label} ({selected.priceLabel}) · MB Way / Revolut em breve
+            </span>
+          )}
+        </div>
       </div>
     );
   }
@@ -148,7 +183,7 @@ export function BicaSupportCard({ config = {}, compact = false }) {
           <Coffee size={24} />
         </span>
         <div>
-          <h2 style={{ fontSize: '1.3rem' }}>Paga uma bica à Voltinha</h2>
+          <h2 style={{ fontSize: '1.3rem' }}>Pagar um café à Voltinha</h2>
           <p style={{ fontSize: '0.88rem', color: 'var(--ink-muted)' }}>
             A Voltinha é 100% gratuita. Se te alegra as manhãs no grupo de WhatsApp, podes ajudar a manter o servidor e as perguntas diárias vivas!
           </p>
@@ -156,7 +191,7 @@ export function BicaSupportCard({ config = {}, compact = false }) {
       </div>
 
       <div className="grid-3">
-        {BICA_TIERS.map((tier) => (
+        {COFFEE_TIERS.map((tier) => (
           <button
             key={tier.amount}
             type="button"
@@ -172,7 +207,7 @@ export function BicaSupportCard({ config = {}, compact = false }) {
       <div className="row-between">
         <span style={{ fontSize: '0.84rem', color: 'var(--ink-muted)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
           <Heart size={14} color="var(--terracotta)" />
-          Escolheste: <strong>{selected.label} (€{selected.amount})</strong>
+          Escolheste: <strong>{selected.label} ({selected.priceLabel})</strong>
         </span>
         <div className="row">
           {mbwayNote && (
@@ -180,15 +215,15 @@ export function BicaSupportCard({ config = {}, compact = false }) {
               {copiedMbway ? 'MB Way copiado!' : `MB Way: ${mbwayNote}`}
             </button>
           )}
-          {supportUrl ? (
+          {resolvedHref ? (
             <a
-              href={supportUrl}
+              href={resolvedHref}
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn-terracotta"
             >
               <Coffee size={16} />
-              Oferecer €{selected.amount}
+              Pagar {selected.priceLabel}
               <ExternalLink size={14} />
             </a>
           ) : (
