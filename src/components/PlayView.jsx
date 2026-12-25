@@ -1200,31 +1200,37 @@ export default function PlayView({
         </div>
       )}
 
-      {/* Full Answer Explorer — concise tabbed + tier-grouped view */}
-      <div className="card stack-md" id="answer-explorer-card">
-        <div className="row-between" style={{ gap: '0.6rem' }}>
+      {/* Answer Explorer — Anti-cheat curated view today (Top 5 + mine + 2 rare highlights); full explorer unlocked in Archive */}
+      <div className="card stack-md" id="answer-explorer-card" style={{ userSelect: 'none', WebkitUserSelect: 'none' }}>
+        <div className="row-between" style={{ gap: '0.6rem', flexWrap: 'wrap' }}>
           <div>
-            <h2 style={{ fontSize: '1.22rem' }}>Respostas que contavam</h2>
-            <p style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
-              Agrupadas por raridade (10 a 100 km). Escolhe uma pergunta ou pesquisa.
+            <h2 style={{ fontSize: '1.22rem' }}>
+              {isArchivePlay ? 'Respostas que contavam' : 'Destaques de hoje'}
+            </h2>
+            <p style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', margin: 0 }}>
+              {isArchivePlay
+                ? 'Agrupadas por raridade (10 a 100 km). Escolhe uma pergunta ou pesquisa.'
+                : 'Top 5 mais populares, a tua resposta e 2 achados raros. 🔒 Lista completa desbloqueia amanhã no Arquivo.'}
             </p>
           </div>
-          <div style={{ position: 'relative', minWidth: '200px', flex: '0 1 250px' }}>
-            <Search
-              size={15}
-              style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-soft)' }}
-            />
-            <input
-              className="input"
-              style={{ paddingLeft: '2.1rem', paddingTop: '0.42rem', paddingBottom: '0.42rem', fontSize: '0.86rem' }}
-              placeholder="Pesquisar resposta…"
-              value={answerSearch}
-              onChange={(e) => setAnswerSearch(e.target.value)}
-            />
-          </div>
+          {isArchivePlay && (
+            <div style={{ position: 'relative', minWidth: '200px', flex: '0 1 250px' }}>
+              <Search
+                size={15}
+                style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-soft)' }}
+              />
+              <input
+                className="input"
+                style={{ paddingLeft: '2.1rem', paddingTop: '0.42rem', paddingBottom: '0.42rem', fontSize: '0.86rem' }}
+                placeholder="Pesquisar resposta…"
+                value={answerSearch}
+                onChange={(e) => setAnswerSearch(e.target.value)}
+              />
+            </div>
+          )}
         </div>
 
-        {!loadingReveal && (revealData?.questions || []).length > 0 && !searchNorm && (
+        {!loadingReveal && (revealData?.questions || []).length > 0 && !(isArchivePlay && searchNorm) && (
           <div className="explorer-q-tabs" role="tablist" aria-label="Escolher pergunta">
             {(revealData.questions || []).map((q) => {
               const myAns = answers[q.index];
@@ -1249,26 +1255,50 @@ export default function PlayView({
         )}
 
         {loadingReveal ? (
-          <p style={{ color: 'var(--ink-muted)' }}>A carregar listas completas…</p>
+          <p style={{ color: 'var(--ink-muted)' }}>A carregar destaques…</p>
         ) : (
           (revealData?.questions || [])
-            .filter((q) => (searchNorm ? true : q.index === explorerTab))
+            .filter((q) => (isArchivePlay && searchNorm ? true : q.index === explorerTab))
             .map((q) => {
               const myAnswerName = answers[q.index]?.canonicalName;
               const hasPositivePct = q.answers.some((a) => (a.percent || 0) > 0);
-              const baseList =
-                !searchNorm && hasPositivePct
-                  ? q.answers.filter((a) => (a.percent || 0) > 0 || a.name === myAnswerName)
-                  : q.answers;
-              const filtered = searchNorm
-                ? baseList.filter(
-                    (a) =>
-                      a.name.toLowerCase().includes(searchNorm) ||
-                      (a.aliases || []).some((al) => al.toLowerCase().includes(searchNorm))
-                  )
-                : baseList;
+              const activeSearch = isArchivePlay ? searchNorm : '';
+              const playedPool = hasPositivePct
+                ? q.answers.filter((a) => (a.percent || 0) > 0 || a.name === myAnswerName)
+                : q.answers;
 
-              if (searchNorm && filtered.length === 0) return null;
+              let filtered;
+              if (isArchivePlay) {
+                filtered = activeSearch
+                  ? q.answers.filter(
+                      (a) =>
+                        a.name.toLowerCase().includes(activeSearch) ||
+                        (a.aliases || []).some((al) => al.toLowerCase().includes(activeSearch))
+                    )
+                  : playedPool;
+              } else {
+                // Today's live game: Top 5 most popular + user's own answer + up to 2 rare highlights (anti-cheat)
+                const picked = new Map();
+                const byPopularity = [...playedPool].sort(
+                  (a, b) => (b.percent || 0) - (a.percent || 0) || a.km - b.km || a.name.localeCompare(b.name, 'pt')
+                );
+                for (const a of byPopularity.slice(0, 5)) {
+                  picked.set(a.name, a);
+                }
+                if (myAnswerName) {
+                  const mine = q.answers.find((a) => a.name === myAnswerName);
+                  if (mine) picked.set(mine.name, mine);
+                }
+                const rareCandidates = playedPool
+                  .filter((a) => !picked.has(a.name) && a.km >= 55)
+                  .sort((a, b) => b.km - a.km || (a.percent || 0) - (b.percent || 0) || a.name.localeCompare(b.name, 'pt'));
+                for (const r of rareCandidates.slice(0, 2)) {
+                  picked.set(r.name, r);
+                }
+                filtered = Array.from(picked.values());
+              }
+
+              if (activeSearch && filtered.length === 0) return null;
 
               // Group answers cleanly by km tier (10 -> 100) so emojis & km aren't repeated on every chip
               const tiers = [10, 25, 40, 55, 75, 100]
@@ -1286,7 +1316,9 @@ export default function PlayView({
                       {q.index + 1}. {q.prompt}
                     </div>
                     <span style={{ fontSize: '0.76rem', color: 'var(--ink-soft)', whiteSpace: 'nowrap' }}>
-                      {filtered.length} {filtered.length === 1 ? 'resposta' : 'respostas'}
+                      {isArchivePlay
+                        ? `${filtered.length} ${filtered.length === 1 ? 'resposta' : 'respostas'}`
+                        : `Top ${filtered.length} destaques`}
                     </span>
                   </div>
 
