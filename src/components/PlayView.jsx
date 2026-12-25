@@ -862,30 +862,30 @@ export default function PlayView({
         />
       )}
 
-      <div className="card stack-md">
-        <div className="row-between">
-          <div>
-            <span className="category-tag">
-              {journey.badgeLabel
-                ? (journey.theme || journey.route?.name || journey.badgeLabel)
-                : `Voltinha #${numStr} · ${journey.theme || journey.route?.name}`}
-            </span>
-            <h1 className="summary-km-title">
-              {animatedTotalKm} km <span className="summary-km-sub">percorridos</span>
-            </h1>
+      <div className="card stack-md summary-hero-card">
+        <div className="summary-hero-head">
+          <span className="category-tag summary-hero-eyebrow">
+            {journey.badgeLabel
+              ? (journey.theme || journey.route?.name || journey.badgeLabel)
+              : `Voltinha #${numStr} · ${journey.theme || journey.route?.name}`}
+          </span>
+          <h1 className="summary-km-title">
+            {animatedTotalKm} km <span className="summary-km-sub">percorridos</span>
+          </h1>
+          <div className="summary-meta-row">
             {percentileBetter !== null && (
-              <div className="summary-percentile-pill">
-                🏆 Viajaste mais longe do que <strong>{percentileBetter}%</strong> dos jogadores {isArchivePlay ? 'nesta voltinha' : 'hoje'}!
-              </div>
+              <span className="summary-percentile-pill">
+                🏆 Melhor do que <strong>{percentileBetter}%</strong> {isArchivePlay ? 'nesta voltinha' : 'hoje'}
+              </span>
             )}
             {!isArchivePlay && midnightSec !== null && (
-              <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', marginTop: '0.12rem' }}>
-                <Clock size={12} style={{ verticalAlign: '-2px', marginRight: '0.26rem' }} />
-                Próxima em <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{formatCountdown(midnightSec)}</strong>
-              </div>
+              <span className="summary-countdown-pill">
+                <Clock size={12} />
+                Próxima em <strong>{formatCountdown(midnightSec)}</strong>
+              </span>
             )}
           </div>
-          <div className="row summary-desktop-shortcuts" style={{ flexWrap: 'wrap', gap: '0.4rem' }}>
+          <div className="row summary-desktop-shortcuts" style={{ justifyContent: 'center', flexWrap: 'wrap', gap: '0.4rem', marginTop: '0.2rem' }}>
             {onOpenRanking && (
               <button
                 type="button"
@@ -900,7 +900,7 @@ export default function PlayView({
               <div className="family-tooltip-wrap">
                 <button
                   type="button"
-                  className="btn btn-terracotta btn-sm"
+                  className="btn btn-secondary btn-sm"
                   onClick={onOpenFamilyParty}
                   aria-describedby="family-summary-tooltip"
                 >

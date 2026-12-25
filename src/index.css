@@ -4282,6 +4282,124 @@ body {
   line-height: 1.25;
 }
 
+/* =========================================================================
+   CLEAN POST-GAME SUMMARY HERO & SYMMETRICAL SHARE BAR
+   ========================================================================= */
+.summary-hero-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.38rem;
+}
+
+.summary-hero-eyebrow {
+  display: inline-block;
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  line-height: 1.3;
+  text-align: center;
+  max-width: 100%;
+}
+
+.summary-hero-head .summary-km-title {
+  margin: 0.05rem 0 0;
+  font-size: 2.25rem;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+.summary-hero-head .summary-km-sub {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.summary-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.42rem;
+  margin-top: 0.15rem;
+}
+
+.summary-meta-row .summary-percentile-pill {
+  margin-top: 0;
+  padding: 0.28rem 0.72rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  line-height: 1.25;
+}
+
+.summary-countdown-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.28rem 0.68rem;
+  border-radius: 999px;
+  background: var(--bg-subtle, #f7f4ec);
+  border: 1px solid var(--border);
+  color: var(--ink-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.viral-share-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.viral-whatsapp-primary {
+  width: 100%;
+  min-height: 44px;
+  justify-content: center;
+  font-size: 0.94rem;
+  font-weight: 800;
+  border-radius: 13px;
+  box-shadow: 0 3px 0 #15803d;
+}
+
+.viral-whatsapp-primary:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #15803d;
+}
+
+.viral-secondary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.42rem;
+}
+
+.viral-sec-btn {
+  width: 100% !important;
+  min-height: 38px !important;
+  padding: 0.42rem 0.5rem !important;
+  justify-content: center;
+  font-size: 0.8rem !important;
+  font-weight: 700 !important;
+  border-radius: 11px !important;
+  white-space: nowrap;
+}
+
+.viral-sec-btn.active {
+  border-color: var(--azulejo) !important;
+  background: var(--azulejo-soft) !important;
+  color: var(--azulejo) !important;
+}
+
+@media (max-width: 680px) {
+  .summary-hero-head .summary-km-title {
+    font-size: 2rem;
+  }
+
+  .viral-secondary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 
 
 

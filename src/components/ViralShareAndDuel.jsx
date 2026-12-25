@@ -439,59 +439,60 @@ export function ViralSharePanel({
 
   return (
     <div className="viral-share-wrap viral-share-compact stack-sm">
-      <div className="viral-action-bar viral-action-bar-compact">
+      <div className="viral-share-layout">
         <a
           id="whatsapp-share-btn"
-          className="btn btn-whatsapp btn-sm"
-          style={{ flex: '1 1 180px' }}
+          className="btn btn-whatsapp viral-whatsapp-primary"
           href={getWhatsAppHref(shareText)}
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => trackEvent('whatsapp_share', { mode: journey?.id === 'natal-01' ? 'natal' : journey?.id === 'praias-01' ? 'praias' : 'today' })}
         >
-          <MessageCircle size={15} />
+          <MessageCircle size={17} />
           Partilhar no WhatsApp
         </a>
 
-        <button
-          id="open-postal-btn"
-          type="button"
-          className="btn btn-terracotta btn-sm"
-          onClick={handleOpenPostal}
-          disabled={generatingPostal}
-        >
-          <ImageIcon size={14} />
-          {generatingPostal ? 'A gerar…' : 'Postal'}
-        </button>
+        <div className="viral-secondary-grid">
+          <button
+            id="open-postal-btn"
+            type="button"
+            className="btn btn-secondary btn-sm viral-sec-btn"
+            onClick={handleOpenPostal}
+            disabled={generatingPostal}
+          >
+            <ImageIcon size={14} />
+            {generatingPostal ? 'A gerar…' : 'Postal'}
+          </button>
 
-        <button
-          id="challenge-friend-btn"
-          type="button"
-          className={`btn btn-sm ${showChallengeBox ? 'btn-primary' : 'btn-gold'}`}
-          onClick={() => setShowChallengeBox((v) => !v)}
-        >
-          <Swords size={14} />
-          Desafiar 1v1
-        </button>
+          <button
+            id="challenge-friend-btn"
+            type="button"
+            className={`btn btn-secondary btn-sm viral-sec-btn ${showChallengeBox ? 'active' : ''}`}
+            onClick={() => setShowChallengeBox((v) => !v)}
+          >
+            <Swords size={14} />
+            Desafiar 1v1
+          </button>
 
-        <button
-          id="share-results-btn"
-          type="button"
-          className="btn btn-secondary btn-sm"
-          onClick={handleCopyText}
-        >
-          {copiedText ? <Check size={14} /> : <Copy size={14} />}
-          {copiedText ? 'Copiado!' : 'Copiar'}
-        </button>
+          <button
+            id="share-results-btn"
+            type="button"
+            className="btn btn-secondary btn-sm viral-sec-btn"
+            onClick={handleCopyText}
+          >
+            {copiedText ? <Check size={14} /> : <Copy size={14} />}
+            {copiedText ? 'Copiado!' : 'Copiar'}
+          </button>
 
-        <button
-          type="button"
-          className={`btn btn-secondary btn-sm share-note-inline-btn ${showComposer || customNote ? 'active' : ''}`}
-          onClick={() => setShowComposer((v) => !v)}
-          title={customNote ? `Mensagem: "${customNote}"` : 'Adicionar mensagem antes de partilhar'}
-        >
-          ✍️ {customNote ? 'Mensagem ✓' : 'Nota'}
-        </button>
+          <button
+            type="button"
+            className={`btn btn-secondary btn-sm viral-sec-btn share-note-inline-btn ${showComposer || customNote ? 'active' : ''}`}
+            onClick={() => setShowComposer((v) => !v)}
+            title={customNote ? `Mensagem: "${customNote}"` : 'Adicionar mensagem antes de partilhar'}
+          >
+            ✍️ {customNote ? 'Nota ✓' : 'Nota'}
+          </button>
+        </div>
       </div>
 
       {showComposer && (
