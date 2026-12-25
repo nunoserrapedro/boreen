@@ -617,26 +617,30 @@ export default function PlayView({
 
           {phase === 'playing' ? (
             <div className="stack-sm">
-              <div className={`answer-dock ${timerClass}`}>
-                {timerEnabled && (
-                  <div className="inline-timer-row" aria-live="polite">
-                    <div className="timer-bar-outer" style={{ flex: 1 }}>
-                      <div className={`timer-bar-inner ${timerClass}`} style={{ width: `${pctTime}%` }} />
-                    </div>
-                    <span className={`inline-timer-pill ${timerClass}`}>
-                      <Clock size={15} />
-                      {Math.ceil(timeLeft)}s
-                    </span>
-                  </div>
-                )}
-
+              <div className={`answer-dock boreen-input-dock ${timerClass}`}>
                 <form
-                  className="answer-form"
+                  className="boreen-dock-form"
                   onSubmit={(e) => {
                     e.preventDefault();
                     submitGuess(input);
                   }}
                 >
+                  {timerEnabled && (
+                    <div className={`boreen-ring-wrap ${timerClass}`} aria-live="polite" title={`${Math.ceil(timeLeft)}s restantes`}>
+                      <svg viewBox="0 0 44 44" className="boreen-ring-svg">
+                        <circle cx="22" cy="22" r="18" className="boreen-ring-track" />
+                        <circle
+                          cx="22"
+                          cy="22"
+                          r="18"
+                          className={`boreen-ring-prog ${timerClass}`}
+                          strokeDasharray={2 * Math.PI * 18}
+                          strokeDashoffset={(2 * Math.PI * 18) * (1 - Math.max(0, Math.min(1, pctTime / 100)))}
+                        />
+                      </svg>
+                      <span className={`boreen-ring-num ${timerClass}`}>{Math.ceil(timeLeft)}</span>
+                    </div>
+                  )}
                   <input
                     ref={inputRef}
                     id="answer-input"
@@ -652,10 +656,10 @@ export default function PlayView({
                   <button
                     id="submit-answer-btn"
                     type="submit"
-                    className="btn btn-primary btn-lg"
+                    className="btn btn-primary boreen-go-btn"
                     disabled={submitting || !input.trim()}
                   >
-                    Enviar
+                    Ir
                   </button>
                 </form>
               </div>
@@ -763,6 +767,24 @@ export default function PlayView({
                 </div>
               </div>
 
+              {/* 6-tier visual rarity ladder (teaches the rarity mechanic visually on Q1!) */}
+              <div className="reveal-fauna-ladder" aria-label="Escala de raridade de 10 a 100 km">
+                {ANIMALS.map((tier) => {
+                  const earned = currentReveal?.matched && revAnimal?.id === tier.id;
+                  return (
+                    <div
+                      key={tier.id}
+                      className={`reveal-ladder-item ${earned ? 'earned' : ''}`}
+                      style={earned ? { borderColor: tier.color, background: 'var(--surface)' } : undefined}
+                      title={`${tier.name} · ${tier.rarityLabel} (+${tier.km} km)`}
+                    >
+                      <span className="reveal-ladder-emoji">{tier.emoji}</span>
+                      <span className="reveal-ladder-km">{tier.km}</span>
+                    </div>
+                  );
+                })}
+              </div>
+
               {!currentReveal?.matched && currentReveal?.submittedText && (
                 <div className="row-between" style={{ paddingTop: '0.35rem', borderTop: '1px solid var(--border)' }}>
                   <span style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
@@ -812,6 +834,11 @@ export default function PlayView({
   const searchNorm = answerSearch.trim().toLowerCase();
   const hasRealPercents =
     (revealData?.journey?.totalPlayers || 0) >= (revealData?.journey?.percentThreshold || 30);
+  const scoreDist = Array.isArray(revealData?.scoreDistribution) ? revealData.scoreDistribution : [];
+  const percentileBetter =
+    scoreDist.length >= 3
+      ? Math.round((scoreDist.filter((s) => s < totalKm).length / scoreDist.length) * 100)
+      : null;
 
   return (
     <div className="stack-lg">
@@ -846,6 +873,11 @@ export default function PlayView({
             <h1 className="summary-km-title">
               {animatedTotalKm} km <span className="summary-km-sub">percorridos</span>
             </h1>
+            {percentileBetter !== null && (
+              <div className="summary-percentile-pill">
+                🏆 Viajaste mais longe do que <strong>{percentileBetter}%</strong> dos jogadores {isArchivePlay ? 'nesta voltinha' : 'hoje'}!
+              </div>
+            )}
             {!isArchivePlay && midnightSec !== null && (
               <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', marginTop: '0.12rem' }}>
                 <Clock size={12} style={{ verticalAlign: '-2px', marginRight: '0.26rem' }} />

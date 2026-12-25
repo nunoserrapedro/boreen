@@ -15,7 +15,12 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '../firebase.js';
 import { getWhatsAppHref } from './ViralShareAndDuel.jsx';
-import { getPersistentGuestId } from '../utils/guestStorage.js';
+import {
+  getPersistentGuestId,
+  loadGuestNickname,
+  loadGuestRuns,
+  saveGuestNickname,
+} from '../utils/guestStorage.js';
 import DistrictBattleCard from './DistrictBattleCard.jsx';
 
 const SUBTAB_KEY = 'voltinha_leagues_subtab_v1';
@@ -116,14 +121,30 @@ export default function LeaguesView({
     }
   }, [initialInviteCode]);
 
-  async function loadLeagues(forceSignedIn = false) {
+  function getLatestGuestAnswers(targetPackId = null) {
+    const runs = Object.values(loadGuestRuns() || {});
+    if (targetPackId) {
+      const exact = runs.find((r) => r?.journeyId === targetPackId && Array.isArray(r?.answers));
+      if (exact) return exact.answers;
+    }
+    const latest = runs
+      .filter((r) => Array.isArray(r?.answers) && r.answers.length > 0)
+      .sort((a, b) => String(b.completedAt || '').localeCompare(String(a.completedAt || '')))[0];
+    return latest?.answers || [];
+  }
+
+  async function loadLeagues() {
     setLoading(true);
     setError('');
     try {
-      const isSignedIn = Boolean(user || forceSignedIn);
+      const guestId = getPersistentGuestId();
+      const hasGuestRun = getLatestGuestAnswers().length > 0;
+      const mineUrl = user
+        ? '/api/leagues/mine'
+        : `/api/leagues/mine?guestId=${encodeURIComponent(guestId)}${hasGuestRun ? '&playedToday=1' : ''}`;
       const [gData, mData] = await Promise.all([
         apiFetch('/api/leagues/global'),
-        isSignedIn ? apiFetch('/api/leagues/mine') : Promise.resolve({ leagues: [] }),
+        apiFetch(mineUrl),
       ]);
       setGlobalData(gData);
       setMyLeagues(mData.leagues || []);
@@ -135,7 +156,12 @@ export default function LeaguesView({
   }
 
   useEffect(() => {
-    loadLeagues(false);
+    const savedGuestNick = loadGuestNickname();
+    if (!user && savedGuestNick) {
+      if (!createNick) setCreateNick(savedGuestNick);
+      if (!joinNick) setJoinNick(savedGuestNick);
+    }
+    loadLeagues();
   }, [user?.uid]);
 
   async function handleCreateLeague(e) {
@@ -145,15 +171,22 @@ export default function LeaguesView({
       setError('Escolhe pelo menos uma categoria para a tua liga temática.');
       return;
     }
-    const activeUser = user || (await onRequireSignIn());
-    if (!activeUser) return;
+    const finalNick = (createNick || profile?.nickname || user?.displayName || loadGuestNickname() || '').trim();
+    if (finalNick.length < 2) {
+      setError('Escreve a tua alcunha (mínimo 2 letras) para criar a liga.');
+      return;
+    }
     setCreatingLeague(true);
     try {
+      if (!user) saveGuestNickname(finalNick);
+      const guestId = getPersistentGuestId();
       const res = await apiFetch('/api/leagues', {
         method: 'POST',
         body: JSON.stringify({
           name: leagueName,
-          nickname: createNick || activeUser.displayName || 'Viajante',
+          nickname: finalNick,
+          guestId: user ? undefined : guestId,
+          guestAnswers: user ? undefined : getLatestGuestAnswers(focusType === 'special' ? focusJourneyId : null),
           focusType,
           focusJourneyId: focusType === 'special' ? focusJourneyId : undefined,
           focusCategories: focusType === 'categories' ? focusCategories : undefined,
@@ -164,7 +197,7 @@ export default function LeaguesView({
         setJustCreatedLeague(res.league);
       }
       selectSubtab('mine');
-      await loadLeagues(true);
+      await loadLeagues();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -175,20 +208,27 @@ export default function LeaguesView({
   async function handleJoinLeague(e) {
     e.preventDefault();
     setError('');
-    const activeUser = user || (await onRequireSignIn());
-    if (!activeUser) return;
+    const finalNick = (joinNick || profile?.nickname || user?.displayName || loadGuestNickname() || '').trim();
+    if (finalNick.length < 2) {
+      setError('Escreve a tua alcunha (mínimo 2 letras) para entrar na liga.');
+      return;
+    }
     setJoiningLeague(true);
     try {
+      if (!user) saveGuestNickname(finalNick);
+      const guestId = getPersistentGuestId();
       await apiFetch('/api/leagues/join', {
         method: 'POST',
         body: JSON.stringify({
           inviteCode: joinCode,
-          nickname: joinNick || activeUser.displayName || 'Viajante',
+          nickname: finalNick,
+          guestId: user ? undefined : guestId,
+          guestAnswers: user ? undefined : getLatestGuestAnswers(),
         }),
       });
       setJoinCode('');
       selectSubtab('mine');
-      await loadLeagues(true);
+      await loadLeagues();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -477,11 +517,11 @@ export default function LeaguesView({
           )}
 
           {!user && (
-            <div className="banner banner-gold">
+            <div className="banner banner-gold" style={{ fontSize: '0.86rem' }}>
               <span>
-                Inicia sessão com Google para criar ou guardar as tuas ligas privadas em todos os dispositivos.
+                ✨ Podes criar ou entrar em ligas privadas <strong>sem login</strong>! (Entra com Google só se quiseres sincronizar entre telemóvel e computador.)
               </span>
-              <button className="btn btn-primary btn-sm" onClick={onRequireSignIn}>
+              <button className="btn btn-secondary btn-sm" onClick={onRequireSignIn}>
                 Entrar com Google
               </button>
             </div>
