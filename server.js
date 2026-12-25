@@ -6668,6 +6668,7 @@ function serializeBombRoom(room) {
     players: (room.players || []).map((p) => ({
       id: p.id,
       name: p.name,
+      avatar: p.avatar || '🐓',
       lives: p.lives,
       alive: p.lives > 0,
       totalPasses: p.totalPasses || 0,
@@ -6791,7 +6792,8 @@ async function advanceBombTimeoutIfNeeded(roomRef, room) {
 app.post('/api/bomb/create', async (req, res) => {
   try {
     await ensureSeeded();
-    const nickname = String(req.body?.nickname || '').trim().slice(0, 24);
+    const nickname = String(req.body?.nickname || '').trim().slice(0, 10);
+    const avatar = String(req.body?.avatar || '🐓').trim().slice(0, 4) || '🐓';
     const division = req.body?.division === 'classic' ? 'classic' : 'sub15';
     const baseSeconds = 20;
     const startingLives = [2, 3].includes(Number(req.body?.startingLives)) ? Number(req.body?.startingLives) : 3;
@@ -6837,6 +6839,7 @@ app.post('/api/bomb/create', async (req, res) => {
         {
           id: hostPlayerId,
           name: nickname,
+          avatar,
           lives: startingLives,
           totalPasses: 0,
           rareSaves: 0,
@@ -6859,7 +6862,8 @@ app.post('/api/bomb/create', async (req, res) => {
 app.post('/api/bomb/:code/join', async (req, res) => {
   try {
     const code = String(req.params.code || '').trim().toUpperCase();
-    const nickname = String(req.body?.nickname || '').trim().slice(0, 24);
+    const nickname = String(req.body?.nickname || '').trim().slice(0, 10);
+    const avatar = String(req.body?.avatar || '🐓').trim().slice(0, 4) || '🐓';
     if (nickname.length < 2) {
       return res.status(400).json({ error: 'Escreve a tua alcunha (mínimo 2 letras).' });
     }
@@ -6896,6 +6900,7 @@ app.post('/api/bomb/:code/join', async (req, res) => {
       {
         id: playerId,
         name: nickname,
+        avatar,
         lives: room.startingLives || 3,
         totalPasses: 0,
         rareSaves: 0,

@@ -5975,3 +5975,70 @@ body.bomb-screen-shake {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.06); }
 }
+
+/* 5x2 Portuguese Avatar Picker Grid (Krillion-inspired minimalist) */
+.pt-avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.42rem;
+}
+
+.pt-avatar-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.14rem;
+  padding: 0.46rem 0.2rem;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.pt-avatar-tile:hover {
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+
+.pt-avatar-tile:active {
+  transform: scale(0.95);
+}
+
+.pt-avatar-tile.selected {
+  background: var(--terracotta-soft);
+  border-color: var(--terracotta);
+  color: var(--terracotta);
+  box-shadow: 0 0 0 2px rgba(224, 99, 60, 0.16);
+}
+
+.pt-avatar-emoji {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.pt-avatar-label {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* Mobile declutter: keep player chips crisp single-line and hide verbose footer links */
+@media (max-width: 680px) {
+  .bomb-player-chip {
+    white-space: nowrap;
+    padding: 0.28rem 0.56rem;
+    font-size: 0.76rem;
+  }
+
+  .site-footer {
+    padding: 0.85rem 1rem 1.2rem;
+    opacity: 0.72;
+  }
+}

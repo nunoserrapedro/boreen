@@ -204,6 +204,35 @@ function BombRulesBox({ compact = false }) {
   );
 }
 
+const AVATAR_KEY = 'voltinha_pt_avatar_v1';
+
+const PT_AVATARS = [
+  { icon: '🐓', label: 'Galo' },
+  { icon: '🥧', label: 'Nata' },
+  { icon: '🐟', label: 'Sardinha' },
+  { icon: '🚋', label: 'Elétrico' },
+  { icon: '🏄', label: 'Nazaré' },
+  { icon: '🎸', label: 'Fado' },
+  { icon: '🦊', label: 'Raposa' },
+  { icon: '⛵', label: 'Caravela' },
+  { icon: '🏰', label: 'Castelo' },
+  { icon: '🍷', label: 'Porto' },
+];
+
+function loadSavedAvatar() {
+  try {
+    const saved = localStorage.getItem(AVATAR_KEY);
+    if (saved && PT_AVATARS.some((a) => a.icon === saved)) return saved;
+  } catch {}
+  return PT_AVATARS[0].icon;
+}
+
+function saveAvatar(icon) {
+  try {
+    localStorage.setItem(AVATAR_KEY, icon);
+  } catch {}
+}
+
 function loadSavedBombSession() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY) || sessionStorage.getItem(STORAGE_KEY);
@@ -239,10 +268,13 @@ export default function BombPartyView({ initialCode = '', profile }) {
   const [room, setRoom] = useState(null);
 
   // Create / Join form state
-  const [nickname, setNickname] = useState(() => profile?.nickname || loadGuestNickname() || '');
+  const [nickname, setNickname] = useState(() =>
+    String(profile?.nickname || loadGuestNickname() || '').trim().slice(0, 10)
+  );
+  const [avatar, setAvatar] = useState(() => loadSavedAvatar());
   const [joinCode, setJoinCode] = useState(normInitial || '');
   const [division, setDivision] = useState('sub15'); // Default Jovem Sub-15 for instant teen/family energy!
-  const [baseSeconds, setBaseSeconds] = useState(20);
+  const [baseSeconds] = useState(20);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
@@ -390,7 +422,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
 
   async function handleCreate(e) {
     e.preventDefault();
-    const clean = nickname.trim();
+    const clean = nickname.trim().slice(0, 10);
     if (clean.length < 2) {
       setError('Escreve a tua alcunha (mínimo 2 letras).');
       return;
@@ -399,9 +431,10 @@ export default function BombPartyView({ initialCode = '', profile }) {
     setError('');
     try {
       saveGuestNickname(clean);
+      saveAvatar(avatar);
       const res = await apiFetch('/api/bomb/create', {
         method: 'POST',
-        body: JSON.stringify({ nickname: clean, division, baseSeconds, startingLives: 3 }),
+        body: JSON.stringify({ nickname: clean, avatar, division, baseSeconds, startingLives: 3 }),
       });
       setPlayerId(res.playerId);
       setRoomCode(res.room.code);
@@ -417,7 +450,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
 
   async function handleJoin(e) {
     e.preventDefault();
-    const clean = nickname.trim();
+    const clean = nickname.trim().slice(0, 10);
     const code = joinCode.trim().toUpperCase();
     if (clean.length < 2 || code.length < 4) {
       setError('Preenche o código da sala e a tua alcunha.');
@@ -427,9 +460,10 @@ export default function BombPartyView({ initialCode = '', profile }) {
     setError('');
     try {
       saveGuestNickname(clean);
+      saveAvatar(avatar);
       const res = await apiFetch(`/api/bomb/${encodeURIComponent(code)}/join`, {
         method: 'POST',
-        body: JSON.stringify({ nickname: clean }),
+        body: JSON.stringify({ nickname: clean, avatar }),
       });
       setPlayerId(res.playerId);
       setRoomCode(res.room.code);
@@ -550,23 +584,56 @@ export default function BombPartyView({ initialCode = '', profile }) {
 
         {/* Single unified card */}
         <div className="card stack-md" style={{ padding: '1rem' }}>
-          {/* Shared Nickname (asked ONCE) */}
+          {/* Shared Nickname (max 10 chars) + 10 Portuguese Avatars */}
           <div className="stack-xs">
-            <label
-              htmlFor="bomb-nick-input"
-              style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--ink-soft)' }}
-            >
-              O teu nome
-            </label>
+            <div className="row-between">
+              <label
+                htmlFor="bomb-nick-input"
+                style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--ink-soft)' }}
+              >
+                O teu nome
+              </label>
+              <span style={{ fontSize: '0.68rem', color: 'var(--ink-soft)', fontVariantNumeric: 'tabular-nums' }}>
+                {nickname.length}/10
+              </span>
+            </div>
             <input
               id="bomb-nick-input"
               className="input"
-              placeholder="A tua alcunha (ex: Diogo)"
+              placeholder="Alcunha (máx. 10 letras)"
               value={nickname}
-              onChange={(e) => setNickname(e.target.value)}
-              maxLength={24}
+              onChange={(e) => setNickname(e.target.value.slice(0, 10))}
+              maxLength={10}
               required
             />
+          </div>
+
+          <div className="stack-xs">
+            <div style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--ink-soft)' }}>
+              Escolhe o teu avatar
+            </div>
+            <div className="pt-avatar-grid" role="radiogroup" aria-label="Avatar português">
+              {PT_AVATARS.map((a) => {
+                const selected = avatar === a.icon;
+                return (
+                  <button
+                    key={a.label}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    className={`pt-avatar-tile ${selected ? 'selected' : ''}`}
+                    onClick={() => {
+                      setAvatar(a.icon);
+                      saveAvatar(a.icon);
+                    }}
+                    title={a.label}
+                  >
+                    <span className="pt-avatar-emoji">{a.icon}</span>
+                    <span className="pt-avatar-label">{a.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Clean segmented switcher: Criar | Entrar */}
@@ -737,7 +804,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
               >
                 <span>
                   {p.id === room.hostPlayerId ? '👑 ' : ''}
-                  {p.name}
+                  {p.avatar || '🐓'} {p.name}
                 </span>
                 {room.hostPlayerId === playerId && p.id !== playerId && (
                   <button
@@ -803,7 +870,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
     );
     const waWinText = `💣 Bomba Voltinha · Partida #${room.roundNumber}\n👑 Vencedor: ${room.winnerName || sorted[0]?.name}!\n${sorted
       .slice(0, 5)
-      .map((p, i) => `${i + 1}. ${p.name} (${p.totalPasses} passes${p.rareSaves ? ` · ⚡${p.rareSaves}` : ''})`)
+      .map((p, i) => `${i + 1}. ${p.avatar || '🐓'} ${p.name} (${p.totalPasses} passes${p.rareSaves ? ` · ⚡${p.rareSaves}` : ''})`)
       .join('\n')}\nJoga grátis em https://voltinha.pt/?src=wa`;
 
     return (
@@ -832,7 +899,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
             >
               <strong>
                 {idx === 0 ? '👑 ' : `${idx + 1}. `}
-                {p.name} {p.id === playerId ? '(Tu)' : ''}
+                {p.avatar || '🐓'} {p.name} {p.id === playerId ? '(Tu)' : ''}
               </strong>
               <span style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
                 {p.totalPasses} passes {p.rareSaves > 0 ? `· ⚡${p.rareSaves}` : ''} · 🏆 {p.wins}
@@ -932,6 +999,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
               className={`bomb-player-chip ${isActive ? 'active' : ''} ${!p.alive ? 'dead' : ''}`}
             >
               {isActive && <span className="bomb-chip-dot" aria-hidden="true" />}
+              <span aria-hidden="true">{p.avatar || '🐓'}</span>
               <span className="bomb-chip-name">{p.name}</span>
               <span className="bomb-chip-hearts" aria-label={`${p.lives} pastéis de nata`}>
                 {p.alive ? '🥧'.repeat(p.lives) : '💀'}

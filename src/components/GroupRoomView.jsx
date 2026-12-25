@@ -435,7 +435,7 @@ export default function GroupRoomView({
               placeholder="A tua alcunha (ex: Maria)"
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
-              maxLength={24}
+              maxLength={10}
               required
             />
             <button type="submit" className="btn btn-primary" disabled={busy}>
@@ -453,7 +453,7 @@ export default function GroupRoomView({
               placeholder="A tua alcunha (ex: Nuno)"
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
-              maxLength={24}
+              maxLength={10}
               required
             />
 
