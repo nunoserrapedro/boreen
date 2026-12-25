@@ -567,7 +567,9 @@ export function VoltinhaLogoMark({ size = 36, className = '' }) {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx="48.2" cy="17.8" r="4.6" fill="#FFC22E" />
+      <g className="voltinha-sun-orbit">
+        <circle cx="48.2" cy="17.8" r="4.6" fill="#FFC22E" />
+      </g>
     </svg>
   );
 }

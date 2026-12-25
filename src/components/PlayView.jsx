@@ -646,6 +646,36 @@ export default function PlayView({
             </div>
           </div>
         </div>
+
+        {/* Breathable editorial Portugal map showing today's route */}
+        <div className="card intro-route-map-card">
+          <div className="intro-route-map-head">
+            <div>
+              <div className="intro-route-map-kicker">Percurso de hoje</div>
+              <div className="intro-route-map-title">{journey.route?.name || 'Voltinha por Portugal'}</div>
+            </div>
+            {(journey.route?.landmarks || []).length >= 2 && (
+              <span className="intro-route-map-ends">
+                {journey.route.landmarks[0].name} → {journey.route.landmarks[journey.route.landmarks.length - 1].name}
+              </span>
+            )}
+          </div>
+          <div className="intro-route-map-stage">
+            <PortugalRouteMap
+              routeId={journey.routeId}
+              km={
+                interruptedRun
+                  ? interruptedRun.answers.reduce((s, a) => s + (a?.km || 0), 0)
+                  : 0
+              }
+            />
+          </div>
+          {(journey.route?.landmarks || []).length > 0 && (
+            <div className="intro-route-map-stops">
+              {journey.route.landmarks.map((lm) => lm.name).join(' · ')}
+            </div>
+          )}
+        </div>
       </div>
     );
   }

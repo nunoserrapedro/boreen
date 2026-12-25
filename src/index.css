@@ -7494,6 +7494,79 @@ body {
   border-color: #e8502b !important;
 }
 
+/* Breathable Portugal Route Map card on Hoje intro */
+.intro-route-map-card {
+  padding: 1.1rem 1.1rem 1.15rem !important;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.intro-route-map-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.intro-route-map-kicker {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #e8502b;
+}
+
+.intro-route-map-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin-top: 0.1rem;
+}
+
+.intro-route-map-ends {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.intro-route-map-stage {
+  max-width: 270px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.intro-route-map-stops {
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  line-height: 1.4;
+}
+
+/* Gentle continuous orbit for the yellow sun dot on VoltinhaLogoMark */
+.voltinha-sun-orbit {
+  transform-origin: 32px 32px;
+  animation: voltinhaSunOrbit 10s linear infinite;
+}
+
+@keyframes voltinhaSunOrbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voltinha-sun-orbit {
+    animation: none !important;
+  }
+}
+
+
 
 
 
