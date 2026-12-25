@@ -41,44 +41,44 @@
   --text-scale: 1;
 }
 
-/* Skin 2: Tabuleiro 3D (Isometric Board Game) */
+/* Skin 2: Tabuleiro 3D (Default — Apple-Calibrated Warm Editorial Surface) */
 [data-theme='board'] {
-  --bg: #f6f1e6;
-  --bg-subtle: #ece4d4;
-  --surface: #fffdf8;
+  --bg: #f6f2ea;
+  --bg-subtle: #ede7db;
+  --surface: #fffdf9;
   --surface-raised: #ffffff;
-  --ink: #24211b;
-  --ink-muted: #5f584d;
-  --ink-soft: #857d70;
-  --border: #d9ccb4;
-  --border-strong: #bfa987;
+  --ink: #1d1b17;
+  --ink-muted: #524c42;
+  --ink-soft: #696154;
+  --border: rgba(29, 27, 23, 0.1);
+  --border-strong: rgba(29, 27, 23, 0.18);
 
-  --azulejo: #257582;
-  --azulejo-dark: #185660;
-  --azulejo-soft: #e2f2f5;
+  --azulejo: #1f6d7a;
+  --azulejo-dark: #15525c;
+  --azulejo-soft: #e4f2f4;
 
-  --terracotta: #cc5632;
+  --terracotta: #bd4b28;
   --terracotta-dark: #943619;
   --terracotta-soft: #fcece6;
 
-  --olive: #357a55;
-  --olive-soft: #e4f2ea;
+  --olive: #2c734d;
+  --olive-soft: #e3f2ea;
 
-  --ochre: #d69622;
+  --ochre: #c78818;
   --ochre-soft: #fdf2d6;
 
-  --danger: #c83b2e;
+  --danger: #c43226;
   --danger-soft: #fceceb;
 
-  --topbar-bg: rgba(255, 253, 248, 0.94);
-  --bg-glow-1: rgba(37, 117, 130, 0.1);
-  --bg-glow-2: rgba(214, 150, 34, 0.12);
+  --topbar-bg: rgba(255, 253, 249, 0.82);
+  --bg-glow-1: rgba(31, 109, 122, 0.06);
+  --bg-glow-2: rgba(199, 136, 24, 0.08);
 
-  --radius-sm: 12px;
-  --radius-md: 18px;
-  --radius-lg: 24px;
-  --shadow-sm: 0 4px 0 #dfd3bc, 0 8px 18px rgba(42, 34, 24, 0.07);
-  --shadow-md: 0 7px 0 #d5c6aa, 0 18px 34px rgba(42, 34, 24, 0.12);
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --shadow-sm: 0 1px 2px rgba(29, 27, 23, 0.04), 0 4px 12px rgba(29, 27, 23, 0.05);
+  --shadow-md: 0 2px 4px rgba(29, 27, 23, 0.04), 0 12px 32px rgba(29, 27, 23, 0.08);
   --font-display: 'Fraunces', Georgia, serif;
 }
 
@@ -123,6 +123,16 @@
   --font-display: 'Bricolage Grotesque', 'Plus Jakarta Sans', sans-serif;
 }
 
+:root {
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-sub: 0.875rem;
+  --text-body: 0.9375rem;
+  --text-lead: 1.0625rem;
+  --text-h2: 1.375rem;
+  --text-h1: clamp(1.55rem, 5vw, 2rem);
+}
+
 [data-text-size='large'] {
   --text-scale: 1.12;
 }
@@ -142,30 +152,46 @@ html {
   background: var(--bg);
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
   font-family: var(--font-sans);
+  font-size: var(--text-body);
   background:
     radial-gradient(circle at 10% 0%, var(--bg-glow-1), transparent 45%),
     radial-gradient(circle at 90% 6%, var(--bg-glow-2), transparent 42%),
     var(--bg);
   min-height: 100vh;
-  line-height: 1.55;
+  line-height: 1.5;
+  letter-spacing: -0.006em;
   transition: background-color 0.25s ease, color 0.2s ease;
 }
 
 h1, h2, h3, h4 {
   font-family: var(--font-display);
   margin: 0;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.022em;
   color: var(--ink);
+  text-wrap: balance;
+}
+
+h1 {
+  letter-spacing: -0.028em;
+}
+
+h2 {
+  letter-spacing: -0.02em;
 }
 
 p {
   margin: 0;
+  text-wrap: pretty;
 }
 
 button, input, select, textarea {
@@ -4747,6 +4773,135 @@ body {
     font-size: 0.84rem;
   }
 }
+
+/* =========================================================================
+   APPLE HIG TYPOGRAPHY, LEGIBILITY FLOOR & FROSTED GLASS POLISH PASS
+   ========================================================================= */
+
+/* 1. Tabular numerals across all counters, timers, rankings & charts */
+.km-badge,
+.recap-km-pill,
+.boreen-ring-num,
+.streak-chip,
+.summary-km-title,
+.summary-percentile-pill,
+.summary-countdown-pill,
+.traffic-online-number,
+.traffic-window-main strong,
+.traffic-bar-val,
+.explorer-q-km,
+.group-code-big,
+table td,
+table th {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 2. Minimum 12px (0.75rem) legibility floor (eliminates sub-11px micro-text) */
+.mobile-nav-btn,
+.recap-card-cat,
+.explorer-q-km,
+.explorer-word-pct,
+.mode-toggle-tag,
+.trophy-chip-count,
+.traffic-bar-label,
+.traffic-bar-val,
+.road-landmark-label {
+  font-size: max(var(--text-xs, 0.75rem), 12px) !important;
+  line-height: 1.25;
+}
+
+/* 3. Prevent iOS Safari auto-zoom on inputs (< 16px) */
+@media (max-width: 740px) {
+  .input,
+  .select,
+  .textarea {
+    font-size: 1rem !important;
+  }
+}
+
+/* 4. Default "Tabuleiro 3D" (board) Apple-calibrated frosted glass & calm elevation */
+[data-theme='board'] .topbar {
+  background: rgba(255, 253, 249, 0.8);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid rgba(29, 27, 23, 0.08);
+}
+
+[data-theme='board'] .mobile-nav {
+  background: rgba(255, 253, 249, 0.84);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-top: 1px solid rgba(29, 27, 23, 0.09);
+  box-shadow: 0 -2px 16px rgba(29, 27, 23, 0.05);
+}
+
+[data-theme='board'] .mobile-nav-btn {
+  transition: color 0.16s ease, background-color 0.16s ease, transform 0.12s ease;
+  border-radius: 12px;
+}
+
+[data-theme='board'] .mobile-nav-btn:active {
+  transform: scale(0.95);
+}
+
+[data-theme='board'] .card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+[data-theme='board'] .card-subtle,
+[data-theme='board'] .traffic-window-card,
+[data-theme='board'] .intro-goal-box,
+[data-theme='board'] .explorer-question-box {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+[data-theme='board'] .btn {
+  border-radius: var(--radius-sm);
+  letter-spacing: -0.008em;
+  transition:
+    transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+[data-theme='board'] .btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+[data-theme='board'] .mode-toggle-bar,
+[data-theme='board'] .subtabs {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+[data-theme='board'] .mode-toggle-btn,
+[data-theme='board'] .subtab {
+  border-radius: 9px;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+[data-theme='board'] .category-tag {
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+@media (max-width: 680px) {
+  [data-theme='board'] .card {
+    padding: 1.05rem;
+    border-radius: 18px;
+  }
+
+  .mobile-nav-btn {
+    gap: 0.18rem;
+    padding: 0.38rem 0.15rem;
+  }
+}
+
 
 
 
