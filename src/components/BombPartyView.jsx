@@ -1,11 +1,75 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Copy, Check, MessageCircle, Play, RotateCcw, Send, Users } from 'lucide-react';
+import { Copy, Check, HelpCircle, MessageCircle, Play, RotateCcw, Send, Users } from 'lucide-react';
 import { apiFetch } from '../firebase.js';
 import { playChime, playSoftReject } from '../utils/sound.js';
 import { loadGuestNickname, saveGuestNickname } from '../utils/guestStorage.js';
 import { trackEvent } from '../utils/analytics.js';
 
 const STORAGE_KEY = 'voltinha_bomb_room_v1';
+
+const BOMB_RULES = [
+  {
+    icon: '❤️',
+    title: '3 vidas · Último sobrevivente',
+    text: 'Não há número fixo de rondas — joga-se até sobrar 1 jogador. Se o tempo acabar contigo, perdes 1 ❤️ (0 ❤️ = eliminado).',
+  },
+  {
+    icon: '💣',
+    title: 'Passa a bomba sem repetir',
+    text: 'Escreve uma resposta válida para passar a bomba. Cada passe encurta o tempo (-0,5s até 7s) e não podes repetir respostas.',
+  },
+  {
+    icon: '⚡',
+    title: 'Resposta rara recupera +1 ❤️',
+    text: 'Acertar numa resposta rara (75–100 km) devolve-te 1 coração (até ao máximo de 3 ❤️).',
+  },
+  {
+    icon: '🔄',
+    title: 'Nova pergunta após cada BOOM',
+    text: 'Sempre que a bomba explode, muda a categoria e a bomba passa ao próximo jogador vivo.',
+  },
+];
+
+function BombRulesBox({ compact = false }) {
+  return (
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns: compact ? '1fr' : 'repeat(auto-fit, minmax(220px, 1fr))',
+        gap: compact ? '0.45rem' : '0.55rem',
+        padding: compact ? '0.7rem 0.8rem' : '0',
+        borderRadius: compact ? '12px' : '0',
+        background: compact ? 'var(--bg-subtle)' : 'transparent',
+        border: compact ? '1px solid var(--border)' : 'none',
+      }}
+    >
+      {BOMB_RULES.map((r) => (
+        <div
+          key={r.title}
+          style={{
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: '0.55rem',
+            padding: compact ? '0.15rem 0' : '0.62rem 0.72rem',
+            borderRadius: compact ? '0' : '12px',
+            background: compact ? 'transparent' : 'var(--bg-subtle)',
+            border: compact ? 'none' : '1px solid var(--border)',
+          }}
+        >
+          <span style={{ fontSize: '0.95rem', lineHeight: 1.25, flexShrink: 0 }}>{r.icon}</span>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--ink)', lineHeight: 1.25 }}>
+              {r.title}
+            </div>
+            <div style={{ fontSize: '0.76rem', color: 'var(--ink-muted)', lineHeight: 1.35, marginTop: '0.12rem' }}>
+              {r.text}
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function loadSavedBombSession() {
   try {
@@ -49,6 +113,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
+  const [showRules, setShowRules] = useState(false);
 
   // Active gameplay state
   const [guess, setGuess] = useState('');
@@ -294,13 +359,11 @@ export default function BombPartyView({ initialCode = '', profile }) {
         <div className="card stack-sm">
           <div className="row" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
             <span className="category-tag">
-              💣 NOVO · MODO ELIMINAÇÃO
+              💣 MODO ELIMINAÇÃO · 2 A 10 AMIGOS
             </span>
           </div>
           <h2 style={{ fontSize: '1.32rem', margin: 0 }}>Bomba Voltinha</h2>
-          <p style={{ fontSize: '0.88rem', color: 'var(--ink-muted)', margin: 0 }}>
-            2 a 10 amigos, cada um no seu telemóvel. A <strong>💣 bomba</strong> passa de mão em mão — escreve uma resposta válida <strong>sem repetir</strong> antes do tempo acabar. Respostas raras (75–100 km) recuperam <strong>+1 ❤️</strong>.
-          </p>
+          <BombRulesBox />
         </div>
 
         {error && (
@@ -489,6 +552,13 @@ export default function BombPartyView({ initialCode = '', profile }) {
           </div>
         </div>
 
+        <div className="stack-xs">
+          <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--ink-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            Como funciona
+          </div>
+          <BombRulesBox compact />
+        </div>
+
         {error && <div style={{ color: 'var(--terracotta-dark)', fontWeight: 700, fontSize: '0.86rem' }}>{error}</div>}
 
         <button
@@ -510,7 +580,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
     const sorted = [...(room.players || [])].sort(
       (a, b) => Number(b.alive) - Number(a.alive) || b.wins - a.wins || b.totalPasses - a.totalPasses
     );
-    const waWinText = `💣 Bomba Voltinha · Ronda #${room.roundNumber}\n👑 Vencedor: ${room.winnerName || sorted[0]?.name}!\n${sorted
+    const waWinText = `💣 Bomba Voltinha · Partida #${room.roundNumber}\n👑 Vencedor: ${room.winnerName || sorted[0]?.name}!\n${sorted
       .slice(0, 5)
       .map((p, i) => `${i + 1}. ${p.name} (${p.totalPasses} passes${p.rareSaves ? ` · ⚡${p.rareSaves}` : ''})`)
       .join('\n')}\nJoga grátis em https://voltinha.pt/?src=wa`;
@@ -519,7 +589,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
       <div className="card stack-md" style={{ textAlign: 'center' }}>
         <div style={{ fontSize: '2.4rem', lineHeight: 1 }}>👑</div>
         <h2 style={{ fontSize: '1.45rem', margin: 0 }}>
-          {room.winnerName ? `${room.winnerName} sobreviveu à Bomba!` : 'Fim da Ronda!'}
+          {room.winnerName ? `${room.winnerName} sobreviveu à Bomba!` : 'Fim da Partida!'}
         </h2>
         {room.lastEvent?.message && (
           <p style={{ fontSize: '0.88rem', color: 'var(--ink-muted)', margin: 0 }}>{room.lastEvent.message}</p>
@@ -560,7 +630,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
           </a>
           <button type="button" className="btn btn-terracotta" onClick={handleStart} disabled={busy}>
             <RotateCcw size={16} />
-            {busy ? 'A lançar…' : '💣 Jogar Outra Ronda!'}
+            {busy ? 'A lançar…' : '💣 Nova Partida!'}
           </button>
           <button type="button" className="btn btn-secondary btn-sm" onClick={handleLeave}>
             Sair da sala
@@ -574,6 +644,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
   // 4. ACTIVE BOMB GAMEPLAY
   // ==========================
   const activePlayer = room.players.find((p) => p.id === room.activePlayerId);
+  const aliveCount = (room.players || []).filter((p) => p.alive).length;
   const urgent = timeLeft <= 4;
   const maxSec = Math.max(1, room.currentTurnSec || room.baseSeconds || 12);
   const fusePct = Math.max(0, Math.min(100, (timeLeft / maxSec) * 100));
@@ -583,13 +654,35 @@ export default function BombPartyView({ initialCode = '', profile }) {
       {/* Live players & hearts bar */}
       <div className="card" style={{ padding: '0.75rem 0.9rem' }}>
         <div className="row-between" style={{ marginBottom: '0.55rem', gap: '0.5rem' }}>
-          <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--ink-soft)', letterSpacing: '0.06em' }}>
-            SALA {room.code}
+          <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--ink-soft)', letterSpacing: '0.05em' }}>
+            SALA {room.code} · {aliveCount} {aliveCount === 1 ? 'VIVO' : 'VIVOS'} · ❤️ = VIDAS
           </span>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={handleLeave} style={{ padding: '0.24rem 0.6rem', fontSize: '0.76rem', minHeight: '28px' }}>
-            Sair
-          </button>
+          <div className="row" style={{ gap: '0.35rem' }}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setShowRules((v) => !v)}
+              style={{ padding: '0.24rem 0.55rem', fontSize: '0.76rem', minHeight: '28px' }}
+              title="Como funciona a Bomba"
+            >
+              <HelpCircle size={13} />
+              Regras
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={handleLeave}
+              style={{ padding: '0.24rem 0.6rem', fontSize: '0.76rem', minHeight: '28px' }}
+            >
+              Sair
+            </button>
+          </div>
         </div>
+        {showRules && (
+          <div style={{ marginBottom: '0.6rem' }}>
+            <BombRulesBox compact />
+          </div>
+        )}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', justifyContent: 'center' }}>
           {room.players.map((p) => {
             const isActive = p.id === room.activePlayerId;
@@ -627,7 +720,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
       >
         <div className="row-between" style={{ gap: '0.5rem' }}>
           <span className="category-tag">
-            {room.currentQuestion?.category || 'Bomba'} · Ronda {room.roundNumber}
+            {room.currentQuestion?.category || 'Bomba'} · Último sobrevivente
           </span>
           <span
             style={{
