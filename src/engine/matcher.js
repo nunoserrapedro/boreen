@@ -222,7 +222,9 @@ export function matchAnswer(question, rawInput, options = {}) {
   }
 
   // 2. Custom near-miss feedback (e.g. famous traps that don't qualify)
+  // Supports exact normalized match, phonetic equivalence (e.g. "Sirah" -> "Syrah"), and 1-edit typos (e.g. "Bacalhao" -> "Bacalhau").
   if (Array.isArray(question.nearMisses)) {
+    const inputPhonetic = norm.length >= 4 ? phoneticPt(norm) : '';
     for (const nm of question.nearMisses) {
       const nmForms = new Set();
       for (const raw of [nm.text, ...(nm.aliases || [])]) {
@@ -230,6 +232,17 @@ export function matchAnswer(question, rawInput, options = {}) {
       }
       if (inputVariants.some((v) => nmForms.has(v))) {
         return { status: 'near_miss', message: nm.reason };
+      }
+      if (norm.length >= 4 && !/^\d+$/.test(norm)) {
+        for (const f of nmForms) {
+          if (f.length < 4) continue;
+          if (inputPhonetic && inputPhonetic === phoneticPt(f)) {
+            return { status: 'near_miss', message: nm.reason };
+          }
+          if (Math.abs(f.length - norm.length) <= 1 && levenshtein(norm, f) === 1) {
+            return { status: 'near_miss', message: nm.reason };
+          }
+        }
       }
     }
   }
@@ -356,6 +369,31 @@ export function matchAnswer(question, rawInput, options = {}) {
         return { status: 'matched', answer: bestAns };
       }
     }
+
+    // 3.6 Ordered-subsequence match for 2-3 word titles with at most 1 extra word inserted
+    // (e.g. "a minha alegre casinha" -> "A Minha Casinha").
+    if (inputWords.length >= 3 && inputWords.length <= 5) {
+      const subseqMatches = [];
+      for (const ans of answers) {
+        const canonNorm = normalizePt(ans.name);
+        const canonWords = canonNorm.split(' ').filter(Boolean);
+        if (canonWords.length < 2 || canonWords.length > 3) continue;
+        if (inputWords.length - canonWords.length !== 1) continue;
+        // Require at least 2 meaningful words (>= 4 chars) to prevent false positives
+        const substantive = canonWords.filter((w) => w.length >= 4 && !STOP_WORDS.has(w));
+        if (substantive.length < 2) continue;
+        let ci = 0;
+        for (const iw of inputWords) {
+          if (ci < canonWords.length && iw === canonWords[ci]) ci += 1;
+        }
+        if (ci === canonWords.length) {
+          subseqMatches.push(ans);
+        }
+      }
+      if (subseqMatches.length === 1) {
+        return { status: 'matched', answer: subseqMatches[0] };
+      }
+    }
   }
 
   // 4. Typo matching:
@@ -436,6 +474,38 @@ export function matchAnswer(question, rawInput, options = {}) {
       return {
         status: 'did_you_mean',
         suggestions: candidates.slice(0, 3).map((c) => c.name),
+      };
+    }
+  }
+
+  // 4.5 Automatic ambiguous prefix disambiguation (single-word input matching the head word of 2+ answers):
+  // e.g. "Arroz", "Queijo", "Pastel", "Bacalhau", "João", "Afonso", "Touriga", "Tinta" -> prompts user to be more specific
+  // instead of returning a cold no_match. Also tolerates a 1-edit typo on head words >= 6 chars (e.g. "Bacalhao").
+  if (inputWords.length === 1 && norm.length >= 4 && !/^\d+$/.test(norm)) {
+    const probeSing = singularizeWordPt(norm);
+    const matchedAnswers = [];
+    for (const ans of answers) {
+      const tokens = normalizePt(ans.name).split(' ').filter(Boolean);
+      if (tokens.length < 2) continue;
+      // Head word (skip leading single-letter honorific like "d" in "d joao i")
+      const head = tokens[0].length === 1 && tokens.length >= 2 ? tokens[1] : tokens[0];
+      if (head.length < 4) continue;
+      const headSing = singularizeWordPt(head);
+      const exactHead = head === norm || headSing === probeSing;
+      const nearHead =
+        !exactHead &&
+        norm.length >= 6 &&
+        Math.abs(head.length - norm.length) <= 1 &&
+        levenshtein(norm, head) === 1;
+      if (exactHead || nearHead) {
+        matchedAnswers.push(ans);
+      }
+    }
+    if (matchedAnswers.length >= 2) {
+      const displayTerm = String(rawInput).trim();
+      return {
+        status: 'disambiguate',
+        message: `Há várias respostas com «${displayTerm}» — sê mais específico!`,
       };
     }
   }
