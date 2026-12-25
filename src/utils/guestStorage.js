@@ -14,7 +14,7 @@ export const VISUAL_THEMES = [
     icon: '🌙',
     name: 'Escuro',
     desc: 'Versão noturna do Minimalista — preto carvão Apple, bordas finas e terracota quente',
-    swatches: ['#111110', '#1C1B19', '#E0633C'],
+    swatches: ['#E0633C', '#1C1B19', '#F5F3EE'],
   },
   {
     id: 'pop',

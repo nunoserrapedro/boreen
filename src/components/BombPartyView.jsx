@@ -858,153 +858,110 @@ export default function BombPartyView({ initialCode = '', profile }) {
   }
 
   // ==========================
-  // 4. ACTIVE BOMB GAMEPLAY
+  // 4. ACTIVE BOMB GAMEPLAY (Apple-Minimalist Game Stage)
   // ==========================
   const activePlayer = room.players.find((p) => p.id === room.activePlayerId);
   const aliveCount = (room.players || []).filter((p) => p.alive).length;
   const urgent = timeLeft <= 4;
   const maxSec = Math.max(1, room.currentTurnSec || room.baseSeconds || 12);
   const fusePct = Math.max(0, Math.min(100, (timeLeft / maxSec) * 100));
+  const ringR = 38;
+  const ringC = 2 * Math.PI * ringR;
+  const ringOffset = ringC * (1 - fusePct / 100);
 
   return (
-    <div className="stack-md">
+    <div className="bomb-stage-wrap">
       <BombExplosionOverlay blast={boomBlast} />
-      {/* Live players & hearts bar */}
-      <div className="card" style={{ padding: '0.75rem 0.9rem' }}>
-        <div className="row-between" style={{ marginBottom: '0.55rem', gap: '0.5rem' }}>
-          <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--ink-soft)', letterSpacing: '0.05em' }}>
-            SALA {room.code} · {aliveCount} {aliveCount === 1 ? 'VIVO' : 'VIVOS'} · ❤️ = VIDAS
-          </span>
-          <div className="row" style={{ gap: '0.35rem' }}>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => setShowRules((v) => !v)}
-              style={{ padding: '0.24rem 0.55rem', fontSize: '0.76rem', minHeight: '28px' }}
-              title="Como funciona a Bomba"
-            >
-              <HelpCircle size={13} />
-              Regras
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={handleLeave}
-              style={{ padding: '0.24rem 0.6rem', fontSize: '0.76rem', minHeight: '28px' }}
-            >
-              Sair
-            </button>
-          </div>
-        </div>
-        {showRules && (
-          <div style={{ marginBottom: '0.6rem' }}>
-            <BombRulesBox compact />
-          </div>
-        )}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', justifyContent: 'center' }}>
-          {room.players.map((p) => {
-            const isActive = p.id === room.activePlayerId;
-            return (
-              <div
-                key={p.id}
-                style={{
-                  padding: '0.32rem 0.66rem',
-                  borderRadius: '999px',
-                  fontSize: '0.82rem',
-                  fontWeight: 700,
-                  border: isActive ? '1.5px solid var(--terracotta)' : '1px solid var(--border)',
-                  background: !p.alive ? 'var(--bg-subtle)' : isActive ? 'var(--terracotta-soft)' : 'var(--surface)',
-                  color: !p.alive ? 'var(--ink-soft)' : isActive ? 'var(--terracotta)' : 'var(--ink)',
-                  textDecoration: !p.alive ? 'line-through' : 'none',
-                }}
-              >
-                {isActive ? '💣 ' : ''}
-                {p.name}{' '}
-                <span>{p.alive ? '❤️'.repeat(p.lives) : '💀'}</span>
-              </div>
-            );
-          })}
+
+      {/* 1. Borderless 1-line top HUD */}
+      <div className="bomb-stage-hud">
+        <span className="bomb-hud-meta">
+          {room.code} · {aliveCount} {aliveCount === 1 ? 'vivo' : 'vivos'}
+        </span>
+        <div className="bomb-hud-actions">
+          <button
+            type="button"
+            className="krillion-link-btn"
+            onClick={() => setShowRules((v) => !v)}
+          >
+            {showRules ? 'Fechar' : 'Regras'}
+          </button>
+          <span className="bomb-hud-sep" aria-hidden="true">·</span>
+          <button
+            type="button"
+            className="krillion-link-btn"
+            onClick={handleLeave}
+          >
+            Sair
+          </button>
         </div>
       </div>
 
-      {/* Active Prompt + Bomb Countdown */}
-      <div
-        className="card stack-md"
-        style={{
-          borderColor: isMyTurn ? (urgent ? 'var(--danger)' : 'var(--terracotta)') : 'var(--border)',
-          borderWidth: isMyTurn ? '1.5px' : '1px',
-          background: 'var(--surface)',
-        }}
-      >
-        <div className="row-between" style={{ gap: '0.5rem' }}>
-          <span className="category-tag">
-            {room.currentQuestion?.category || 'Bomba'} · Último sobrevivente
-          </span>
-          <span
-            style={{
-              fontWeight: 800,
-              fontSize: '1.15rem',
-              fontVariantNumeric: 'tabular-nums',
-              color: urgent ? 'var(--danger)' : 'var(--ink)',
-            }}
-          >
-            💣 {Math.ceil(timeLeft)}s
-          </span>
+      {showRules && <BombRulesBox compact />}
+
+      {/* 2. Compact player strip (no outer card box) */}
+      <div className="bomb-players-strip">
+        {room.players.map((p) => {
+          const isActive = p.id === room.activePlayerId;
+          return (
+            <div
+              key={p.id}
+              className={`bomb-player-chip ${isActive ? 'active' : ''} ${!p.alive ? 'dead' : ''}`}
+            >
+              {isActive && <span className="bomb-chip-dot" aria-hidden="true" />}
+              <span className="bomb-chip-name">{p.name}</span>
+              <span className="bomb-chip-hearts" aria-label={`${p.lives} vidas`}>
+                {p.alive ? '❤️'.repeat(p.lives) : '💀'}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* 3. Single Hero Stage Card (zero nested boxes) */}
+      <div className={`card bomb-hero-stage ${isMyTurn ? 'my-turn' : ''} ${urgent ? 'is-urgent' : ''}`}>
+        <div className="bomb-stage-cat">
+          {room.currentQuestion?.category || 'Bomba'}
         </div>
 
-        {/* Minimalist 4px fuse countdown bar */}
-        <div
-          style={{
-            height: '4px',
-            borderRadius: '999px',
-            background: 'var(--bg-subtle)',
-            overflow: 'hidden',
-            marginTop: '-0.35rem',
-          }}
-        >
-          <div
-            style={{
-              height: '100%',
-              width: `${fusePct}%`,
-              background: urgent ? 'var(--danger)' : 'var(--terracotta)',
-              transition: 'width 0.12s linear, background-color 0.2s ease',
-            }}
-          />
-        </div>
-
-        <h2 style={{ fontSize: '1.28rem', margin: 0 }}>{room.currentQuestion?.prompt}</h2>
+        <h2 className="bomb-stage-prompt">{room.currentQuestion?.prompt}</h2>
         {room.currentQuestion?.ruleNote && (
-          <p style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', margin: 0 }}>
-            {room.currentQuestion.ruleNote}
-          </p>
+          <p className="bomb-stage-hint">{room.currentQuestion.ruleNote}</p>
         )}
 
-        {mePlayer && !mePlayer.alive ? (
-          <div
-            style={{
-              padding: '0.85rem',
-              borderRadius: '12px',
-              background: 'var(--bg-subtle)',
-              border: '1px solid var(--border)',
-              textAlign: 'center',
-              fontWeight: 600,
-              fontSize: '0.9rem',
-              color: 'var(--ink-muted)',
-            }}
-          >
-            💀 Foste eliminado(a) — a assistir ao duelo final ({activePlayer?.name || '…'} tem a bomba).
+        {/* Centerpiece: Animated Circular Fuse Dial */}
+        <div className={`bomb-dial-wrap ${urgent ? 'urgent' : ''} ${isMyTurn ? 'mine' : ''}`}>
+          <svg className="bomb-dial-svg" viewBox="0 0 88 88" aria-hidden="true">
+            <circle className="bomb-dial-track" cx="44" cy="44" r={ringR} />
+            <circle
+              className="bomb-dial-prog"
+              cx="44"
+              cy="44"
+              r={ringR}
+              strokeDasharray={ringC}
+              strokeDashoffset={ringOffset}
+            />
+          </svg>
+          <div className="bomb-dial-core">
+            <span className="bomb-dial-sec">{Math.ceil(timeLeft)}</span>
+            <span className="bomb-dial-unit">💣 seg</span>
           </div>
+        </div>
+
+        {/* Turn Interaction */}
+        {mePlayer && !mePlayer.alive ? (
+          <p className="bomb-status-line">
+            💀 Eliminado · a bomba está com <strong>{activePlayer?.name || '…'}</strong>
+          </p>
         ) : isMyTurn ? (
-          <div className="stack-sm">
-            <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--terracotta)' }}>
-              A bomba está contigo — escreve uma resposta sem repetir:
-            </div>
+          <div className="bomb-turn-input-wrap">
+            <div className="bomb-turn-label">É a tua vez — passa a bomba!</div>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 handleSubmitGuess();
               }}
-              style={{ display: 'flex', gap: '0.45rem' }}
+              className="bomb-input-row"
             >
               <input
                 ref={inputRef}
@@ -1017,14 +974,14 @@ export default function BombPartyView({ initialCode = '', profile }) {
                 style={{ flex: 1, fontSize: '16px' }}
               />
               <button type="submit" className="btn btn-terracotta" disabled={submitting || !guess.trim()}>
-                <Send size={16} />
+                <Send size={15} />
               </button>
             </form>
             {feedback && (
-              <div style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--danger)' }}>
+              <div className="bomb-feedback-line">
                 {feedback.message}
                 {(feedback.suggestions || []).length > 0 && (
-                  <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginTop: '0.35rem' }}>
+                  <div className="bomb-sugs-row">
                     {feedback.suggestions.map((sug) => (
                       <button
                         key={sug}
@@ -1041,67 +998,27 @@ export default function BombPartyView({ initialCode = '', profile }) {
             )}
           </div>
         ) : (
-          <div
-            style={{
-              padding: '0.85rem',
-              borderRadius: '12px',
-              background: 'var(--bg-subtle)',
-              border: '1px solid var(--border)',
-              textAlign: 'center',
-              fontWeight: 600,
-              fontSize: '0.92rem',
-              color: 'var(--ink-muted)',
-            }}
-          >
-            A bomba está nas mãos de <strong style={{ color: 'var(--ink)' }}>{activePlayer?.name || '…'}</strong> — prepara a tua resposta.
-          </div>
+          <p className="bomb-status-line">
+            Com <strong>{activePlayer?.name || '…'}</strong> · prepara a tua resposta
+          </p>
         )}
 
-        {room.lastEvent?.message && (
-          <div
-            style={{
-              fontSize: '0.84rem',
-              fontWeight: 600,
-              padding: '0.5rem 0.75rem',
-              borderRadius: '10px',
-              background: 'var(--bg-subtle)',
-              border: '1px solid var(--border)',
-              borderLeft: `3px solid ${
-                room.lastEvent.type === 'boom'
-                  ? 'var(--danger)'
-                  : room.lastEvent.type === 'rare_pass'
-                    ? 'var(--terracotta)'
-                    : 'var(--olive)'
-              }`,
-              color: 'var(--ink)',
-            }}
-          >
-            {room.lastEvent.message}
-          </div>
-        )}
-
-        {(room.usedAnswers || []).length > 0 && (
-          <div className="stack-xs">
-            <div style={{ fontSize: '0.76rem', color: 'var(--ink-soft)', fontWeight: 700 }}>
-              Já ditas nesta ronda ({room.usedAnswers.length}):
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.32rem' }}>
-              {room.usedAnswers.slice(-14).map((ans) => (
-                <span
-                  key={ans}
-                  style={{
-                    fontSize: '0.78rem',
-                    padding: '0.18rem 0.5rem',
-                    borderRadius: '999px',
-                    background: 'var(--bg-subtle)',
-                    border: '1px solid var(--border)',
-                    color: 'var(--ink-muted)',
-                  }}
-                >
-                  {ans}
-                </span>
-              ))}
-            </div>
+        {/* Hairline footer: last pass + used words (no extra cards) */}
+        {(room.lastEvent?.message || (room.usedAnswers || []).length > 0) && (
+          <div className="bomb-stage-footer">
+            {room.lastEvent?.message && (
+              <div className={`bomb-event-ticker type-${room.lastEvent.type || 'pass'}`}>
+                {room.lastEvent.message}
+              </div>
+            )}
+            {(room.usedAnswers || []).length > 0 && (
+              <div className="bomb-used-row">
+                <span className="bomb-used-label">Já ditas:</span>
+                {room.usedAnswers.slice(-12).map((ans) => (
+                  <span key={ans} className="bomb-used-chip">{ans}</span>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>

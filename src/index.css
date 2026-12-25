@@ -5671,3 +5671,297 @@ body.bomb-screen-shake {
     right: 10px;
   }
 }
+
+/* =========================================================================
+   BOMBA VOLTINHA — APPLE-MINIMALIST SINGLE-STAGE & CIRCULAR FUSE DIAL
+   ========================================================================= */
+.bomb-stage-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.bomb-stage-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0.25rem;
+}
+
+.bomb-hud-meta {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.bomb-hud-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.bomb-hud-sep {
+  color: var(--ink-soft);
+  opacity: 0.5;
+}
+
+.bomb-players-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.36rem;
+}
+
+.bomb-player-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.26rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink-muted);
+  transition: all 0.2s ease;
+}
+
+.bomb-player-chip.active {
+  background: var(--terracotta-soft);
+  border-color: var(--terracotta);
+  color: var(--terracotta);
+  font-weight: 700;
+  box-shadow: 0 0 0 3px rgba(224, 99, 60, 0.14);
+}
+
+.bomb-player-chip.dead {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+.bomb-chip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--terracotta);
+  animation: bomb-dot-blink 0.75s ease-in-out infinite;
+}
+
+.bomb-chip-hearts {
+  font-size: 0.72rem;
+  letter-spacing: -0.05em;
+}
+
+.bomb-hero-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.62rem;
+  padding: 1.15rem 1.05rem !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.bomb-hero-stage.my-turn {
+  border-color: var(--terracotta) !important;
+  box-shadow: 0 0 0 3px rgba(224, 99, 60, 0.14);
+}
+
+.bomb-hero-stage.my-turn.is-urgent {
+  border-color: var(--danger) !important;
+  box-shadow: 0 0 0 3px rgba(239, 90, 80, 0.2);
+}
+
+.bomb-stage-cat {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--terracotta);
+}
+
+.bomb-stage-prompt {
+  font-size: 1.24rem;
+  line-height: 1.24;
+  letter-spacing: -0.02em;
+  margin: 0;
+  max-width: 24ch;
+  color: var(--ink);
+}
+
+.bomb-stage-hint {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  margin: -0.25rem 0 0;
+}
+
+/* Circular Fuse Dial Centerpiece */
+.bomb-dial-wrap {
+  position: relative;
+  width: 88px;
+  height: 88px;
+  margin: 0.2rem 0;
+  display: grid;
+  place-items: center;
+}
+
+.bomb-dial-wrap.urgent {
+  animation: bomb-dial-pulse 0.55s ease-in-out infinite;
+}
+
+.bomb-dial-svg {
+  width: 88px;
+  height: 88px;
+  transform: rotate(-90deg);
+}
+
+.bomb-dial-track {
+  fill: none;
+  stroke: var(--bg-subtle);
+  stroke-width: 5;
+}
+
+.bomb-dial-prog {
+  fill: none;
+  stroke: var(--terracotta);
+  stroke-width: 5;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.12s linear, stroke 0.2s ease;
+}
+
+.bomb-dial-wrap.urgent .bomb-dial-prog {
+  stroke: var(--danger);
+}
+
+.bomb-dial-core {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+
+.bomb-dial-sec {
+  font-size: 1.7rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.bomb-dial-wrap.urgent .bomb-dial-sec {
+  color: var(--danger);
+}
+
+.bomb-dial-unit {
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  margin-top: 0.12rem;
+}
+
+.bomb-status-line {
+  margin: 0.1rem 0 0;
+  font-size: 0.86rem;
+  color: var(--ink-muted);
+}
+
+.bomb-status-line strong {
+  color: var(--ink);
+}
+
+.bomb-turn-input-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.bomb-turn-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--terracotta);
+}
+
+.bomb-input-row {
+  display: flex;
+  gap: 0.4rem;
+  width: 100%;
+}
+
+.bomb-feedback-line {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--danger);
+}
+
+.bomb-sugs-row {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.32rem;
+}
+
+.bomb-stage-footer {
+  width: 100%;
+  margin-top: 0.25rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.42rem;
+}
+
+.bomb-event-ticker {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.bomb-event-ticker.type-boom {
+  color: var(--danger);
+}
+
+.bomb-event-ticker.type-rare_pass {
+  color: var(--terracotta);
+}
+
+.bomb-used-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.28rem;
+}
+
+.bomb-used-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-right: 0.15rem;
+}
+
+.bomb-used-chip {
+  font-size: 0.72rem;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--ink-muted);
+}
+
+@keyframes bomb-dot-blink {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.75); }
+}
+
+@keyframes bomb-dial-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
