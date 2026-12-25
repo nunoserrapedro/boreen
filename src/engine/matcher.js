@@ -49,6 +49,12 @@ function singularizeWordPt(word) {
   if (word.endsWith('eis') && word.length >= 5) {
     return word.slice(0, -3) + 'el';
   }
+  if (word.endsWith('ois') && word.length >= 5) {
+    return word.slice(0, -3) + 'ol';
+  }
+  if (word.endsWith('ais') && word.length >= 5) {
+    return word.slice(0, -3) + 'al';
+  }
   if (word.endsWith('zes') && word.length >= 5) {
     return word.slice(0, -2);
   }
