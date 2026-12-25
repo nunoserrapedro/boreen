@@ -187,6 +187,7 @@ export const NATAL_SPECIAL_JOURNEY = {
         { name: 'Winter Wonderland', km: 55 },
         { name: 'Have Yourself a Merry Little Christmas', km: 55 },
         { name: 'Step Into Christmas', aliases: ['elton john'], km: 100 },
+        { name: 'Aleluia', aliases: ['hallelujah', 'aleluia de handel', 'coro aleluia'], km: 55 },
       ],
     },
     {

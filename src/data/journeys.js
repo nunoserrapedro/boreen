@@ -110,7 +110,7 @@ const RAW_SEED_JOURNEYS = [
           { text: 'Dunas', reason: 'Essa é dos GNR!' },
         ],
         answers: [
-          { name: 'A Minha Casinha', aliases: ['minha casinha', 'casinha'], km: 10 },
+          { name: 'A Minha Casinha', aliases: ['minha casinha', 'casinha', 'a minha alegre casinha', 'minha alegre casinha'], km: 10 },
           { name: 'Contentores', km: 10 },
           { name: 'Homem do Leme', aliases: ['o homem do leme'], km: 10 },
           { name: 'Não Sou o Único', aliases: ['nao sou o unico'], km: 25 },
@@ -154,6 +154,15 @@ const RAW_SEED_JOURNEYS = [
         nearMisses: [
           { text: 'Rainha Santa Isabel', aliases: ['santa isabel', 'isabel de aragao'], reason: 'Foi rainha consorte de D. Dinis, não monarca reinante.' },
           { text: 'Inês de Castro', aliases: ['ines de castro'], reason: 'Coroada só na lenda após a morte — nunca reinou em vida.' },
+          { text: 'Rainha D. Amélia', aliases: ['amelia', 'd amelia', 'dona amelia', 'rainha amelia', 'amelia de orleaes'], reason: 'Foi a última rainha consorte (esposa de D. Carlos I) — só D. Maria I e D. Maria II reinaram como monarcas!' },
+          { text: 'D. Filipa de Lencastre', aliases: ['filipa de lencastre', 'maria pia', 'd maria pia', 'dona maria pia'], reason: 'Foi rainha consorte, não monarca reinante — tenta um rei ou D. Maria I / D. Maria II.' },
+          { text: 'João', aliases: ['joao', 'd joao'], reason: 'Houve 6 reis D. João! Especifica qual (ex.: D. João I, D. João II, D. João V…).' },
+          { text: 'Afonso', aliases: ['d afonso'], reason: 'Houve 6 reis D. Afonso! Especifica qual (ex.: D. Afonso Henriques, D. Afonso III…).' },
+          { text: 'Pedro', aliases: ['d pedro'], reason: 'Houve 5 reis D. Pedro! Especifica qual (ex.: D. Pedro I, D. Pedro IV, D. Pedro V…).' },
+          { text: 'Manuel', aliases: ['d manuel'], reason: 'Houve 2 reis D. Manuel! Especifica D. Manuel I ou D. Manuel II.' },
+          { text: 'Maria', aliases: ['d maria', 'dona maria'], reason: 'Houve 2 rainhas D. Maria! Especifica D. Maria I ou D. Maria II.' },
+          { text: 'Sancho', aliases: ['d sancho'], reason: 'Houve 2 reis D. Sancho! Especifica D. Sancho I ou D. Sancho II.' },
+          { text: 'Filipe', aliases: ['d filipe'], reason: 'Houve 3 reis D. Filipe! Especifica D. Filipe I, II ou III.' },
         ],
         answers: [
           { name: 'D. Afonso Henriques', aliases: ['afonso henriques', 'afonso i', 'd afonso i'], km: 10 },
@@ -280,6 +289,7 @@ const RAW_SEED_JOURNEYS = [
         nearMisses: [
           { text: 'Paella', reason: 'Essa é espanhola! Experimenta um prato bem português.' },
           { text: 'Pastel de Nata', reason: 'Isso é sobremesa — aqui só contam pratos salgados!' },
+          { text: 'Bacalhau', aliases: ['bacalhao'], reason: 'Qual o prato de bacalhau? (ex.: Bacalhau à Brás, Bacalhau com Natas, Bacalhau à Lagareiro…)' },
         ],
         answers: [
           { name: 'Bacalhau à Brás', aliases: ['bacalhau a bras'], km: 10 },

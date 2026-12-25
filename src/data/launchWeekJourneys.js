@@ -109,6 +109,10 @@ export const LAUNCH_WEEK_JOURNEYS = [
         prompt: 'Diz um cantor ou cantora português a solo (fora do fado)',
         ruleNote: 'Artista solo português de pop, rock, cantautor, R&B ou música ligeira.',
         isPerson: true,
+        nearMisses: [
+          { text: 'Amália Rodrigues', aliases: ['amalia', 'amalia rodrigues'], reason: 'A rainha do Fado! Esta pergunta pede um cantor ou cantora fora do fado.' },
+          { text: 'Mariza', aliases: ['carminho', 'camane', 'carlos do carmo', 'ana moura', 'gisela joao'], reason: 'Grande voz do Fado! Esta pergunta pede um cantor ou cantora fora do fado.' },
+        ],
         answers: [
           { name: 'Rui Veloso', km: 10 },
           { name: 'Tony Carreira', km: 10 },
@@ -218,6 +222,13 @@ export const LAUNCH_WEEK_JOURNEYS = [
           { name: 'Orlando Rodrigues', km: 100 },
           { name: 'Joaquim Gomes', km: 100 },
           { name: 'Rafael Reis', km: 100 },
+          { name: 'Vítor Gamito', aliases: ['vitor gamito', 'gamito'], km: 55 },
+          { name: 'Rui Vinhas', km: 75 },
+          { name: 'Delmino Pereira', km: 75 },
+          { name: 'Nuno Ribeiro', km: 75 },
+          { name: 'António Carvalho', aliases: ['antonio carvalho'], km: 75 },
+          { name: 'Américo Silva', aliases: ['americo silva'], km: 100 },
+          { name: 'João Matias', aliases: ['joao matias'], km: 75 },
         ],
       },
       {

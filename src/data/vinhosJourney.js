@@ -21,11 +21,12 @@ export const VINHOS_SPECIAL_JOURNEY = {
         { text: 'Cabernet Sauvignon', reason: 'É cultivada por cá, mas é uma casta internacional francesa — tenta uma casta tradicional portuguesa!' },
         { text: 'Chardonnay', reason: 'Essa é francesa (Borgonha)! Pensa numa casta portuguesa como Alvarinho, Arinto ou Encruzado.' },
         { text: 'Merlot', reason: 'Casta francesa de Bordéus — tenta uma casta autóctone portuguesa!' },
-        { text: 'Syrah', reason: 'Casta internacional francesa (Ródano) — tenta uma casta tradicional portuguesa!' },
+        { text: 'Syrah', aliases: ['sirah', 'shiraz'], reason: 'Casta internacional francesa (Ródano) — tenta uma casta tradicional portuguesa!' },
         { text: 'Sauvignon Blanc', reason: 'Casta francesa — experimenta Alvarinho, Loureiro, Arinto ou Esgana Cão!' },
         { text: 'Pinot Noir', reason: 'Essa é da Borgonha (França) — tenta uma casta portuguesa!' },
         { text: 'Pêra-Manca', reason: 'Pêra-Manca é um vinho icónico do Alentejo, não uma casta!' },
         { text: 'Barca Velha', reason: 'Barca Velha é um vinho mítico do Douro, não uma casta!' },
+        { text: 'Vinho do Porto', aliases: ['porto', 'vinho verde', 'alentejo', 'douro', 'dao', 'bairrada'], reason: 'Isso é uma região ou estilo de vinho — diz uma casta de uva (ex: Touriga Nacional, Alvarinho, Encruzado…)' },
       ],
       answers: [
         { name: 'Touriga Nacional', aliases: ['touriga'], km: 10 },
