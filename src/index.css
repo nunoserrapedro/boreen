@@ -6376,3 +6376,230 @@ body.bomb-screen-shake {
   background: #2b2926 !important;
   color: #f5f3ee !important;
 }
+
+/* =========================================================================
+   KRILLION-STYLE IMMEDIATE HERO, 4 ANIMATED SCENES & SLIDE-OVER MENU
+   ========================================================================= */
+.hero-card-krillion {
+  overflow: hidden;
+  padding: 0 !important;
+}
+
+.hero-art-tall {
+  position: relative;
+  min-height: 225px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.pt-scene-hero-tall {
+  position: relative;
+  height: 225px;
+  border-radius: 0 !important;
+  border: none !important;
+  overflow: hidden;
+}
+
+.pt-scene-banner {
+  position: relative;
+  height: 112px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.pt-scene-van-cruise {
+  left: 10%;
+  animation: ptVanCruise 16s ease-in-out infinite alternate;
+}
+
+@keyframes ptVanCruise {
+  0% {
+    left: 12%;
+  }
+  100% {
+    left: 78%;
+  }
+}
+
+.pt-river-waves {
+  animation: ptWaveDrift 5.5s ease-in-out infinite alternate;
+}
+
+@keyframes ptWaveDrift {
+  0% {
+    transform: translateX(-6px);
+  }
+  100% {
+    transform: translateX(6px);
+  }
+}
+
+.pt-boat-bob {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: ptBoatBob 4.2s ease-in-out infinite;
+}
+
+@keyframes ptBoatBob {
+  0%, 100% {
+    transform: translate(242px, 46px) rotate(-2deg);
+  }
+  50% {
+    transform: translate(246px, 44px) rotate(2deg);
+  }
+}
+
+.hero-body-krillion {
+  padding: 1.45rem 1.4rem 1.6rem !important;
+  gap: 1.15rem !important;
+}
+
+.hero-play-standalone {
+  width: 100%;
+  min-height: 54px;
+  font-size: 1.06rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.01em;
+  border-radius: 14px !important;
+}
+
+.hero-micro-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  margin-top: 0.25rem;
+}
+
+/* Krillion-style Slide-Over Menu Drawer */
+.voltinha-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  background: rgba(15, 14, 12, 0.45);
+  backdrop-filter: blur(4px);
+  display: flex;
+  justify-content: flex-end;
+  animation: menuFadeIn 0.16s ease-out;
+}
+
+.voltinha-menu-drawer {
+  width: min(360px, 90vw);
+  height: 100%;
+  background: var(--surface);
+  color: var(--ink);
+  border-left: 1px solid var(--border);
+  padding: 1.25rem 1.2rem 2rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  box-shadow: -12px 0 36px rgba(0, 0, 0, 0.16);
+  animation: menuSlideIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes menuFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes menuSlideIn {
+  from { transform: translateX(28px); opacity: 0.7; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.menu-section-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+}
+
+.menu-howto-card {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 0.85rem 0.95rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+}
+
+.menu-howto-card p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.menu-howto-card strong {
+  color: var(--ink);
+}
+
+.menu-fauna-strip {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.3rem;
+  margin-top: 0.45rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--border);
+}
+
+.menu-fauna-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.18rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.menu-nav-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.72rem 0.85rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.menu-nav-row:hover {
+  background: var(--bg-subtle);
+  border-color: var(--border-strong);
+}
+
+.menu-row-sub {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 640px) {
+  .hero-art-tall,
+  .pt-scene-hero-tall {
+    height: 196px;
+    min-height: 196px;
+  }
+  .pt-scene-banner {
+    height: 98px;
+  }
+  .hero-body-krillion {
+    padding: 1.15rem 1rem 1.3rem !important;
+  }
+}
+

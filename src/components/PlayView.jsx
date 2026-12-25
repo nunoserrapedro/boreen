@@ -120,6 +120,7 @@ export default function PlayView({
   onOpenFamilyParty,
   onOpenBomb,
   onOpenRanking,
+  onOpenMenu,
   onRequireSignIn,
   onRunSaved,
   onBackToToday,
@@ -533,18 +534,10 @@ export default function PlayView({
   }
 
   // ========================
-  // INTRO SCREEN
+  // INTRO SCREEN (Krillion-inspired immediate standalone hero)
   // ========================
   if (phase === 'intro') {
     const numStr = String(journey.number).padStart(3, '0');
-    const heroImg =
-      visualTheme === 'board'
-        ? '/images/hero-isometric-board.jpg'
-        : '/images/hero-pixel-coast.jpg';
-    const heroAlt =
-      visualTheme === 'board'
-        ? 'Diorama isométrico da costa portuguesa com elétrico amarelo, farol e praia algarvia'
-        : 'Praia portuguesa em pixel art com falésias douradas, guarda-sóis às riscas e carrinha vintage';
 
     return (
       <div className="stack-lg">
@@ -556,18 +549,15 @@ export default function PlayView({
           />
         )}
 
-        <div className="card hero-card hero-card-clean">
-          <div className="hero-art hero-art-compact">
-            {visualTheme === 'pop' ? (
-              <PopSurfHeroSvg />
-            ) : (
-              <PortugueseRoadScene
-                km={140}
-                routeName={journey.badgeLabel ? journey.badgeLabel : `Voltinha #${numStr}`}
-                stepLabel={journey.route?.dayLabel || 'Hoje'}
-                variant="hero"
-              />
-            )}
+        <div className="card hero-card hero-card-clean hero-card-krillion">
+          <div className="hero-art hero-art-tall">
+            <PortugueseRoadScene
+              km={0}
+              routeName={journey.badgeLabel ? journey.badgeLabel : `Voltinha #${numStr}`}
+              stepLabel={journey.route?.dayLabel || 'Hoje'}
+              variant="hero-tall"
+              avatarId={avatarId}
+            />
             <div className="hero-art-overlay">
               <span className="hero-kicker">
                 {journey.badgeLabel ? journey.badgeLabel : `Voltinha #${numStr}`} · {journey.route?.dayLabel || 'Hoje'}
@@ -576,7 +566,7 @@ export default function PlayView({
             </div>
           </div>
 
-          <div className="hero-body stack-md">
+          <div className="hero-body hero-body-krillion stack-md">
             {!isArchivePlay && !matchingChallenge && onChangeGameMode && (
               <div className="mode-toggle-bar" role="tablist" aria-label="Versão do jogo">
                 <button
@@ -605,122 +595,58 @@ export default function PlayView({
                 <>
                   <button
                     id="resume-journey-btn"
-                    className="btn btn-terracotta btn-lg hero-play-btn"
+                    className="btn btn-terracotta btn-lg hero-play-btn hero-play-standalone"
                     onClick={resumeInterruptedJourney}
                   >
                     <Compass size={20} />
-                    Continuar da Pergunta {Math.min(interruptedRun.answers.length + 1, journey.questions.length)}/{journey.questions.length} ({interruptedRun.answers.reduce((s, a) => s + (a?.km || 0), 0)} km)
+                    Continuar ({Math.min(interruptedRun.answers.length + 1, journey.questions.length)}/{journey.questions.length})
                     <ArrowRight size={18} />
                   </button>
                   <button
                     type="button"
-                    className="btn btn-secondary btn-sm"
+                    className="bomb-rules-link"
                     onClick={startJourney}
-                    style={{ alignSelf: 'center' }}
                   >
-                    <RotateCcw size={14} />
                     Recomeçar do início
                   </button>
                 </>
               ) : (
                 <button
                   id="start-journey-btn"
-                  className="btn btn-terracotta btn-lg hero-play-btn"
+                  className="btn btn-terracotta btn-lg hero-play-btn hero-play-standalone"
                   onClick={startJourney}
                 >
                   <Compass size={20} />
                   {matchingChallenge
-                    ? 'Aceitar desafio e começar'
+                    ? 'Aceitar desafio'
                     : isSub15
                       ? 'Jogar Voltinha Jovem'
                       : journey.isSpecial
-                        ? `Começar ${journey.badgeLabel || 'Edição Especial'}`
-                        : 'Jogar a Voltinha de hoje'}
+                        ? `Jogar ${journey.badgeLabel || 'Especial'}`
+                        : 'Jogar hoje'}
                   <ArrowRight size={18} />
                 </button>
               )}
-              <span className="hero-play-meta">
-                {timerEnabled ? `⏱️ ${questionSeconds}s por pergunta` : '🌿 Sem temporizador'} · {isSub15 ? 'Música, Moda, Gaming, Desporto e Portugal' : 'Grátis e sem login'}
-              </span>
-            </div>
 
-            <div className="intro-goal-box" aria-label="Objetivo do jogo">
-              <div className="intro-goal-title">
-                {isSub15
-                  ? '⚡ Voltinha Jovem: perguntas divertidas (Música, Moda, Gaming, Desporto & Portugal)!'
-                  : '🎯 Objetivo: pensa fora da caixa e faz o máximo de km por Portugal!'}
-              </div>
-              <div className="intro-steps-grid">
-                <div className="intro-step">
-                  <span className="intro-step-num">1</span>
-                  <div>
-                    <strong>7 perguntas sobre Portugal</strong>
-                    <span>Tens {questionSeconds}s para cada uma.</span>
-                  </div>
-                </div>
-                <div className="intro-step">
-                  <span className="intro-step-num">2</span>
-                  <div>
-                    <strong>Evita o óbvio</strong>
-                    <span>Ex.: <em>Pastel de Nata</em> = 10 km · <em>Abade de Priscos</em> = 75 km!</span>
-                  </div>
-                </div>
-                <div className="intro-step">
-                  <span className="intro-step-num">3</span>
-                  <div>
-                    <strong>Viaja mais longe</strong>
-                    <span>Soma até 700 km e compara com amigos.</span>
-                  </div>
-                </div>
+              <div className="hero-micro-footer">
+                <span>7 perguntas · {timerEnabled ? `${questionSeconds}s` : 'sem relógio'}</span>
+                {onOpenMenu && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <button
+                      type="button"
+                      className="bomb-rules-link"
+                      onClick={onOpenMenu}
+                    >
+                      Como jogar & Menu
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           </div>
         </div>
 
-        {!journey.isSpecial && (onOpenBomb || onOpenFamilyParty || onPlayNatal || onPlayPraias) && (
-          <div className="intro-quick-links">
-            {onOpenBomb && (
-              <button
-                id="open-bomb-party-btn"
-                type="button"
-                className="intro-quick-link-pill"
-                onClick={onOpenBomb}
-              >
-                💣 Bomba (2–10 amigos)
-              </button>
-            )}
-            {onOpenFamilyParty && (
-              <button
-                id="open-family-party-btn"
-                type="button"
-                className="intro-quick-link-pill"
-                onClick={onOpenFamilyParty}
-              >
-                👥 Voltinha em Grupo (2–10)
-              </button>
-            )}
-            {onPlayNatal && (
-              <button
-                id="play-natal-special-btn"
-                type="button"
-                className="intro-quick-link-pill"
-                onClick={onPlayNatal}
-              >
-                ✨ Especial Natal
-              </button>
-            )}
-            {onPlayPraias && (
-              <button
-                id="play-praias-special-btn"
-                type="button"
-                className="intro-quick-link-pill"
-                onClick={onPlayPraias}
-              >
-                🏖️ Especial Praias
-              </button>
-            )}
-          </div>
-        )}
         {onOpenBomb && <BombFabOverlay onLaunch={onOpenBomb} soundEnabled={soundEnabled} />}
       </div>
     );
@@ -755,16 +681,13 @@ export default function PlayView({
           </div>
         )}
 
-        <div className="play-roadtrack-wrap">
-          <RoadTrack routeId={journey.routeId} km={totalKm} visualTheme={visualTheme} avatarId={avatarId} compact />
-        </div>
-
-        {/* Rich animated Portuguese landscape with driving Voltinha van */}
+        {/* Single animated Portuguese landscape with driving Voltinha vehicle */}
         <PortugueseRoadScene
           km={totalKm}
           routeName={journey.route?.name || 'Voltinha'}
           stepLabel={`P${qIndex + 1}/${journey.questions.length}`}
           variant="play"
+          avatarId={avatarId}
         />
 
         <div className="q-dots" aria-label="Progresso das 7 perguntas">
@@ -1086,6 +1009,7 @@ export default function PlayView({
           routeName={journey.route?.name || 'Voltinha'}
           stepLabel={`${animatedTotalKm} / 700 km`}
           variant="play"
+          avatarId={avatarId}
         />
         <div className="summary-hero-head">
           <span className="category-tag summary-hero-eyebrow">
@@ -1120,24 +1044,14 @@ export default function PlayView({
                 Ranking
               </button>
             )}
-            {onOpenFamilyParty && (
-              <div className="family-tooltip-wrap">
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={onOpenFamilyParty}
-                  aria-describedby="family-summary-tooltip"
-                >
-                  <Users size={14} />
-                  Grupo
-                </button>
-                <div id="family-summary-tooltip" className="family-tooltip-card below align-right" role="tooltip">
-                  <strong>Passa o Telemóvel (2–10 jogadores)</strong>
-                  <p>
-                    Joguem juntos em segredo no mesmo telemóvel e revelem as respostas e km em grupo no fim de cada ronda!
-                  </p>
-                </div>
-              </div>
+            {onOpenBomb && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={onOpenBomb}
+              >
+                💣 Bomba
+              </button>
             )}
           </div>
         </div>

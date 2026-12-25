@@ -7,12 +7,14 @@ import {
   Compass,
   ExternalLink,
   Flame,
+  Menu,
   Moon,
   Radio,
+  Sparkles,
   Sun,
   Trophy,
   User,
-  Users,
+  X,
 } from 'lucide-react';
 import {
   OperationType,
@@ -28,10 +30,11 @@ import {
 import PlayView from './components/PlayView.jsx';
 import LeaguesView from './components/LeaguesView.jsx';
 import LiveRoomView from './components/LiveRoomView.jsx';
-import GroupRoomView from './components/GroupRoomView.jsx';
 import BombPartyView from './components/BombPartyView.jsx';
 import { ArchiveView, MoreView } from './components/ArchiveAndGuideView.jsx';
 import LegalPages from './components/LegalPages.jsx';
+import { ANIMALS } from './data/animals.js';
+import { FaunaIcon } from './components/VoltinhaArt.jsx';
 import {
   VISUAL_THEMES,
   clearSyncedGuestRuns,
@@ -77,9 +80,8 @@ export default function App() {
   // Auth popup fallback banner
   const [authPopupError, setAuthPopupError] = useState('');
   const [initialLeagueCode, setInitialLeagueCode] = useState('');
-  const [initialGroupCode, setInitialGroupCode] = useState('');
   const [initialBombCode, setInitialBombCode] = useState('');
-  const [groupSubMode, setGroupSubMode] = useState('table'); // 'table' | 'bomb'
+  const [menuOpen, setMenuOpen] = useState(false);
   const [activeChallenge, setActiveChallenge] = useState(null);
   const [challengeNotice, setChallengeNotice] = useState('');
 
@@ -135,12 +137,7 @@ export default function App() {
 
     const grupo = params.get('grupo');
     if (grupo) {
-      const cleanGroup = grupo.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-      if (cleanGroup) {
-        setInitialGroupCode(cleanGroup);
-        setGroupSubMode('table');
-        setTab('family');
-      }
+      setTab('family');
     }
 
     if (params.has('bomba')) {
@@ -150,7 +147,6 @@ export default function App() {
       } else {
         setInitialBombCode('');
       }
-      setGroupSubMode('bomb');
       setTab('family');
     }
 
@@ -451,22 +447,13 @@ export default function App() {
               <Compass size={16} />
               Hoje
             </button>
-            <div className="family-tooltip-wrap">
-              <button
-                className={`nav-btn ${tab === 'family' ? 'active' : ''}`}
-                onClick={() => navigateTab('family')}
-                aria-describedby="family-nav-tooltip"
-              >
-                <Users size={16} />
-                Grupo
-              </button>
-              <div id="family-nav-tooltip" className="family-tooltip-card below" role="tooltip">
-                <strong>👥 Voltinha em Grupo · Passa o Telemóvel</strong>
-                <p>
-                  Joguem <strong>2 a 10 pessoas no mesmo telemóvel</strong> à volta da mesa! Todos respondem em segredo às mesmas 7 perguntas e as respostas + km são revelados em grupo no fim de cada ronda.
-                </p>
-              </div>
-            </div>
+            <button
+              className={`nav-btn ${tab === 'family' ? 'active' : ''}`}
+              onClick={() => navigateTab('family')}
+            >
+              <Flame size={16} />
+              Bomba
+            </button>
             <button
               className={`nav-btn ${tab === 'leagues' ? 'active' : ''}`}
               onClick={() => navigateTab('leagues')}
@@ -535,6 +522,15 @@ export default function App() {
                 <span className="signin-mobile-label">Entrar</span>
               </button>
             )}
+            <button
+              type="button"
+              className="skin-cycle-mobile-btn theme-mode-toggle"
+              onClick={() => setMenuOpen(true)}
+              title="Menu e Como jogar"
+              aria-label="Abrir menu"
+            >
+              <Menu size={17} />
+            </button>
           </div>
         </div>
       </header>
@@ -626,15 +622,9 @@ export default function App() {
             onDismissChallenge={dismissChallenge}
             onPlayPraias={() => handleOpenArchivePlay('praias-01')}
             onPlayNatal={() => handleOpenArchivePlay('natal-01')}
-            onOpenFamilyParty={() => {
-              setGroupSubMode('table');
-              navigateTab('family');
-            }}
-            onOpenBomb={() => {
-              setGroupSubMode('bomb');
-              navigateTab('family');
-            }}
+            onOpenBomb={() => navigateTab('family')}
             onOpenRanking={() => navigateTab('leagues')}
+            onOpenMenu={() => setMenuOpen(true)}
             onRequireSignIn={handleSignIn}
             onRunSaved={(run, updatedProfile, wasArchive) => {
               if (updatedProfile) setProfile((p) => ({ ...p, ...updatedProfile }));
@@ -650,46 +640,7 @@ export default function App() {
         )}
 
         {tab === 'family' && (
-          <div className="stack-md">
-            <div className="mode-toggle-bar" role="tablist" aria-label="Modo de jogo em grupo">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={groupSubMode === 'table'}
-                className={`mode-toggle-btn ${groupSubMode === 'table' ? 'active' : ''}`}
-                onClick={() => setGroupSubMode('table')}
-              >
-                👥 Mesa Ao Vivo
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={groupSubMode === 'bomb'}
-                className={`mode-toggle-btn sub15 ${groupSubMode === 'bomb' ? 'active' : ''}`}
-                onClick={() => setGroupSubMode('bomb')}
-              >
-                💣 Bomba <span className="mode-toggle-tag">Novo</span>
-              </button>
-            </div>
-            {groupSubMode === 'bomb' ? (
-              <BombPartyView initialCode={initialBombCode} profile={profile} />
-            ) : (
-              <GroupRoomView
-                journeys={archiveList}
-                user={user}
-                profile={profile}
-                soundEnabled={profile?.soundEnabled ?? true}
-                initialGroupCode={initialGroupCode}
-                onConsumeGroupCode={() => {
-                  setInitialGroupCode('');
-                  if (window.location.search.includes('grupo=')) {
-                    window.history.replaceState({}, '', window.location.pathname);
-                  }
-                }}
-                onBack={() => navigateTab('today')}
-              />
-            )}
-          </div>
+          <BombPartyView initialCode={initialBombCode} profile={profile} />
         )}
 
         {tab === 'archive' && (
@@ -824,8 +775,8 @@ export default function App() {
           className={`mobile-nav-btn ${tab === 'family' ? 'active' : ''}`}
           onClick={() => navigateTab('family')}
         >
-          <Users size={19} />
-          Grupo
+          <Flame size={19} />
+          Bomba
         </button>
         <button
           className={`mobile-nav-btn ${tab === 'leagues' ? 'active' : ''}`}
@@ -843,12 +794,136 @@ export default function App() {
         </button>
         <button
           className={`mobile-nav-btn ${tab === 'more' ? 'active' : ''}`}
-          onClick={() => navigateTab('more')}
+          onClick={() => setMenuOpen(true)}
         >
-          <BookOpen size={19} />
-          Mais
+          <Menu size={19} />
+          Menu
         </button>
       </nav>
+
+      {/* Krillion-style Apple-minimalist Slide-Over Menu (hides all secondary details cleanly) */}
+      {menuOpen && (
+        <div
+          className="voltinha-menu-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu Voltinha"
+          onClick={() => setMenuOpen(false)}
+        >
+          <div className="voltinha-menu-drawer" onClick={(e) => e.stopPropagation()}>
+            <div className="row-between" style={{ paddingBottom: '0.65rem', borderBottom: '1px solid var(--border)' }}>
+              <strong style={{ fontSize: '1.08rem', fontFamily: 'var(--font-display)' }}>Menu · Voltinha</strong>
+              <button
+                type="button"
+                className="duel-dismiss-btn"
+                onClick={() => setMenuOpen(false)}
+                aria-label="Fechar menu"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="stack-sm">
+              <div className="menu-section-label">Como jogar</div>
+              <div className="menu-howto-card">
+                <p><strong>1.</strong> 7 perguntas diárias sobre Portugal ({gameMode === 'sub15' ? '45s' : '30s'} cada).</p>
+                <p><strong>2.</strong> <strong>Evita o óbvio:</strong> respostas raras valem até <strong>100 km</strong> (Lince-ibérico)!</p>
+                <p><strong>3.</strong> Soma até <strong>700 km</strong> e compara no Ranking.</p>
+                <div className="menu-fauna-strip" aria-label="Escala dos 6 animais">
+                  {ANIMALS.filter((a) => a.id !== 'espertinho').map((a) => (
+                    <div key={a.id} className="menu-fauna-pill" title={`${a.name} · ${a.km} km`}>
+                      <FaunaIcon id={a.id} size={24} />
+                      <span>{a.km}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="stack-sm">
+              <div className="menu-section-label">Modos & Especiais</div>
+              <button
+                type="button"
+                className="menu-nav-row"
+                onClick={() => {
+                  setMenuOpen(false);
+                  navigateTab('family');
+                }}
+              >
+                <span>💣 Bomba Voltinha (2–10 amigos)</span>
+                <span className="menu-row-sub">Ao vivo</span>
+              </button>
+              <button
+                type="button"
+                className="menu-nav-row"
+                onClick={() => {
+                  setMenuOpen(false);
+                  handleOpenArchivePlay('natal-01');
+                }}
+              >
+                <span><Sparkles size={14} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />Especial Natal</span>
+                <span className="menu-row-sub">Jogar</span>
+              </button>
+              <button
+                type="button"
+                className="menu-nav-row"
+                onClick={() => {
+                  setMenuOpen(false);
+                  handleOpenArchivePlay('praias-01');
+                }}
+              >
+                <span>🏖️ Especial Praias</span>
+                <span className="menu-row-sub">Jogar</span>
+              </button>
+              <button
+                type="button"
+                className="menu-nav-row"
+                onClick={() => {
+                  setMenuOpen(false);
+                  navigateTab('archive');
+                }}
+              >
+                <span>📚 Arquivo de Voltinhas</span>
+                <span className="menu-row-sub">Ver todos</span>
+              </button>
+              <button
+                type="button"
+                className="menu-nav-row"
+                onClick={() => {
+                  setMenuOpen(false);
+                  navigateTab('leagues');
+                }}
+              >
+                <span>🏆 Ranking, Ligas & Garagem</span>
+                <span className="menu-row-sub">Abrir</span>
+              </button>
+              <button
+                type="button"
+                className="menu-nav-row"
+                onClick={() => {
+                  setMenuOpen(false);
+                  navigateTab('more');
+                }}
+              >
+                <span>⚙️ Guia completo & Definições</span>
+                <span className="menu-row-sub">Abrir</span>
+              </button>
+            </div>
+
+            <div className="stack-sm">
+              <div className="menu-section-label">Aparência</div>
+              <button
+                type="button"
+                className="menu-nav-row"
+                onClick={() => setVisualTheme(visualTheme === 'dark' ? 'board' : 'dark')}
+              >
+                <span>{visualTheme === 'dark' ? '☀️ Mudar para Modo Claro' : '🌙 Mudar para Modo Escuro'}</span>
+                <span className="menu-row-sub">{visualTheme === 'dark' ? 'Escuro' : 'Claro'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

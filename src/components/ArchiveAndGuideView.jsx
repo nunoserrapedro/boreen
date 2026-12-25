@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { ANIMALS } from '../data/animals.js';
 import { FaunaIcon } from './VoltinhaArt.jsx';
+import { LighthouseArchiveScene } from './PortugueseScenes.jsx';
 import { ROUTE_LIST } from '../data/routes.js';
 import { CATEGORIES } from '../data/journeys.js';
 import { apiFetch } from '../firebase.js';
@@ -89,6 +90,7 @@ export function ArchiveView({ journeys, user, appConfig = {}, onRequireSignIn, o
 
   return (
     <div className="stack-lg">
+      <LighthouseArchiveScene subtitle="Arquivo & Edições Especiais · Costa Nova" />
       <div>
         <h1 style={{ fontSize: '1.85rem' }}>Voltinhas Anteriores & Especiais</h1>
         <p style={{ color: 'var(--ink-muted)', fontSize: '0.94rem' }}>
@@ -356,6 +358,7 @@ export function MoreView({
 
   return (
     <div className="stack-lg">
+      <LighthouseArchiveScene subtitle="Como jogar · Guia & Definições" />
       <div className="row-between">
         <h1 style={{ fontSize: '1.85rem' }}>Mais sobre a Voltinha</h1>
         <div className="subtabs">

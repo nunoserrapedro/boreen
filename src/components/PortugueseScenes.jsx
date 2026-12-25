@@ -1,38 +1,45 @@
 import React from 'react';
+import { GarageVehicleSvg } from './VoltinhaArt.jsx';
 
 /**
  * Richly illustrated, atmospheric animated Portuguese landscape scenes
  * inspired by Krillion's living game backdrop, crafted in Voltinha's
  * Apple Warm Paper (Light) & Midnight Obsidian (Dark) palette.
+ *
+ * 4 distinct above-the-fold scenes — one per main screen:
+ *   1. PortugueseRoadScene    (Home / Jogar — Windmill, village, lighthouse & coastal road)
+ *   2. BombRooftopScene       (Bomba Voltinha — Lisbon Alfama rooftops, glowing embers & ticking bomb)
+ *   3. DouroRankingScene      (Ranking / Ligas — Douro terraced hills, shimmering river & Barco Rabelo)
+ *   4. LighthouseArchiveScene (Arquivo / Mais — Atlantic cliffs, Costa Nova stripes & sweeping lighthouse)
  */
 export function PortugueseRoadScene({
   km = 0,
   routeName = 'Voltinha por Portugal',
   stepLabel = '',
-  variant = 'hero', // 'hero' | 'play'
+  variant = 'hero', // 'hero' | 'hero-tall' | 'play'
+  avatarId = 'classic',
 }) {
-  const pct = Math.max(6, Math.min(92, (Number(km || 0) / 700) * 100));
   const isPlay = variant === 'play';
+  const isHeroTall = variant === 'hero-tall';
+  const pct = isHeroTall ? 28 : Math.max(6, Math.min(92, (Number(km || 0) / 700) * 100));
 
   return (
     <div
       className={`pt-scene-card pt-scene-${variant}`}
-      aria-label={`Paisagem portuguesa animada · ${km} km`}
+      aria-label={`Paisagem portuguesa animada · ${routeName}`}
     >
-      {/* Top minimalist HUD overlay */}
-      <div className="pt-scene-hud">
-        <span className="pt-scene-hud-left">
-          {isPlay ? `${km} km` : routeName}
-        </span>
-        <span className="pt-scene-hud-right">
-          {stepLabel || (isPlay ? routeName : '0 → 700 km')}
-        </span>
-      </div>
+      {/* Top minimalist HUD overlay (only shown during gameplay/summary, never cluttering the pure Hero) */}
+      {isPlay && (
+        <div className="pt-scene-hud">
+          <span className="pt-scene-hud-left">{km} km</span>
+          <span className="pt-scene-hud-right">{stepLabel || routeName}</span>
+        </div>
+      )}
 
       {/* Multi-layered illustrated SVG landscape */}
       <svg
         className="pt-scene-svg"
-        viewBox="0 0 420 120"
+        viewBox="0 0 420 130"
         preserveAspectRatio="xMidYMax slice"
         aria-hidden="true"
       >
@@ -42,18 +49,18 @@ export function PortugueseRoadScene({
             <stop offset="100%" stopColor="var(--scene-sky-bot)" />
           </linearGradient>
           <radialGradient id="ptSunGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="var(--terracotta)" stopOpacity="0.42" />
-            <stop offset="60%" stopColor="var(--ochre)" stopOpacity="0.14" />
+            <stop offset="0%" stopColor="var(--terracotta)" stopOpacity="0.44" />
+            <stop offset="60%" stopColor="var(--ochre)" stopOpacity="0.16" />
             <stop offset="100%" stopColor="var(--ochre)" stopOpacity="0" />
           </radialGradient>
           <linearGradient id="ptBeamGrad" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#FFD21E" stopOpacity="0.45" />
+            <stop offset="0%" stopColor="#FFD21E" stopOpacity="0.48" />
             <stop offset="100%" stopColor="#FFD21E" stopOpacity="0" />
           </linearGradient>
         </defs>
 
         {/* Sky */}
-        <rect x="0" y="0" width="420" height="120" fill="url(#ptSkyGrad)" />
+        <rect x="0" y="0" width="420" height="130" fill="url(#ptSkyGrad)" />
 
         {/* Subtle twinkling stars (visible mainly in Dark Mode) */}
         <g className="pt-scene-stars">
@@ -67,44 +74,43 @@ export function PortugueseRoadScene({
 
         {/* Warm Sun / Moon with soft pulsing halo */}
         <g className="pt-scene-sun">
-          <circle cx="338" cy="34" r="36" fill="url(#ptSunGlow)" />
-          <circle cx="338" cy="34" r="13" fill="var(--scene-sun)" opacity="0.92" />
+          <circle cx="338" cy="36" r="40" fill="url(#ptSunGlow)" />
+          <circle cx="338" cy="36" r="14" fill="var(--scene-sun)" opacity="0.92" />
         </g>
 
         {/* Soft atmospheric sun rays */}
-        <g className="pt-scene-rays" opacity="0.14">
-          <polygon points="338,34 250,120 295,120" fill="var(--scene-sun)" />
-          <polygon points="338,34 325,120 368,120" fill="var(--scene-sun)" />
+        <g className="pt-scene-rays" opacity="0.15">
+          <polygon points="338,36 244,130 295,130" fill="var(--scene-sun)" />
+          <polygon points="338,36 325,130 374,130" fill="var(--scene-sun)" />
         </g>
 
         {/* Gently drifting layered clouds */}
         <g className="pt-clouds-slow">
-          <path d="M36 32 h28 a6 6 0 0 0 0-12 h-4 a9 9 0 0 0-17-2 a6 6 0 0 0-7 14 z" fill="var(--scene-cloud)" opacity="0.7" />
-          <path d="M210 26 h34 a5 5 0 0 0 0-10 h-6 a8 8 0 0 0-15-1 a5 5 0 0 0-13 11 z" fill="var(--scene-cloud)" opacity="0.55" />
+          <path d="M36 34 h28 a6 6 0 0 0 0-12 h-4 a9 9 0 0 0-17-2 a6 6 0 0 0-7 14 z" fill="var(--scene-cloud)" opacity="0.72" />
+          <path d="M210 28 h34 a5 5 0 0 0 0-10 h-6 a8 8 0 0 0-15-1 a5 5 0 0 0-13 11 z" fill="var(--scene-cloud)" opacity="0.55" />
         </g>
         <g className="pt-clouds-fast">
-          <path d="M122 44 h22 a4 4 0 0 0 0-8 h-3 a6 6 0 0 0-12-1 a4 4 0 0 0-7 9 z" fill="var(--scene-cloud)" opacity="0.5" />
-          <path d="M366 42 h24 a4 4 0 0 0 0-8 h-4 a6 6 0 0 0-12-1 a4 4 0 0 0-8 9 z" fill="var(--scene-cloud)" opacity="0.45" />
+          <path d="M122 46 h22 a4 4 0 0 0 0-8 h-3 a6 6 0 0 0-12-1 a4 4 0 0 0-7 9 z" fill="var(--scene-cloud)" opacity="0.52" />
+          <path d="M366 44 h24 a4 4 0 0 0 0-8 h-4 a6 6 0 0 0-12-1 a4 4 0 0 0-8 9 z" fill="var(--scene-cloud)" opacity="0.45" />
         </g>
 
         {/* Gliding coastal seagulls */}
         <g className="pt-scene-birds" stroke="var(--ink-soft)" strokeWidth="1.2" fill="none" strokeLinecap="round">
-          <path d="M150 34 q4 -4 8 0 q4 -4 8 0" />
-          <path d="M174 28 q3 -3 6 0 q3 -3 6 0" opacity="0.7" />
+          <path d="M150 36 q4 -4 8 0 q4 -4 8 0" />
+          <path d="M174 30 q3 -3 6 0 q3 -3 6 0" opacity="0.7" />
         </g>
 
-        {/* Far rolling hills (Serra / Douro) */}
+        {/* Far rolling hills */}
         <path
-          d="M0 84 Q58 52 128 74 T266 66 T372 74 L420 68 L420 120 L0 120 Z"
+          d="M0 90 Q58 58 128 80 T266 72 T372 80 L420 74 L420 130 L0 130 Z"
           fill="var(--scene-hill-far)"
         />
 
         {/* Traditional Portuguese Windmill (Moinho de Vento) on left hill */}
-        <g transform="translate(68, 44)">
+        <g transform="translate(64, 50)">
           <path d="M4 28 L7 10 L15 10 L18 28 Z" fill="var(--scene-house)" stroke="var(--scene-hill-near)" strokeWidth="0.8" />
           <path d="M6 10 Q11 4 16 10 Z" fill="var(--terracotta)" />
           <rect x="9.5" y="21" width="3" height="7" rx="1" fill="var(--scene-hill-near)" />
-          {/* Spinning windmill sails */}
           <g className="pt-windmill-blades" transform="translate(11, 11)">
             <line x1="0" y1="-12" x2="0" y2="12" stroke="var(--ink-muted)" strokeWidth="1.2" />
             <line x1="-12" y1="0" x2="12" y2="0" stroke="var(--ink-muted)" strokeWidth="1.2" />
@@ -117,19 +123,18 @@ export function PortugueseRoadScene({
         </g>
 
         {/* Whitewashed Portuguese village silhouettes (center) */}
-        <g transform="translate(216, 56)" opacity="0.9">
+        <g transform="translate(216, 62)" opacity="0.92">
           <rect x="0" y="10" width="14" height="12" fill="var(--scene-house)" />
           <polygon points="-1,10 7,5 15,10" fill="var(--terracotta)" />
           <rect x="16" y="7" width="12" height="15" fill="var(--scene-house)" />
           <polygon points="15,7 22,2 29,7" fill="var(--terracotta)" />
           <rect x="30" y="12" width="10" height="10" fill="var(--scene-house)" />
           <polygon points="29,12 35,8 41,12" fill="var(--terracotta)" />
-          {/* Cypress tree */}
           <ellipse cx="47" cy="14" rx="2.6" ry="8" fill="var(--scene-hill-near)" />
         </g>
 
         {/* Coastal Lighthouse (Farol) on far right cliff with sweeping beam */}
-        <g transform="translate(362, 42)">
+        <g transform="translate(362, 48)">
           <g className="pt-lighthouse-beam" transform="translate(8, 7)">
             <polygon points="0,0 -74,-12 -74,10" fill="url(#ptBeamGrad)" />
           </g>
@@ -142,115 +147,216 @@ export function PortugueseRoadScene({
 
         {/* Near hills */}
         <path
-          d="M0 94 Q88 74 172 90 T336 84 T420 90 L420 120 L0 120 Z"
+          d="M0 100 Q88 80 172 96 T336 90 T420 96 L420 130 L0 130 Z"
           fill="var(--scene-hill-near)"
         />
 
         {/* Coastal Road Strip */}
-        <rect x="0" y="98" width="420" height="22" fill="var(--scene-road)" />
+        <rect x="0" y="106" width="420" height="24" fill="var(--scene-road)" />
         <line
           className="horizon-road-dashes"
           x1="0"
-          y1="109"
+          y1="118"
           x2="420"
-          y2="109"
+          y2="118"
           stroke="var(--scene-road-dash)"
           strokeWidth="1.6"
           strokeDasharray="10 12"
         />
 
-        {/* Distance ruler ticks (like Krillion's depth scale) */}
-        <g fill="var(--ink-soft)" fontSize="6.5" fontWeight="700" opacity="0.72">
-          <text x="10" y="117">0 km</text>
-          <text x="148" y="117">250 km</text>
-          <text x="282" y="117">500 km</text>
-          <text x="386" y="117">700</text>
-        </g>
+        {/* Distance ruler ticks (only during active gameplay/summary) */}
+        {isPlay && (
+          <g fill="var(--ink-soft)" fontSize="6.5" fontWeight="700" opacity="0.72">
+            <text x="10" y="126">0 km</text>
+            <text x="148" y="126">250 km</text>
+            <text x="282" y="126">500 km</text>
+            <text x="386" y="126">700</text>
+          </g>
+        )}
       </svg>
 
-      {/* Terracotta progress trail */}
-      <div className="pt-scene-trail" style={{ width: `${pct}%` }} />
+      {/* Terracotta progress trail (only during gameplay/summary) */}
+      {isPlay && <div className="pt-scene-trail" style={{ width: `${pct}%` }} />}
 
-      {/* Custom illustrated vintage Portuguese Voltinha Campervan driving along the road */}
-      <div className="pt-scene-van" style={{ left: `${pct}%` }} aria-hidden="true">
-        <svg width="36" height="22" viewBox="0 0 36 22" fill="none">
-          {/* Headlight glow (especially crisp in Dark Mode) */}
-          <polygon className="pt-van-headlight" points="32,12 44,8 44,18 32,15" fill="#FFD21E" opacity="0.28" />
-          {/* Surfboard on roof */}
-          <rect x="7" y="1.5" width="16" height="2.4" rx="1.2" fill="#E0A638" />
-          {/* Van body */}
-          <path d="M3 16 V7 C3 5 4.8 4 7 4 H25 C28 4 31 7 32 10.5 V16 Z" fill="var(--terracotta)" />
-          {/* Cream top half */}
-          <path d="M3 10.5 V7 C3 5 4.8 4 7 4 H25 C27.8 4 30.2 6.5 31.4 10.5 Z" fill="#F7F5F0" />
-          {/* Windows */}
-          <rect x="6" y="5.8" width="5.5" height="4" rx="1" fill="#2A343D" />
-          <rect x="13" y="5.8" width="6" height="4" rx="1" fill="#2A343D" />
-          <path d="M20.5 5.8 H25 C26.8 5.8 28.4 7.4 29.2 9.8 H20.5 Z" fill="#2A343D" />
-          {/* Headlight */}
-          <circle cx="31.5" cy="13" r="1.3" fill="#FFD21E" />
-          {/* Wheels */}
-          <circle cx="9.5" cy="17" r="3.4" fill="#1C1B18" />
-          <circle cx="9.5" cy="17" r="1.4" fill="#F7F5F0" />
-          <circle cx="25.5" cy="17" r="3.4" fill="#1C1B18" />
-          <circle cx="25.5" cy="17" r="1.4" fill="#F7F5F0" />
-        </svg>
+      {/* Unified vector vehicle smoothly cruising on the road */}
+      <div
+        className={`pt-scene-van ${isHeroTall ? 'pt-scene-van-cruise' : ''}`}
+        style={isHeroTall ? undefined : { left: `${pct}%` }}
+        aria-hidden="true"
+      >
+        <GarageVehicleSvg id={avatarId || 'classic'} width={42} height={27} />
       </div>
     </div>
   );
 }
 
 /**
- * Illustrated animated Portuguese rooftop / bomb arena vignette for Bomba Voltinha
- * Create/Join & Lobby screens.
+ * 2. Illustrated animated Lisbon Alfama rooftops + Bomb arena vignette (Bomba Voltinha)
  */
-export function BombRooftopScene({ subtitle = '2–10 amigos · 3 🥧 vidas · 20s' }) {
+export function BombRooftopScene({ subtitle = '2–10 amigos · 3 vidas · 20s' }) {
   return (
     <div className="pt-bomb-scene" aria-hidden="true">
-      <svg className="pt-scene-svg" viewBox="0 0 420 82" preserveAspectRatio="xMidYMax slice">
+      <svg className="pt-scene-svg" viewBox="0 0 420 96" preserveAspectRatio="xMidYMax slice">
         <defs>
           <linearGradient id="bombSkyGrad" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="var(--scene-bomb-top)" />
             <stop offset="100%" stopColor="var(--scene-bomb-bot)" />
           </linearGradient>
-          <radialGradient id="bombCoreGlow" cx="50%" cy="55%" r="45%">
+          <radialGradient id="bombCoreGlow" cx="50%" cy="52%" r="45%">
             <stop offset="0%" stopColor="#E0633C" stopOpacity="0.34" />
             <stop offset="100%" stopColor="#E0633C" stopOpacity="0" />
           </radialGradient>
         </defs>
-        <rect x="0" y="0" width="420" height="82" fill="url(#bombSkyGrad)" />
-        <ellipse cx="210" cy="46" rx="120" ry="42" fill="url(#bombCoreGlow)" />
+        <rect x="0" y="0" width="420" height="96" fill="url(#bombSkyGrad)" />
+        <ellipse cx="210" cy="52" rx="135" ry="44" fill="url(#bombCoreGlow)" />
 
         {/* Subtle Portuguese Alfama / Lisbon tiled rooftops silhouette */}
         <path
-          d="M0 82 V58 L28 46 L56 58 V50 L82 42 L106 54 V62 H148 V52 L170 46 L192 54 V64 H232 V52 L256 44 L280 56 V48 L312 40 L342 54 V60 H374 V48 L398 42 L420 52 V82 Z"
+          d="M0 96 V66 L28 54 L56 66 V58 L82 48 L106 62 V70 H148 V58 L170 52 L192 62 V72 H232 V58 L256 50 L280 64 V54 L312 46 L342 62 V68 H374 V54 L398 48 L420 60 V96 Z"
           fill="var(--scene-hill-near)"
-          opacity="0.72"
+          opacity="0.78"
         />
 
         {/* Floating warm embers */}
         <g className="pt-bomb-embers">
-          <circle cx="164" cy="48" r="1.6" fill="#FFD21E" />
-          <circle cx="258" cy="42" r="1.4" fill="#FF6B2B" />
-          <circle cx="188" cy="30" r="1.2" fill="#FFFFFF" opacity="0.8" />
-          <circle cx="236" cy="26" r="1.5" fill="#FFD21E" />
-          <circle cx="140" cy="36" r="1.1" fill="#E0633C" />
-          <circle cx="282" cy="34" r="1.2" fill="#FFD21E" />
+          <circle cx="154" cy="54" r="1.6" fill="#FFD21E" />
+          <circle cx="268" cy="48" r="1.4" fill="#FF6B2B" />
+          <circle cx="188" cy="34" r="1.2" fill="#FFFFFF" opacity="0.8" />
+          <circle cx="236" cy="30" r="1.5" fill="#FFD21E" />
+          <circle cx="132" cy="42" r="1.1" fill="#E0633C" />
+          <circle cx="292" cy="38" r="1.2" fill="#FFD21E" />
         </g>
 
         {/* Center illustrated ticking bomb with animated burning fuse */}
-        <g className="pt-bomb-float-icon" transform="translate(192, 16)">
-          {/* Fuse */}
+        <g className="pt-bomb-float-icon" transform="translate(192, 22)">
           <path d="M18 12 Q22 3 29 5" stroke="#E6C29F" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-          {/* Animated spark */}
           <g className="bomb-pixel-spark" transform="translate(29, 5)">
             <circle cx="0" cy="0" r="4.2" fill="#FFD21E" opacity="0.45" />
             <circle cx="0" cy="0" r="2.2" fill="#FFFFFF" />
             <path d="M-4.5 0 H4.5 M0 -4.5 V4.5" stroke="#FF5449" strokeWidth="1.2" strokeLinecap="round" />
           </g>
-          {/* Bomb cap & body */}
-          <rect x="13.5" y="11" width="9" height="4" rx="1.5" fill="#57534E" />
+          <rect x="13.5" y="11" width="9" height="4" rx="1.5" fill="#E6DAC6" stroke="#1C1B18" strokeWidth="1.2" />
           <circle cx="18" cy="27" r="13.5" fill="#1C1B18" stroke="var(--terracotta)" strokeWidth="1.5" />
-          <path d="M11.5 21 Q13.5 17.5 17 17" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" opacity="0.55" />
+          <path d="M11.5 21 Q13.5 17.5 17 17" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" opacity="0.65" />
+          <circle cx="18" cy="27" r="3.6" fill="#E0633C" />
+        </g>
+      </svg>
+      <div className="pt-bomb-scene-caption">{subtitle}</div>
+    </div>
+  );
+}
+
+/**
+ * 3. Illustrated animated Douro Valley & Barco Rabelo scene (Ranking / Ligas)
+ */
+export function DouroRankingScene({ subtitle = 'Ranking Diário & Semanal · Portugal' }) {
+  return (
+    <div className="pt-scene-card pt-scene-banner" aria-hidden="true">
+      <svg className="pt-scene-svg" viewBox="0 0 420 96" preserveAspectRatio="xMidYMax slice">
+        <defs>
+          <linearGradient id="douroSkyGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--scene-sky-top)" />
+            <stop offset="100%" stopColor="var(--scene-sky-bot)" />
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="420" height="96" fill="url(#douroSkyGrad)" />
+
+        {/* Warm Sun */}
+        <g className="pt-scene-sun">
+          <circle cx="84" cy="28" r="24" fill="var(--ochre)" opacity="0.16" />
+          <circle cx="84" cy="28" r="11" fill="var(--scene-sun)" opacity="0.92" />
+        </g>
+
+        {/* Drifting clouds */}
+        <g className="pt-clouds-slow">
+          <path d="M164 24 h30 a5 5 0 0 0 0-10 h-5 a7 7 0 0 0-14-1 a5 5 0 0 0-11 11 z" fill="var(--scene-cloud)" opacity="0.65" />
+          <path d="M320 28 h24 a4 4 0 0 0 0-8 h-4 a6 6 0 0 0-11-1 a4 4 0 0 0-9 9 z" fill="var(--scene-cloud)" opacity="0.55" />
+        </g>
+
+        {/* Douro Valley terraced vineyards */}
+        <path d="M0 64 Q76 34 166 56 T334 44 L420 56 V96 H0 Z" fill="var(--scene-hill-far)" />
+        <path d="M18 58 Q88 42 152 58" stroke="var(--scene-hill-near)" strokeWidth="1.2" fill="none" opacity="0.55" />
+        <path d="M235 54 Q312 38 398 54" stroke="var(--scene-hill-near)" strokeWidth="1.2" fill="none" opacity="0.55" />
+        <path d="M0 72 Q105 56 218 68 T420 64 V96 H0 Z" fill="var(--scene-hill-near)" />
+
+        {/* Douro River */}
+        <rect x="0" y="70" width="420" height="26" fill="var(--azulejo)" opacity="0.22" />
+        <g className="pt-river-waves" stroke="var(--scene-cloud)" strokeWidth="1.3" fill="none" opacity="0.55">
+          <path d="M16 80 Q32 76 48 80 T80 80" />
+          <path d="M150 86 Q168 82 186 86 T222 86" />
+          <path d="M296 79 Q314 75 332 79 T368 79" />
+        </g>
+
+        {/* Gently bobbing Barco Rabelo */}
+        <g className="pt-boat-bob" transform="translate(242, 46)">
+          <line x1="20" y1="4" x2="20" y2="22" stroke="#1C1B18" strokeWidth="1.4" />
+          <path d="M20 6 C30 9 31 16 20 19.5 Z" fill="#FFFDF6" stroke="#1C1B18" strokeWidth="1.2" />
+          <path d="M7 22 H34 L29 27.5 H12 Z" fill="#9A6B3F" stroke="#1C1B18" strokeWidth="1.3" strokeLinejoin="round" />
+          <rect x="14" y="19" width="5" height="3.2" rx="0.8" fill="#D95A36" stroke="#1C1B18" strokeWidth="0.9" />
+          <rect x="20" y="19" width="5" height="3.2" rx="0.8" fill="#D95A36" stroke="#1C1B18" strokeWidth="0.9" />
+        </g>
+      </svg>
+      <div className="pt-bomb-scene-caption">{subtitle}</div>
+    </div>
+  );
+}
+
+/**
+ * 4. Illustrated animated Portuguese Coast & Costa Nova Lighthouse scene (Arquivo / Mais)
+ */
+export function LighthouseArchiveScene({ subtitle = 'Arquivo de Viagens · Portugal' }) {
+  return (
+    <div className="pt-scene-card pt-scene-banner" aria-hidden="true">
+      <svg className="pt-scene-svg" viewBox="0 0 420 96" preserveAspectRatio="xMidYMax slice">
+        <defs>
+          <linearGradient id="coastSkyGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--scene-sky-top)" />
+            <stop offset="100%" stopColor="var(--scene-sky-bot)" />
+          </linearGradient>
+          <linearGradient id="coastBeamGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#FFD21E" stopOpacity="0.46" />
+            <stop offset="100%" stopColor="#FFD21E" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="420" height="96" fill="url(#coastSkyGrad)" />
+
+        {/* Gliding seagulls */}
+        <g className="pt-scene-birds" stroke="var(--ink-soft)" strokeWidth="1.2" fill="none" strokeLinecap="round">
+          <path d="M108 26 q4 -4 8 0 q4 -4 8 0" />
+          <path d="M132 20 q3 -3 6 0 q3 -3 6 0" opacity="0.7" />
+        </g>
+
+        {/* Atlantic ocean strip */}
+        <rect x="0" y="68" width="420" height="28" fill="var(--azulejo)" opacity="0.2" />
+        <g className="pt-river-waves" stroke="var(--scene-cloud)" strokeWidth="1.4" fill="none" opacity="0.6">
+          <path d="M22 79 Q42 74 62 79 T102 79" />
+          <path d="M174 84 Q194 79 214 84 T254 84" />
+        </g>
+
+        {/* Costa Nova striped beach houses on left */}
+        <g transform="translate(36, 46)">
+          <rect x="0" y="10" width="22" height="16" fill="#FFFDF6" stroke="#1C1B18" strokeWidth="1.1" />
+          <rect x="4" y="10" width="4" height="16" fill="#0F6B75" />
+          <rect x="13" y="10" width="4" height="16" fill="#0F6B75" />
+          <polygon points="-2,10 11,2 24,10" fill="#D95A36" stroke="#1C1B18" strokeWidth="1.1" />
+
+          <rect x="28" y="12" width="20" height="14" fill="#FFFDF6" stroke="#1C1B18" strokeWidth="1.1" />
+          <rect x="32" y="12" width="4" height="14" fill="#F2B705" />
+          <rect x="40" y="12" width="4" height="14" fill="#F2B705" />
+          <polygon points="26,12 38,5 50,12" fill="#D95A36" stroke="#1C1B18" strokeWidth="1.1" />
+        </g>
+
+        {/* Right cliff + striped lighthouse with sweeping beam */}
+        <path d="M276 96 L310 62 L420 56 V96 Z" fill="var(--scene-hill-near)" />
+        <g transform="translate(332, 16)">
+          <g className="pt-lighthouse-beam" transform="translate(10, 10)">
+            <polygon points="0,0 -110,-16 -110,16" fill="url(#coastBeamGrad)" />
+          </g>
+          <path d="M4 44 L7 14 L13 14 L16 44 Z" fill="#FFFDF6" stroke="#1C1B18" strokeWidth="1.2" />
+          <rect x="6" y="21" width="8" height="5" fill="#D95A36" />
+          <rect x="5" y="31" width="10" height="5" fill="#D95A36" />
+          <rect x="6.5" y="9" width="7" height="5" fill="#F2B705" stroke="#1C1B18" strokeWidth="1.1" />
+          <polygon points="5,9 10,3 15,9" fill="#D95A36" stroke="#1C1B18" strokeWidth="1.1" />
         </g>
       </svg>
       <div className="pt-bomb-scene-caption">{subtitle}</div>

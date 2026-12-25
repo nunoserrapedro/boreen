@@ -26,6 +26,7 @@ import {
 import DistrictBattleCard from './DistrictBattleCard.jsx';
 import { GARAGE_AVATARS, TROPHY_BADGES, getAvatarById } from '../data/garage.js';
 import { GarageVehicleSvg } from './VoltinhaArt.jsx';
+import { DouroRankingScene } from './PortugueseScenes.jsx';
 
 const SUBTAB_KEY = 'voltinha_leagues_subtab_v1';
 
@@ -513,6 +514,7 @@ export default function LeaguesView({
 
   return (
     <div className="stack-lg">
+      <DouroRankingScene subtitle="Ranking Diário & Semanal · Vale do Douro" />
       <div className="row-between">
         <div>
           <h1 style={{ fontSize: '1.85rem' }}>Ranking Geral & Ligas</h1>
