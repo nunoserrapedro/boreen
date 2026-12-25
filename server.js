@@ -299,7 +299,7 @@ function randomCode(len = 5) {
 
 // Seed journeys into Firestore Enterprise (idempotent)
 let seededPromise = null;
-const SEED_VERSION = 19;
+const SEED_VERSION = 20;
 const DYNAMIC_PRIOR_WEIGHT = 8; // Curated prior equivalent to 8 virtual responses; lets real Portuguese player rarity take over fast
 const CURATED_KM_PRIOR_SHARE = {
   10: 0.28,
@@ -4688,6 +4688,145 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
   } catch (err) {
     console.error('GET /api/curator/traffic error:', err);
     return res.status(500).json({ error: 'Erro ao carregar métricas de tráfego.' });
+  }
+});
+
+// Admin-only Rejected Answers Radar: surfaces top non-matched answers players typed across all journeys
+app.get('/api/curator/missed-answers', requireAuth, requireAdmin, async (_req, res) => {
+  try {
+    const snap = await db.collection('journeys').get();
+    const items = [];
+
+    for (const doc of snap.docs) {
+      const j = { id: doc.id, ...doc.data() };
+      const invalidCounts = j.invalidCounts || {};
+      const dismissed = j.dismissedInvalids || {};
+
+      for (const [qIdxStr, qMap] of Object.entries(invalidCounts)) {
+        const qIdx = Number(qIdxStr);
+        const q = j.questions?.[qIdx];
+        if (!q || !qMap || typeof qMap !== 'object') continue;
+        const qDismissed = new Set(Array.isArray(dismissed[qIdxStr]) ? dismissed[qIdxStr] : []);
+
+        // Group by singularized normalized key so "croquete" + "croquetes" aggregate together
+        const grouped = new Map();
+        for (const [rawText, cnt] of Object.entries(qMap)) {
+          const count = Number(cnt) || 0;
+          if (count <= 0) continue;
+          const norm = normalizePt(rawText);
+          if (!norm || norm.length < 3 || norm.length > 48 || /^\d+$/.test(norm)) continue;
+          const sKey = singularizePhrasePt(norm) || norm;
+          if (qDismissed.has(sKey)) continue;
+          // Skip if it now already matches an existing answer (e.g. after enrichment!)
+          if (matchAnswer(q, rawText, { relaxedSpelling: Boolean(j.isSub15) }).status === 'matched') continue;
+
+          const cur = grouped.get(sKey) || {
+            id: `${j.id}_${qIdx}_${sKey}`,
+            journeyId: j.id,
+            journeyTheme: j.theme || j.badgeLabel || `#${j.number || j.id}`,
+            qIdx,
+            prompt: q.prompt,
+            text: rawText,
+            bestRawCount: count,
+            count: 0,
+            rawKeys: [],
+          };
+          cur.count += count;
+          cur.rawKeys.push(rawText);
+          if (count > cur.bestRawCount) {
+            cur.text = rawText;
+            cur.bestRawCount = count;
+          }
+          grouped.set(sKey, cur);
+        }
+
+        for (const entry of grouped.values()) {
+          items.push({
+            id: entry.id,
+            journeyId: entry.journeyId,
+            journeyTheme: entry.journeyTheme,
+            qIdx: entry.qIdx,
+            prompt: entry.prompt,
+            text: entry.text,
+            count: entry.count,
+            rawKeys: entry.rawKeys,
+          });
+        }
+      }
+    }
+
+    items.sort((a, b) => b.count - a.count || a.text.localeCompare(b.text, 'pt'));
+    return res.json({ items: items.slice(0, 40) });
+  } catch (err) {
+    console.error('GET /api/curator/missed-answers error:', err);
+    return res.status(500).json({ error: 'Erro ao carregar radar de respostas rejeitadas.' });
+  }
+});
+
+// Admin-only 1-click Approve (live immediately in Firestore!) or Dismiss rejected answer
+app.post('/api/curator/missed-answers/resolve', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const journeyId = String(req.body?.journeyId || '').trim();
+    const qIdx = Number(req.body?.qIdx);
+    const text = String(req.body?.text || '').trim().slice(0, 60);
+    const action = req.body?.action === 'approve' ? 'approve' : 'dismiss';
+    const km = [40, 55, 75, 100].includes(Number(req.body?.km)) ? Number(req.body.km) : 75;
+    const rawKeys = Array.isArray(req.body?.rawKeys) ? req.body.rawKeys : [text];
+
+    if (!journeyId || !Number.isInteger(qIdx) || qIdx < 0 || !text) {
+      return res.status(400).json({ error: 'Parâmetros inválidos.' });
+    }
+
+    const jRef = db.collection('journeys').doc(journeyId);
+    const jSnap = await jRef.get();
+    if (!jSnap.exists) {
+      return res.status(404).json({ error: 'Voltinha não encontrada.' });
+    }
+    const j = jSnap.data();
+    const questions = Array.isArray(j.questions) ? [...j.questions] : [];
+    const q = questions[qIdx];
+    if (!q) {
+      return res.status(404).json({ error: 'Pergunta não encontrada.' });
+    }
+
+    const invalidCounts = { ...(j.invalidCounts || {}) };
+    const qInvalids = { ...(invalidCounts[String(qIdx)] || {}) };
+    for (const rk of rawKeys) {
+      delete qInvalids[rk];
+    }
+    delete qInvalids[text];
+    invalidCounts[String(qIdx)] = qInvalids;
+
+    const updates = { invalidCounts };
+
+    if (action === 'approve') {
+      const canonical = text.charAt(0).toUpperCase() + text.slice(1);
+      const alreadyMatched = matchAnswer(q, canonical, { relaxedSpelling: Boolean(j.isSub15) }).status === 'matched';
+      if (!alreadyMatched) {
+        const aliases = rawKeys
+          .filter((rk) => rk && rk.toLowerCase() !== canonical.toLowerCase())
+          .slice(0, 6);
+        const newAnswer = aliases.length > 0 ? { name: canonical, aliases, km } : { name: canonical, km };
+        questions[qIdx] = {
+          ...q,
+          answers: [...(q.answers || []), newAnswer],
+        };
+        updates.questions = questions;
+      }
+    } else {
+      const dismissed = { ...(j.dismissedInvalids || {}) };
+      const sKey = singularizePhrasePt(normalizePt(text)) || normalizePt(text);
+      const existing = new Set(Array.isArray(dismissed[String(qIdx)]) ? dismissed[String(qIdx)] : []);
+      if (sKey) existing.add(sKey);
+      dismissed[String(qIdx)] = Array.from(existing);
+      updates.dismissedInvalids = dismissed;
+    }
+
+    await jRef.update(updates);
+    return res.json({ ok: true, action, text, km });
+  } catch (err) {
+    console.error('POST /api/curator/missed-answers/resolve error:', err);
+    return res.status(500).json({ error: 'Erro ao atualizar resposta.' });
   }
 });
 

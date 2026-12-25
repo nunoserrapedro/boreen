@@ -67,6 +67,11 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  // Rejected Answers Radar (1-click approve/dismiss)
+  const [missedList, setMissedList] = useState([]);
+  const [missedBusyId, setMissedBusyId] = useState('');
+  const [missedNotice, setMissedNotice] = useState('');
+
   // Interactive chart, traffic sources & recent players filter state
   const [chartPeriod, setChartPeriod] = useState('hourly'); // 'hourly' | 'daily' | 'weekly'
   const [chartMetric, setChartMetric] = useState('visitors'); // 'visitors' | 'completed' | 'whatsappShares'
@@ -98,16 +103,46 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
     if (!silent) setLoading(true);
     setError('');
     try {
-      const [res, remStats] = await Promise.all([
+      const [res, remStats, missedRes] = await Promise.all([
         apiFetch('/api/curator/traffic'),
         apiFetch('/api/curator/reminders/stats').catch(() => ({ activeSubscribers: 0 })),
+        apiFetch('/api/curator/missed-answers').catch(() => ({ items: [] })),
       ]);
       setData(res);
       setPushCount(remStats.activeSubscribers || 0);
+      setMissedList(missedRes.items || []);
     } catch (err) {
       setError(err.message || 'Erro ao carregar tráfego.');
     } finally {
       if (!silent) setLoading(false);
+    }
+  }
+
+  async function handleResolveMissed(item, action, km = 75) {
+    setMissedBusyId(item.id);
+    setMissedNotice('');
+    try {
+      await apiFetch('/api/curator/missed-answers/resolve', {
+        method: 'POST',
+        body: JSON.stringify({
+          journeyId: item.journeyId,
+          qIdx: item.qIdx,
+          text: item.text,
+          rawKeys: item.rawKeys,
+          action,
+          km,
+        }),
+      });
+      setMissedList((prev) => prev.filter((x) => x.id !== item.id));
+      setMissedNotice(
+        action === 'approve'
+          ? `✅ "${item.text}" aprovada (+${km} km) em tempo real!`
+          : `Ignorada: "${item.text}".`
+      );
+    } catch (err) {
+      setMissedNotice(err.message || 'Erro ao processar resposta.');
+    } finally {
+      setMissedBusyId('');
     }
   }
 
@@ -559,6 +594,98 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
           </div>
         </div>
       )}
+
+      {/* Rejected Answers Radar (1-click Approve / Dismiss) */}
+      <div className="card stack-md">
+        <div className="row-between" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
+          <div>
+            <h2 style={{ fontSize: '1.2rem' }}>📡 Radar de Respostas Rejeitadas (1-Clique)</h2>
+            <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)', margin: 0 }}>
+              Respostas reais que os jogadores escreveram e deram "Não está na lista". Aprova com 1 clique para ficarem ativas na hora!
+            </p>
+          </div>
+          <span className="km-badge" style={{ background: 'var(--azulejo-soft)', color: 'var(--azulejo-dark)' }}>
+            {missedList.length} por rever
+          </span>
+        </div>
+
+        {missedNotice && (
+          <div style={{ fontSize: '0.84rem', fontWeight: 700, color: missedNotice.startsWith('✅') ? 'var(--olive)' : 'var(--ink-muted)' }}>
+            {missedNotice}
+          </div>
+        )}
+
+        {missedList.length === 0 ? (
+          <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)', margin: 0 }}>
+            Tudo limpo! Não há respostas rejeitadas pendentes neste momento.
+          </p>
+        ) : (
+          <div className="stack-sm">
+            {missedList.slice(0, 15).map((item) => {
+              const busy = missedBusyId === item.id;
+              return (
+                <div
+                  key={item.id}
+                  className="card-subtle stack-sm"
+                  style={{ gap: '0.4rem' }}
+                >
+                  <div className="row-between" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <div>
+                      <strong style={{ fontSize: '0.96rem' }}>"{item.text}"</strong>{' '}
+                      <span
+                        style={{
+                          fontSize: '0.75rem',
+                          fontWeight: 800,
+                          color: 'var(--terracotta)',
+                        }}
+                      >
+                        ({item.count}×)
+                      </span>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+                        {item.journeyTheme} · P{item.qIdx + 1}: {item.prompt}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="row" style={{ gap: '0.35rem', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      disabled={busy}
+                      onClick={() => handleResolveMissed(item, 'approve', 55)}
+                    >
+                      +55 km
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      disabled={busy}
+                      onClick={() => handleResolveMissed(item, 'approve', 75)}
+                    >
+                      +75 km
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-terracotta btn-sm"
+                      disabled={busy}
+                      onClick={() => handleResolveMissed(item, 'approve', 100)}
+                    >
+                      +100 km (Lince)
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      disabled={busy}
+                      onClick={() => handleResolveMissed(item, 'dismiss')}
+                    >
+                      ✕ Ignorar
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       {/* Traffic Sources / Referrers / UTM Card */}
       {data && (() => {
