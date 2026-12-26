@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 
 const CONFETTI_COLORS_BY_TIER = {
-  100: ['#FFD21E', '#FF5449', '#0F7B82', '#FFFFFF', '#F4B942', '#11B5AE'],
-  75: ['#11B5AE', '#FFD21E', '#0F5E63', '#FFFFFF', '#5EEAD4'],
-  55: ['#2B805F', '#F4B942', '#A7F3D0', '#FFFFFF'],
+  100: ['#FFC22E', '#E8502B', '#1B5EB0', '#12995A', '#FFFBF4'],
+  75: ['#1B5EB0', '#FFC22E', '#12995A', '#FFFBF4'],
+  55: ['#12995A', '#FFC22E', '#1B5EB0', '#FFFBF4'],
 };
 
 const PARTICLES = [
@@ -27,11 +27,17 @@ const PARTICLES = [
   { tx: '18px', ty: '-72px', rot: '-130deg' },
 ];
 
+function prefersReducedMotion() {
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 /**
- * Arcade celebration particle burst rendered when a player hits a rare sighting (55, 75, or 100 km).
+ * Pixel azulejo confetti burst rendered when a player hits a rare sighting (55, 75, or 100 km).
+ * Respects prefers-reduced-motion.
  */
 export function CelebrationBurst({ km = 0 }) {
-  if (km < 55) return null;
+  if (km < 55 || prefersReducedMotion()) return null;
   const palette = CONFETTI_COLORS_BY_TIER[km] || CONFETTI_COLORS_BY_TIER[55];
   const count = km >= 100 ? PARTICLES.length : km >= 75 ? 14 : 10;
 
@@ -46,8 +52,8 @@ export function CelebrationBurst({ km = 0 }) {
             '--tx': p.tx,
             '--ty': p.ty,
             '--rot': p.rot,
-            animationDelay: `${(idx % 4) * 35}ms`,
-            borderRadius: idx % 3 === 0 ? '50%' : '2px',
+            animationDelay: `${(idx % 4) * 30}ms`,
+            borderRadius: '0px',
           }}
         />
       ))}
@@ -56,15 +62,19 @@ export function CelebrationBurst({ km = 0 }) {
 }
 
 /**
- * Smooth arcade odometer roll-up hook for km score readouts.
+ * Smooth odometer roll-up hook for km score readouts (instant under prefers-reduced-motion).
  */
 export function useAnimatedNumber(target, durationMs = 520) {
   const [display, setDisplay] = useState(target);
 
   useEffect(() => {
+    if (prefersReducedMotion()) {
+      setDisplay(target);
+      return undefined;
+    }
     const startVal = display;
     const diff = target - startVal;
-    if (diff === 0) return;
+    if (diff === 0) return undefined;
 
     let rafId = 0;
     const t0 = performance.now();

@@ -50,131 +50,87 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
 const POSTAL_THEMES = {
   dark: {
     id: 'dark',
-    paper: '#161513',
-    tileBase: '#21201D',
-    primary: '#E0633C',
-    primaryDark: '#B84422',
-    primarySoft: '#2C211C',
-    petal: '#E88261',
-    accent: '#E0633C',
-    gold: '#E0A638',
-    ink: '#F5F3EE',
-    muted: '#A8A39A',
+    paper: '#161626',
+    surface: '#1D1D31',
+    border: '#343452',
+    azulejo: '#6BB5FF',
+    heroBg: '#1B3A6B',
+    heroBgDark: '#12264A',
+    accent: '#F0643C',
+    gold: '#FFC22E',
+    green: '#2DC984',
+    ink: '#F8F4EC',
+    muted: '#B8B2C7',
+    road: '#2B2B44',
   },
-  board: {
-    id: 'board',
-    paper: '#F7F5F0',
-    tileBase: '#EFECE5',
-    primary: '#1C1B18',
-    primaryDark: '#000000',
-    primarySoft: '#EFECE5',
-    petal: '#5C5850',
-    accent: '#C44B27',
-    gold: '#B57C16',
-    ink: '#1C1B18',
-    muted: '#5C5850',
+  light: {
+    id: 'light',
+    paper: '#FFFBF4',
+    surface: '#FFFFFF',
+    border: '#E8E2D5',
+    azulejo: '#1B5EB0',
+    heroBg: '#1B5EB0',
+    heroBgDark: '#134382',
+    accent: '#E8502B',
+    gold: '#FFC22E',
+    green: '#12995A',
+    ink: '#16161D',
+    muted: '#5C5852',
+    road: '#2F3645',
   },
-  pop: {
-    id: 'pop',
-    paper: '#FFFBF0',
-    tileBase: '#FFF3C4',
-    primary: '#112233',
-    primaryDark: '#0A1622',
-    primarySoft: '#DAF7F5',
-    petal: '#11B5AE',
-    accent: '#FF5449',
-    gold: '#FFD21E',
-    ink: '#112233',
-    muted: '#394D61',
-  },
+};
+
+const POSTAL_FAUNA_SPRITES = {
+  pardal: '/images/sprites/ani_pardal.png',
+  ourico: '/images/sprites/ani_ourico.png',
+  raposa: '/images/sprites/ani_raposa.png',
+  lebre: '/images/sprites/ani_lebre.png',
+  lontra: '/images/sprites/ani_lontra.png',
+  lince: '/images/sprites/ani_lince.png',
+};
+
+const POSTAL_VEHICLE_SPRITES = {
+  classic: '/images/sprites/veh_famel.png',
+  tram28: '/images/sprites/veh_tram28.png',
+  vespa: '/images/sprites/veh_famel.png',
+  umm: '/images/sprites/veh_umm.png',
+  f1: '/images/sprites/veh_fafe.png',
+  caravela: '/images/sprites/veh_caravela.png',
+  rocket: '/images/sprites/veh_passarola.png',
 };
 
 function getActivePostalPalette() {
   const active =
-    (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme')) || 'board';
-  return POSTAL_THEMES[active] || POSTAL_THEMES.board;
+    (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme')) || 'light';
+  return active === 'dark' ? POSTAL_THEMES.dark : POSTAL_THEMES.light;
 }
 
-function drawAzulejoTile(ctx, cx, cy, size, pal) {
-  const half = size / 2;
+function drawAzulejoHairlineBorder(ctx, pal) {
+  const pad = 34;
   ctx.save();
-  ctx.translate(cx, cy);
+  ctx.strokeStyle = pal.azulejo;
+  ctx.lineWidth = 3;
+  drawRoundedRect(ctx, pad, pad, CARD_W - pad * 2, CARD_H - pad * 2, 26);
+  ctx.stroke();
 
-  // Tile base
-  ctx.fillStyle = pal.tileBase;
-  ctx.fillRect(-half, -half, size, size);
-
-  // Subtle tile border
-  ctx.strokeStyle = 'rgba(15, 94, 99, 0.24)';
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(-half + 1, -half + 1, size - 2, size - 2);
-
-  // Outer diamond
-  ctx.fillStyle = pal.primary;
-  ctx.beginPath();
-  ctx.moveTo(0, -half * 0.72);
-  ctx.lineTo(half * 0.72, 0);
-  ctx.lineTo(0, half * 0.72);
-  ctx.lineTo(-half * 0.72, 0);
-  ctx.closePath();
-  ctx.fill();
-
-  // Inner light diamond
-  ctx.fillStyle = pal.paper;
-  ctx.beginPath();
-  ctx.moveTo(0, -half * 0.4);
-  ctx.lineTo(half * 0.4, 0);
-  ctx.lineTo(0, half * 0.4);
-  ctx.lineTo(-half * 0.4, 0);
-  ctx.closePath();
-  ctx.fill();
-
-  // Sun center dot
-  ctx.fillStyle = pal.gold;
-  ctx.beginPath();
-  ctx.arc(0, 0, size * 0.095, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Corner petals
-  ctx.fillStyle = pal.petal;
+  // Subtle single-colour corner diamond motifs (minimalist azulejo accent)
+  ctx.fillStyle = pal.azulejo;
   const corners = [
-    [-half, -half],
-    [half, -half],
-    [half, half],
-    [-half, half],
+    [pad + 22, pad + 22],
+    [CARD_W - pad - 22, pad + 22],
+    [pad + 22, CARD_H - pad - 22],
+    [CARD_W - pad - 22, CARD_H - pad - 22],
   ];
-  for (const [x, y] of corners) {
+  for (const [cx, cy] of corners) {
     ctx.beginPath();
-    ctx.arc(x, y, size * 0.16, 0, Math.PI * 2);
+    ctx.moveTo(cx, cy - 9);
+    ctx.lineTo(cx + 9, cy);
+    ctx.lineTo(cx, cy + 9);
+    ctx.lineTo(cx - 9, cy);
+    ctx.closePath();
     ctx.fill();
   }
-
   ctx.restore();
-}
-
-function drawAzulejoBorder(ctx, pal) {
-  const tile = 54;
-  const cols = Math.round(CARD_W / tile); // 20
-  const rows = Math.round(CARD_H / tile); // 25
-
-  for (let c = 0; c < cols; c++) {
-    drawAzulejoTile(ctx, c * tile + tile / 2, tile / 2, tile, pal);
-    drawAzulejoTile(ctx, c * tile + tile / 2, CARD_H - tile / 2, tile, pal);
-  }
-  for (let r = 1; r < rows - 1; r++) {
-    drawAzulejoTile(ctx, tile / 2, r * tile + tile / 2, tile, pal);
-    drawAzulejoTile(ctx, CARD_W - tile / 2, r * tile + tile / 2, tile, pal);
-  }
-
-  // Crisp inner frame line
-  ctx.strokeStyle = pal.primary;
-  ctx.lineWidth = 3;
-  ctx.strokeRect(tile, tile, CARD_W - tile * 2, CARD_H - tile * 2);
-
-  // Subtle gold inner hairline
-  ctx.strokeStyle = 'rgba(234, 160, 28, 0.55)';
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(tile + 8, tile + 8, CARD_W - (tile + 8) * 2, CARD_H - (tile + 8) * 2);
 }
 
 function truncateText(ctx, text, maxWidth) {
@@ -188,8 +144,8 @@ function truncateText(ctx, text, maxWidth) {
 }
 
 /**
- * Generates a high-DPI 1080x1350 PNG "Postal da Voltinha" share card
- * completely spoiler-free (shows categories, fauna badges, and km — never answers).
+ * Generates a crisp 1080x1350 PNG "Postal da Voltinha" share card
+ * featuring the route, equipped pixel vehicle, km total, and 7 spoiler-free pixel fauna rows.
  */
 export async function generatePostalCard({
   journey,
@@ -198,6 +154,7 @@ export async function generatePostalCard({
   streak = 0,
   playerName = '',
   duelLabel = '',
+  avatarId = 'vespa',
 }) {
   const pal = getActivePostalPalette();
   const canvas = document.createElement('canvas');
@@ -205,267 +162,278 @@ export async function generatePostalCard({
   canvas.height = CARD_H;
   const ctx = canvas.getContext('2d');
 
-  // Preload unique skin-matched fauna images used in this run
-  const uniqueImages = new Map();
-  const imgUrls = new Set();
+  // Preload approved logo, vehicle sprite, finish flag, and unique pixel fauna PNGs
+  const vehicleSrc = POSTAL_VEHICLE_SPRITES[avatarId] || '/images/sprites/veh_famel.png';
+  const imgUrls = new Set(['/images/voltinha-logo.png', vehicleSrc, '/images/sprites/ico_flag.png']);
   for (const a of answers) {
-    const animal = a?.matched ? ANIMAL_BY_ID[a.animalId] || NO_MATCH_ANIMAL : NO_MATCH_ANIMAL;
-    const src = getAnimalImage(animal, pal.id);
-    if (src) imgUrls.add(src);
+    const sprite = a?.matched ? POSTAL_FAUNA_SPRITES[a.animalId] : null;
+    if (sprite) imgUrls.add(sprite);
   }
+  const loaded = new Map();
   await Promise.all(
     Array.from(imgUrls).map(async (url) => {
       const img = await loadImage(url);
-      if (img) uniqueImages.set(url, img);
+      if (img) loaded.set(url, img);
     })
   );
 
-  // 1. Clean sunlit backdrop
+  // 1. Warm paper / dark dusk backdrop
   ctx.fillStyle = pal.paper;
   ctx.fillRect(0, 0, CARD_W, CARD_H);
+  drawAzulejoHairlineBorder(ctx, pal);
 
-  // 2. Coastal tile frame
-  drawAzulejoBorder(ctx, pal);
+  const innerX = 76;
+  const innerW = CARD_W - innerX * 2; // 928
 
-  const innerX = 96;
-  const innerW = CARD_W - innerX * 2; // 888
+  // 2. Top Brand Header with approved Famel + V logo
+  const headerY = 74;
+  const logoImg = loaded.get('/images/voltinha-logo.png');
+  if (logoImg) {
+    ctx.save();
+    drawRoundedRect(ctx, innerX, headerY, 68, 68, 16);
+    ctx.clip();
+    ctx.drawImage(logoImg, innerX, headerY, 68, 68);
+    ctx.restore();
+  } else {
+    drawRoundedRect(ctx, innerX, headerY, 68, 68, 16);
+    ctx.fillStyle = pal.azulejo;
+    ctx.fill();
+  }
 
-  // 3. Top brand header
-  const headerY = 98;
-  drawRoundedRect(ctx, innerX, headerY, 64, 64, 16);
-  ctx.fillStyle = pal.primary;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = pal.ink;
+  ctx.font = '800 38px system-ui, -apple-system, sans-serif';
+  ctx.fillText('Voltinha', innerX + 84, headerY + 36);
+
+  ctx.fillStyle = pal.muted;
+  ctx.font = '600 18px system-ui, -apple-system, sans-serif';
+  ctx.fillText('POSTAL DO PERCURSO · PORTUGAL', innerX + 84, headerY + 62);
+
+  // Right domain pill
+  const pillW = 190;
+  const pillH = 44;
+  const pillX = innerX + innerW - pillW;
+  const pillY = headerY + 12;
+  drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 22);
+  ctx.fillStyle = pal.surface;
   ctx.fill();
-  drawRoundedRect(ctx, innerX + 5, headerY + 5, 54, 54, 12);
-  ctx.strokeStyle = pal.gold;
+  ctx.strokeStyle = pal.border;
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = '700 38px Georgia, "Fraunces", serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('V', innerX + 32, headerY + 34);
-
-  ctx.textAlign = 'left';
-  ctx.fillStyle = pal.ink;
-  ctx.font = '700 38px Georgia, "Fraunces", serif';
-  ctx.fillText('Voltinha', innerX + 82, headerY + 24);
-
-  ctx.fillStyle = pal.muted;
-  ctx.font = '600 17px system-ui, -apple-system, sans-serif';
-  ctx.fillText('O JOGO DIÁRIO DE TRIVIA POR PORTUGAL', innerX + 82, headerY + 54);
-
-  // Domain pill on top right
-  const pillW = 196;
-  const pillH = 42;
-  const pillX = innerX + innerW - pillW;
-  const pillY = headerY + 11;
-  drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 21);
-  ctx.fillStyle = pal.primarySoft;
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(11, 114, 122, 0.25)';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-
-  ctx.fillStyle = pal.primary;
+  ctx.fillStyle = pal.azulejo;
   ctx.font = '700 20px system-ui, -apple-system, sans-serif';
   ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
   ctx.fillText('voltinha.pt', pillX + pillW / 2, pillY + pillH / 2 + 1);
 
-  // 4. Journey title & date
+  // 3. Edition title & date
   const numStr = String(journey?.number || 1).padStart(3, '0');
   const route = getRouteById(journey?.routeId);
   const datePt = formatPtDate(journey?.dateStr);
-  const metaY = 194;
+  const metaY = 186;
 
   ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = pal.accent;
   ctx.font = '700 20px system-ui, -apple-system, sans-serif';
   const metaLine = `${journey?.badgeLabel ? journey.badgeLabel.toUpperCase() : `VOLTINHA #${numStr}`}${datePt ? `  ·  ${datePt.toUpperCase()}` : ''}${playerName ? `  ·  ${playerName.toUpperCase()}` : ''}`;
   ctx.fillText(truncateText(ctx, metaLine, innerW), innerX, metaY);
 
   ctx.fillStyle = pal.ink;
-  ctx.font = '700 32px Georgia, "Fraunces", serif';
+  ctx.font = '800 32px system-ui, -apple-system, sans-serif';
   ctx.fillText(truncateText(ctx, journey?.theme || route.name, innerW), innerX, metaY + 38);
 
-  // 5. Hero Score Box
-  const heroY = 266;
-  const heroH = 192;
+  // 4. Hero Score & Visual 5-Stop Route Card
+  const heroY = 248;
+  const heroH = 264;
   const grad = ctx.createLinearGradient(innerX, heroY, innerX + innerW, heroY + heroH);
-  grad.addColorStop(0, pal.primary);
-  grad.addColorStop(1, pal.primaryDark);
-  drawRoundedRect(ctx, innerX, heroY, innerW, heroH, 24);
+  grad.addColorStop(0, pal.heroBg);
+  grad.addColorStop(1, pal.heroBgDark);
+  drawRoundedRect(ctx, innerX, heroY, innerW, heroH, 22);
   ctx.fillStyle = grad;
   ctx.fill();
-
-  // Subtle gold inner border
-  drawRoundedRect(ctx, innerX + 6, heroY + 6, innerW - 12, heroH - 12, 19);
-  ctx.strokeStyle = 'rgba(200, 138, 46, 0.35)';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
 
   // Score text
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = '#FFFFFF';
-  ctx.font = '800 84px Georgia, "Fraunces", serif';
+  ctx.font = '800 84px system-ui, -apple-system, sans-serif';
   const kmText = `${totalKm} km`;
-  ctx.fillText(kmText, innerX + 36, heroY + 104);
+  ctx.fillText(kmText, innerX + 36, heroY + 98);
 
   const kmWidth = ctx.measureText(kmText).width;
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.68)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
   ctx.font = '600 28px system-ui, -apple-system, sans-serif';
-  ctx.fillText('/ 700 km', innerX + 50 + kmWidth, heroY + 100);
+  ctx.fillText('/ 700 km', innerX + 48 + kmWidth, heroY + 94);
 
-  // Optional streak / duel pill on right of score
-  const badgeText = duelLabel || (streak > 0 ? `🔥 Série de ${streak} ${streak === 1 ? 'dia' : 'dias'}` : route.name);
+  // Streak / route pill on right
+  const badgeText = duelLabel || (streak > 0 ? `Série de ${streak} ${streak === 1 ? 'dia' : 'dias'}` : route.name);
   ctx.font = '700 18px system-ui, -apple-system, sans-serif';
-  const badgeMaxW = 344;
+  const badgeMaxW = 340;
   const fittedBadge = truncateText(ctx, badgeText, badgeMaxW - 28);
   const badgeW = Math.min(badgeMaxW, ctx.measureText(fittedBadge).width + 32);
   const badgeX = innerX + innerW - 32 - badgeW;
-  const badgeY = heroY + 42;
+  const badgeY = heroY + 36;
   drawRoundedRect(ctx, badgeX, badgeY, badgeW, 44, 22);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
   ctx.fill();
-  ctx.fillStyle = '#FBE6B7';
+  ctx.fillStyle = '#FFC22E';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(fittedBadge, badgeX + badgeW / 2, badgeY + 23);
 
-  // Route progress bar inside hero box
-  const barX = innerX + 36;
-  const barW = innerW - 72;
-  const barY = heroY + 134;
-  const barH = 14;
-  const pct = Math.max(0.03, Math.min(1, totalKm / 700));
+  // Pixel road with 5 route stops + equipped vehicle + flag
+  const barX = innerX + 42;
+  const barW = innerW - 84;
+  const barY = heroY + 190;
+  const barH = 18;
+  const clampedKm = Math.max(0, Math.min(700, Number(totalKm || 0)));
+  const pct = Math.max(0.02, Math.min(1, clampedKm / 700));
+  const riderX = barX + Math.max(36, Math.min(barW - 36, barW * pct));
 
-  drawRoundedRect(ctx, barX, barY, barW, barH, 7);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+  // Road track
+  drawRoundedRect(ctx, barX, barY, barW, barH, 9);
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
   ctx.fill();
 
-  drawRoundedRect(ctx, barX, barY, Math.max(20, barW * pct), barH, 7);
+  // Progress fill
+  drawRoundedRect(ctx, barX, barY, Math.max(18, barW * pct), barH, 9);
   const barGrad = ctx.createLinearGradient(barX, barY, barX + barW, barY);
-  barGrad.addColorStop(0, '#E3A746');
-  barGrad.addColorStop(1, '#D86A42');
+  barGrad.addColorStop(0, '#FFC22E');
+  barGrad.addColorStop(1, '#E8502B');
   ctx.fillStyle = barGrad;
   ctx.fill();
 
-  const startName = route.landmarks?.[0]?.name || 'Partida';
-  const endName = route.landmarks?.[route.landmarks.length - 1]?.name || 'Meta';
-  ctx.textBaseline = 'alphabetic';
-  ctx.font = '600 18px system-ui, -apple-system, sans-serif';
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
-  ctx.textAlign = 'left';
-  ctx.fillText(`Partida: ${startName}`, barX, heroY + 174);
-  ctx.textAlign = 'right';
-  ctx.fillText(`Chegada: ${endName}`, barX + barW, heroY + 174);
+  // Crisp pixel vehicle positioned at km / 700
+  const vehImg = loaded.get(vehicleSrc);
+  if (vehImg) {
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(vehImg, Math.round(riderX - 48), Math.round(barY - 82), 96, 96);
+    ctx.restore();
+  }
 
-  // 6. Seven Spoiler-Free Fauna Rows
-  const listStartY = 486;
-  const rowH = 92;
-  const rowGap = 14;
+  // Pixel finish flag at end of road
+  const flagImg = loaded.get('/images/sprites/ico_flag.png');
+  if (flagImg) {
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(flagImg, Math.round(barX + barW - 28), Math.round(barY - 46), 44, 44);
+    ctx.restore();
+  }
+
+  // 5 route stops plotted along the road
+  const stops = (route.landmarks || []).slice(0, 5);
+  ctx.textBaseline = 'alphabetic';
+  ctx.font = '600 14px system-ui, -apple-system, sans-serif';
+  stops.forEach((lm, idx) => {
+    const stopRatio = stops.length > 1 ? idx / (stops.length - 1) : 0;
+    const sx = barX + barW * stopRatio;
+    const reached = clampedKm >= (lm.km || 0) && (clampedKm > 0 || idx === 0);
+
+    ctx.beginPath();
+    ctx.arc(sx, barY + barH / 2, 7, 0, Math.PI * 2);
+    ctx.fillStyle = reached ? '#FFC22E' : 'rgba(255, 255, 255, 0.35)';
+    ctx.fill();
+
+    ctx.fillStyle = reached ? '#FFFFFF' : 'rgba(255, 255, 255, 0.72)';
+    ctx.textAlign = idx === 0 ? 'left' : idx === stops.length - 1 ? 'right' : 'center';
+    ctx.fillText(truncateText(ctx, lm.name, 138), sx, barY + 46);
+  });
+
+  // 5. Seven Compact Spoiler-Free Pixel Fauna Rows
+  const listStartY = 536;
+  const rowH = 88;
+  const rowGap = 10;
 
   for (let i = 0; i < 7; i++) {
     const a = answers[i] || { matched: false, km: 0, category: `Etapa ${i + 1}` };
     const animal = a?.matched ? ANIMAL_BY_ID[a.animalId] || NO_MATCH_ANIMAL : NO_MATCH_ANIMAL;
     const ry = listStartY + i * (rowH + rowGap);
 
-    // Row card
-    drawRoundedRect(ctx, innerX, ry, innerW, rowH, 18);
-    ctx.fillStyle = animal.bg || '#F3EFE6';
+    // Clean flat row
+    drawRoundedRect(ctx, innerX, ry, innerW, rowH, 16);
+    ctx.fillStyle = pal.surface;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(28, 36, 48, 0.09)';
+    ctx.strokeStyle = pal.border;
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Circular fauna artwork / emoji
-    const cx = innerX + 54;
-    const cy = ry + rowH / 2;
-    const rad = 33;
-    const animalSrc = getAnimalImage(animal, pal.id);
-    const img = animalSrc ? uniqueImages.get(animalSrc) : null;
+    // Native pixel fauna sprite (2x integer scale = 64x64)
+    const spriteSrc = a?.matched ? POSTAL_FAUNA_SPRITES[a.animalId] : null;
+    const spriteImg = spriteSrc ? loaded.get(spriteSrc) : null;
+    const sx = innerX + 20;
+    const sy = ry + Math.round((rowH - 64) / 2);
 
-    if (img) {
+    if (spriteImg) {
       ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-      ctx.closePath();
-      ctx.clip();
-      ctx.drawImage(img, cx - rad, cy - rad, rad * 2, rad * 2);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(spriteImg, sx, sy, 64, 64);
       ctx.restore();
-
-      ctx.beginPath();
-      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-      ctx.strokeStyle = animal.color || pal.primary;
-      ctx.lineWidth = 3;
-      ctx.stroke();
     } else {
-      ctx.beginPath();
-      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fill();
-      ctx.strokeStyle = animal.color || '#94A3B8';
-      ctx.lineWidth = 2.5;
+      drawRoundedRect(ctx, sx + 8, sy + 8, 48, 48, 12);
+      ctx.strokeStyle = pal.border;
+      ctx.lineWidth = 2;
       ctx.stroke();
-      ctx.font = '32px system-ui, sans-serif';
+      ctx.fillStyle = pal.muted;
+      ctx.font = '700 26px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(animal.emoji || '⬛', cx, cy + 2);
+      ctx.fillText('—', sx + 32, sy + 32);
     }
 
-    // Category + Fauna label (spoiler-free!)
-    const textX = innerX + 106;
-    const maxTextW = innerW - 260;
+    // Category + Fauna rarity (spoiler-free!)
+    const textX = innerX + 104;
+    const maxTextW = innerW - 266;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
 
     ctx.fillStyle = pal.muted;
-    ctx.font = '700 18px system-ui, -apple-system, sans-serif';
+    ctx.font = '700 17px system-ui, -apple-system, sans-serif';
     ctx.fillText(
       truncateText(ctx, `${i + 1}. ${(a.category || `Pergunta ${i + 1}`).toUpperCase()}`, maxTextW),
       textX,
-      ry + 38
+      ry + 36
     );
 
     ctx.fillStyle = pal.ink;
-    ctx.font = '700 26px Georgia, "Fraunces", serif';
-    const faunaLine = a.matched
-      ? `${animal.name} · ${animal.rarityLabel}`
-      : 'Sem avistamento';
-    ctx.fillText(truncateText(ctx, faunaLine, maxTextW), textX, ry + 70);
+    ctx.font = '700 24px system-ui, -apple-system, sans-serif';
+    const faunaLine = a.matched ? `${animal.name} · ${animal.rarityLabel}` : 'Sem avistamento';
+    ctx.fillText(truncateText(ctx, faunaLine, maxTextW), textX, ry + 68);
 
-    // Right km badge
-    const kmBadgeW = 130;
+    // Right km pill
+    const kmBadgeW = 132;
     const kmBadgeH = 44;
     const kmBadgeX = innerX + innerW - kmBadgeW - 22;
     const kmBadgeY = ry + (rowH - kmBadgeH) / 2;
 
     drawRoundedRect(ctx, kmBadgeX, kmBadgeY, kmBadgeW, kmBadgeH, 22);
-    ctx.fillStyle = a.matched ? animal.color || pal.primary : '#94A3B8';
+    ctx.fillStyle = a.matched ? animal.color || pal.azulejo : pal.border;
     ctx.fill();
 
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = '800 22px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = a.matched ? '#FFFFFF' : pal.muted;
+    ctx.font = '800 21px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(`+${a.km || 0} km`, kmBadgeX + kmBadgeW / 2, kmBadgeY + kmBadgeH / 2 + 1);
   }
 
-  // 7. Footer call-to-action
-  const footY = 1244;
-  ctx.strokeStyle = 'rgba(11, 114, 122, 0.22)';
+  // 6. Clean footer CTA
+  const footY = 1262;
+  ctx.strokeStyle = pal.border;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(innerX, footY - 18);
-  ctx.lineTo(innerX + innerW, footY - 18);
+  ctx.moveTo(innerX, footY - 24);
+  ctx.lineTo(innerX + innerW, footY - 24);
   ctx.stroke();
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = pal.primary;
-  ctx.font = '700 23px Georgia, "Fraunces", serif';
-  ctx.fillText('Consegues bater este resultado? Joga hoje em voltinha.pt', CARD_W / 2, footY + 12);
+  ctx.fillStyle = pal.azulejo;
+  ctx.font = '700 23px system-ui, -apple-system, sans-serif';
+  ctx.fillText('Consegues bater este resultado? Joga hoje em voltinha.pt', CARD_W / 2, footY + 6);
 
   const fileName = `voltinha-${numStr}-${totalKm}km.png`;
   const dataUrl = canvas.toDataURL('image/png');

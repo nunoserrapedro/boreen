@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
+import { useAnimatedNumber } from './CelebrationBurst.jsx';
 
 /**
  * PNG-only banner slots — ZERO CSS/SVG/rectangle drawn illustrations.
- * Renders the user-provided PNG once uploaded under /public/images/banners/*.png;
- * until then, keeps a clean, calm empty space (zero fake SVG art).
  */
 function PngBannerSlot({ src, alt, className = '' }) {
   const [missing, setMissing] = useState(false);
@@ -31,12 +30,102 @@ const SCENE_VEHICLES = {
   rocket: '/images/sprites/veh_passarola.png',
 };
 
-export function PortugueseRoadScene({ km = 0, stepLabel = '', variant = 'play', avatarId = 'vespa' }) {
+export function PortugueseRoadScene({
+  km = 0,
+  stepLabel = '',
+  routeName = '',
+  landmarks = [],
+  isDriving = false,
+  lastDeltaKm = 0,
+  variant = 'play',
+  avatarId = 'vespa',
+}) {
+  const isGameplay = variant === 'gameplay';
   const isPlay = variant === 'play';
   const clampedKm = Math.max(0, Math.min(700, Number(km || 0)));
+  const animatedKm = useAnimatedNumber(clampedKm, 550);
   const pct = Math.max(0, Math.min(100, (clampedKm / 700) * 100));
   const riderPct = Math.max(8, Math.min(92, pct));
   const vehicleSrc = SCENE_VEHICLES[avatarId] || '/images/sprites/veh_famel.png';
+
+  if (isGameplay) {
+    const stops = Array.isArray(landmarks) ? landmarks.slice(0, 5) : [];
+    const nextStop = stops.find((lm) => clampedKm < (lm.km || 0));
+    return (
+      <section
+        className={`pt-gameplay-road ${isDriving ? 'is-driving' : 'is-advancing'}`}
+        aria-label={`Estrada ${routeName || 'da Voltinha'}: ${clampedKm} de 700 km`}
+      >
+        <div className="pt-gameplay-road-head">
+          <span className="pt-gameplay-road-title">
+            {routeName || 'Percurso de hoje'}
+            {nextStop ? ` · próx. ${nextStop.name}` : ''}
+          </span>
+          <span className="pt-gameplay-road-km-group">
+            {lastDeltaKm > 0 && (
+              <span
+                key={`${clampedKm}-${lastDeltaKm}`}
+                className={`pt-km-delta-inline ${lastDeltaKm >= 75 ? 'rare' : ''}`}
+              >
+                +{lastDeltaKm} km
+              </span>
+            )}
+            <span className="pt-gameplay-road-km">
+              {animatedKm} <span className="pt-gameplay-road-max">/ 700 km</span>
+            </span>
+          </span>
+        </div>
+
+        <div className="pt-gameplay-stage">
+          {/* Pixel vehicle riding along the road and advancing after each answer */}
+          <div className="pt-gameplay-rider-wrap" style={{ left: `${riderPct}%` }}>
+            <img
+              src={vehicleSrc}
+              alt=""
+              width={64}
+              height={64}
+              className={`pt-pixel-sprite pt-gameplay-rider ${isDriving ? 'riding' : ''}`}
+              aria-hidden="true"
+            />
+          </div>
+
+          {/* Pixel finish flag */}
+          <img
+            src="/images/sprites/ico_flag.png"
+            alt=""
+            width={32}
+            height={32}
+            className="pt-pixel-sprite pt-gameplay-flag"
+            aria-hidden="true"
+          />
+
+          {/* Asphalt road strip with moving dashes and progress fill */}
+          <div className="pt-gameplay-asphalt">
+            <div className="pt-gameplay-asphalt-fill" style={{ width: `${pct}%` }} />
+            <div className="pt-gameplay-dashes" aria-hidden="true" />
+            {stops.map((lm, idx) => {
+              const stopPct = Math.max(4, Math.min(96, ((lm.km || idx * 175) / 700) * 100));
+              const reached = clampedKm >= (lm.km || 0) && (clampedKm > 0 || idx === 0);
+              return (
+                <span
+                  key={lm.name || idx}
+                  className={`pt-gameplay-milestone ${reached ? 'reached' : ''}`}
+                  style={{ left: `${stopPct}%` }}
+                  title={`${lm.name} (${lm.km} km)`}
+                />
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="pt-indie-scale">
+          <span>{stops[0]?.name || '0 km'}</span>
+          {stepLabel && <span className="pt-indie-scale-mid">{stepLabel}</span>}
+          <span>{stops[stops.length - 1]?.name || '700 km'}</span>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <div className="pt-png-road-wrap">

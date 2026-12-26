@@ -808,9 +808,9 @@ export default function LeaguesView({
                 </span>
                 <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
                   {[
-                    ['daily', '🧭 Diária (Todas)'],
-                    ['special', '🍷 Pack Especial'],
-                    ['categories', '🎯 Categorias'],
+                    ['daily', 'Diária (Todas)'],
+                    ['special', 'Pack Especial'],
+                    ['categories', 'Categorias'],
                   ].map(([k, label]) => (
                     <button
                       key={k}

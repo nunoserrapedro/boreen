@@ -8355,3 +8355,449 @@ button:focus:not(:focus-visible) {
   outline-offset: -2px !important;
 }
 
+/* =========================================================================
+   PHASE 5 — GAME FEEL (ANIMATED ROAD, RARE ANSWERS, MUTE, REDUCED MOTION)
+   ========================================================================= */
+
+.pt-gameplay-road {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 0 4px;
+}
+
+.pt-gameplay-road-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pt-gameplay-road-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pt-gameplay-road-km {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--azulejo);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pt-gameplay-road-max {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.pt-gameplay-stage {
+  position: relative;
+  width: 100%;
+  padding-top: 46px;
+}
+
+.pt-gameplay-rider-wrap {
+  position: absolute;
+  bottom: 6px;
+  transform: translateX(-50%);
+  transition: left 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+.pt-gameplay-rider {
+  display: block;
+}
+
+.pt-gameplay-rider.riding {
+  animation: pt-famel-bob 0.55s steps(2, end) infinite;
+}
+
+@keyframes pt-famel-bob {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+.pt-gameplay-road-km-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.pt-km-delta-inline {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--azulejo);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+  animation: pt-delta-pop-in 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pt-km-delta-inline.rare {
+  background: var(--terracotta);
+  color: #ffffff;
+}
+
+@keyframes pt-delta-pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.pt-gameplay-flag {
+  position: absolute;
+  right: 0;
+  bottom: 14px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.pt-gameplay-asphalt {
+  position: relative;
+  width: 100%;
+  height: 16px;
+  border-radius: 999px;
+  background: #2f3645;
+  overflow: hidden;
+  border: 1px solid rgba(22, 22, 29, 0.25);
+}
+
+[data-theme='dark'] .pt-gameplay-asphalt {
+  background: #26263d;
+  border-color: #3f3f63;
+}
+
+.pt-gameplay-asphalt-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, var(--azulejo) 0%, var(--terracotta) 100%);
+  transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pt-gameplay-dashes {
+  position: absolute;
+  left: 0;
+  right: -24px;
+  top: 50%;
+  height: 2px;
+  transform: translateY(-50%);
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(255, 251, 244, 0.7) 0 10px,
+    transparent 10px 22px
+  );
+  opacity: 0.7;
+}
+
+.pt-gameplay-road.is-driving .pt-gameplay-dashes {
+  animation: pt-road-scroll 0.65s linear infinite;
+}
+
+@keyframes pt-road-scroll {
+  from {
+    transform: translate(0, -50%);
+  }
+  to {
+    transform: translate(-22px, -50%);
+  }
+}
+
+.pt-gameplay-milestone {
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(255, 251, 244, 0.45);
+  border: 1.5px solid #16161d;
+  z-index: 2;
+}
+
+.pt-gameplay-milestone.reached {
+  background: #ffc22e;
+  border-color: #16161d;
+}
+
+.q-dot-fauna {
+  width: 16px !important;
+  height: 16px !important;
+}
+
+.gameplay-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  min-height: 32px;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gameplay-mini-btn:hover {
+  border-color: var(--azulejo);
+  color: var(--ink);
+}
+
+/* Rare answer reveal celebration (75-100 km) */
+.reveal-card-rare {
+  position: relative;
+  border-width: 2px !important;
+  animation: pt-rare-card-pop 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rare-sighting-banner {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--terracotta);
+  color: #ffffff;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  margin-bottom: 6px;
+}
+
+.fauna-reveal-svg.rare-pop {
+  animation: pt-rare-bounce 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes pt-rare-card-pop {
+  0% {
+    transform: scale(0.97);
+  }
+  55% {
+    transform: scale(1.015);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes pt-rare-bounce {
+  0% {
+    transform: scale(0.75) translateY(6px);
+  }
+  60% {
+    transform: scale(1.12) translateY(-4px);
+  }
+  100% {
+    transform: scale(1) translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pt-gameplay-rider.riding,
+  .pt-gameplay-road.is-driving .pt-gameplay-dashes,
+  .pt-km-delta-inline,
+  .reveal-card-rare,
+  .fauna-reveal-svg.rare-pop {
+    animation: none !important;
+  }
+  .pt-gameplay-rider-wrap,
+  .pt-gameplay-asphalt-fill,
+  .pt-geo-vehicle {
+    transition: none !important;
+  }
+}
+
+/* =========================================================================
+   PHASE 6 — FIRST VISIT 3-LINE COMO JOGAR + REAL-GEOGRAPHY PIXEL ROUTE MAP
+   ========================================================================= */
+
+.quick-guide-3lines {
+  margin: 0.35rem 0 0;
+  padding: 0.65rem 0 0 1.2rem;
+  border-top: 1px solid var(--border);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.84rem;
+  line-height: 1.38;
+  color: var(--ink-muted);
+}
+
+.quick-guide-3lines strong {
+  color: var(--ink);
+}
+
+.pt-geo-route {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.pt-geo-map-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 164 / 112;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #66a6dc;
+}
+
+[data-theme='dark'] .pt-geo-map-frame {
+  background: #172e4f;
+  border-color: var(--border);
+}
+
+.pt-geo-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.pt-geo-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  background: #fffbf4;
+  color: #16161d;
+  border: 2px solid #16161d;
+  font-size: 0.72rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.pt-geo-pin.reached {
+  background: var(--terracotta);
+  color: #ffffff;
+  border-color: #16161d;
+}
+
+[data-theme='dark'] .pt-geo-pin {
+  background: #1d1d31;
+  color: #f8f4ec;
+  border-color: #f8f4ec;
+}
+
+[data-theme='dark'] .pt-geo-pin.reached {
+  background: var(--terracotta);
+  color: #ffffff;
+  border-color: #fffbf4;
+}
+
+.pt-geo-vehicle {
+  position: absolute;
+  width: 40px !important;
+  height: 40px !important;
+  transform: translate(-50%, -105%);
+  z-index: 4;
+  pointer-events: none;
+  transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1), top 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pt-geo-flag {
+  position: absolute;
+  width: 26px !important;
+  height: 26px !important;
+  transform: translate(12%, -105%);
+  z-index: 3;
+  pointer-events: none;
+}
+
+.pt-geo-stop-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+}
+
+.pt-geo-stop-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 2px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.88rem;
+}
+
+.pt-geo-stop-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink-muted);
+  font-size: 0.74rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.pt-geo-stop-num.reached {
+  background: var(--terracotta);
+  border-color: var(--terracotta);
+  color: #ffffff;
+}
+
+.pt-geo-stop-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pt-geo-stop-row.reached .pt-geo-stop-name {
+  font-weight: 700;
+}
+
+.pt-geo-stop-km {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pt-geo-stop-row.reached .pt-geo-stop-km {
+  color: var(--terracotta);
+}
+
+
+

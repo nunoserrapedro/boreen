@@ -268,6 +268,7 @@ export function ViralSharePanel({
   timerOff = false,
   user,
   profile,
+  avatarId = 'vespa',
   activeChallenge = null,
 }) {
   const [copiedText, setCopiedText] = useState(false);
@@ -354,7 +355,9 @@ export function ViralSharePanel({
   }
 
   async function ensurePostal() {
-    if (postal) return postal;
+    const activeTheme =
+      (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme')) || 'light';
+    if (postal && postal.theme === activeTheme) return postal;
     setGeneratingPostal(true);
     try {
       const card = await generatePostalCard({
@@ -364,9 +367,11 @@ export function ViralSharePanel({
         streak,
         playerName: challengerName.trim(),
         duelLabel,
+        avatarId,
       });
-      setPostal(card);
-      return card;
+      const tagged = { ...card, theme: activeTheme };
+      setPostal(tagged);
+      return tagged;
     } finally {
       setGeneratingPostal(false);
     }

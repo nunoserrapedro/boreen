@@ -9,6 +9,8 @@ import {
   Sparkles,
   Trophy,
   Users,
+  Volume2,
+  VolumeX,
   Waves,
   Zap,
 } from 'lucide-react';
@@ -127,7 +129,23 @@ export default function PlayView({
   const isSub15 = Boolean(journey?.isSub15 || (!isArchivePlay && gameMode === 'sub15'));
   const questionSeconds = isSub15 ? SUB15_QUESTION_SECONDS : QUESTION_SECONDS;
   const timerEnabled = profile?.timerEnabled ?? true;
-  const soundEnabled = profile?.soundEnabled ?? true;
+  const [soundMuted, setSoundMuted] = useState(() => {
+    try {
+      return localStorage.getItem('voltinha_sound_muted_v1') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const soundEnabled = (profile?.soundEnabled ?? true) && !soundMuted;
+  function toggleSoundMute() {
+    setSoundMuted((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('voltinha_sound_muted_v1', next ? '1' : '0');
+      } catch {}
+      return next;
+    });
+  }
   const matchingChallenge =
     activeChallenge && activeChallenge.journeyId === journey?.id ? activeChallenge : null;
 
@@ -166,6 +184,7 @@ export default function PlayView({
   const [guestRankSaving, setGuestRankSaving] = useState(false);
   const [guestRankSaved, setGuestRankSaved] = useState(null); // { nickname, todayKm }
   const [guestRankError, setGuestRankError] = useState('');
+  const [showQuickGuide, setShowQuickGuide] = useState(false);
 
   const inputRef = useRef(null);
 
@@ -627,20 +646,25 @@ export default function PlayView({
               )}
 
               <div className="hero-micro-footer">
-                <span>7 perguntas · {timerEnabled ? `${questionSeconds}s` : 'sem relógio'}</span>
-                {onOpenMenu && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <button
-                      type="button"
-                      className="bomb-rules-link"
-                      onClick={onOpenMenu}
-                    >
-                      Como jogar
-                    </button>
-                  </>
-                )}
+                <span>7 perguntas · {timerEnabled ? `${questionSeconds}s` : 'sem relógio'} · sem registo</span>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  className="bomb-rules-link"
+                  aria-expanded={showQuickGuide}
+                  onClick={() => setShowQuickGuide((v) => !v)}
+                >
+                  {showQuickGuide ? 'Fechar' : 'Como jogar'}
+                </button>
               </div>
+
+              {showQuickGuide && (
+                <ol className="quick-guide-3lines" aria-label="Como jogar em 3 passos">
+                  <li><strong>7 perguntas sobre Portugal</strong> — tens {timerEnabled ? `${questionSeconds}s` : 'tempo livre'} por pergunta e errar não penaliza.</li>
+                  <li><strong>Respostas menos óbvias valem mais km</strong> — de 10 km (Pardal) até 100 km (Lince).</li>
+                  <li><strong>Joga já num toque, sem conta</strong> — entra só se quiseres guardar a série e jogar em ligas.</li>
+                </ol>
+              )}
             </div>
           </div>
         </div>
@@ -655,6 +679,8 @@ export default function PlayView({
           </div>
           <PortugalRouteMap
             routeId={journey.routeId}
+            visualTheme={visualTheme}
+            avatarId={avatarId}
             km={
               interruptedRun
                 ? interruptedRun.answers.reduce((s, a) => s + (a?.km || 0), 0)
@@ -696,12 +722,15 @@ export default function PlayView({
           </div>
         )}
 
-        {/* Single animated Portuguese landscape with driving Voltinha vehicle */}
+        {/* Animated pixel road with equipped vehicle riding during each question & advancing after each answer */}
         <PortugueseRoadScene
           km={totalKm}
           routeName={journey.route?.name || 'Voltinha'}
+          landmarks={journey.route?.landmarks || []}
           stepLabel={`P${qIndex + 1}/${journey.questions.length}`}
-          variant="play"
+          isDriving={phase === 'playing'}
+          lastDeltaKm={phase === 'reveal_q' && currentReveal?.matched ? currentReveal.km : 0}
+          variant="gameplay"
           avatarId={avatarId}
         />
 
@@ -716,7 +745,7 @@ export default function PlayView({
               >
                 {ans ? (
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                    <FaunaIcon id={ans.matched ? ans.animalId : 'nenhum'} size={15} /> {ans.km}
+                    <FaunaIcon id={ans.matched ? ans.animalId : 'nenhum'} size={32} className="q-dot-fauna" /> {ans.km}
                   </span>
                 ) : (
                   <span>{idx + 1}</span>
@@ -731,36 +760,35 @@ export default function PlayView({
             <span className="category-tag">
               Pergunta {qIndex + 1} de {journey.questions.length} · {currentQuestion.category}
             </span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
               {!timerEnabled && (
-                <span style={{ fontSize: '0.82rem', color: 'var(--olive)', fontWeight: 600 }}>
-                  🌿 Sem temporizador
+                <span style={{ fontSize: '0.8rem', color: 'var(--olive)', fontWeight: 600 }}>
+                  Sem temporizador
                 </span>
               )}
               <button
                 type="button"
+                className="gameplay-mini-btn"
+                onClick={toggleSoundMute}
+                aria-label={soundEnabled ? 'Silenciar som' : 'Ativar som'}
+                aria-pressed={!soundEnabled}
+                title={soundEnabled ? 'Som ligado (tocar para silenciar)' : 'Som silenciado (tocar para ativar)'}
+              >
+                {soundEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
+                <span>{soundEnabled ? 'Som' : 'Mudo'}</span>
+              </button>
+              <button
+                type="button"
+                className="gameplay-mini-btn"
                 onClick={() => {
                   if (answers.length === 0 || window.confirm('Recomeçar a Voltinha desde a Pergunta 1?')) {
                     startJourney();
                   }
                 }}
                 title="Recomeçar desde a Pergunta 1"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.28rem',
-                  background: 'transparent',
-                  border: '1px solid var(--border)',
-                  borderRadius: '999px',
-                  padding: '0.22rem 0.55rem',
-                  fontSize: '0.75rem',
-                  fontWeight: 600,
-                  color: 'var(--ink-muted)',
-                  cursor: 'pointer',
-                }}
               >
-                <RotateCcw size={12} />
-                Recomeçar
+                <RotateCcw size={13} />
+                <span>Recomeçar</span>
               </button>
             </div>
           </div>
@@ -769,7 +797,7 @@ export default function PlayView({
           <p className="question-rule">{currentQuestion.ruleNote}</p>
           {currentQuestion.suggestedBy && (
             <span className="author-credit-chip">
-              💡 Pergunta sugerida por {currentQuestion.suggestedBy}
+              Pergunta sugerida por {currentQuestion.suggestedBy}
             </span>
           )}
 
@@ -825,7 +853,7 @@ export default function PlayView({
               <div className="row-between" style={{ gap: '0.4rem' }}>
                 <span style={{ fontSize: '0.79rem', color: 'var(--ink-soft)', lineHeight: 1.3 }}>
                   {qIndex === 0
-                    ? '💡 Escreve 1 resposta válida — quanto menos óbvia, mais km! Errar não penaliza.'
+                    ? 'Escreve 1 resposta válida — quanto menos óbvia, mais km! Errar não penaliza.'
                     : 'Respostas erradas não penalizam — tenta até acertar!'}
                 </span>
                 <button
@@ -882,15 +910,23 @@ export default function PlayView({
             </div>
           ) : (
             <div
-              className="reveal-card"
+              className={`reveal-card ${currentReveal?.matched && currentReveal.km >= 75 ? 'reveal-card-rare' : ''}`}
               style={{
-                background: visualTheme === 'pop' && revAnimal?.popBg ? revAnimal.popBg : revAnimal?.bg || 'var(--bg-subtle)',
-                borderColor: visualTheme === 'pop' ? '#112233' : revAnimal?.color || 'var(--border)',
+                borderColor: revAnimal?.color || 'var(--border)',
               }}
             >
               <CelebrationBurst km={currentReveal?.matched ? currentReveal.km : 0} />
+              {currentReveal?.matched && currentReveal.km >= 75 && (
+                <div className="rare-sighting-banner">
+                  {currentReveal.km >= 100 ? 'Resposta raríssima! +100 km' : 'Resposta rara! +75 km'}
+                </div>
+              )}
               <div className="reveal-animal-head">
-                <FaunaIcon id={revAnimal?.id || 'nenhum'} size={58} className="fauna-reveal-svg" />
+                <FaunaIcon
+                  id={revAnimal?.id || 'nenhum'}
+                  size={64}
+                  className={`fauna-reveal-svg ${currentReveal?.matched && currentReveal.km >= 75 ? 'rare-pop' : ''}`}
+                />
                 <div style={{ flex: 1 }}>
                   <div className="row-between">
                     <h3 style={{ fontSize: '1.35rem' }}>
@@ -1049,6 +1085,7 @@ export default function PlayView({
           timerOff={!timerEnabled}
           user={user}
           profile={profile}
+          avatarId={avatarId}
           activeChallenge={matchingChallenge}
         />
 
@@ -1197,7 +1234,7 @@ export default function PlayView({
           </summary>
           <div className="voltinha-accordion-body">
             <div style={{ maxWidth: '380px', margin: '0 auto', width: '100%' }}>
-              <PortugalRouteMap routeId={journey.routeId} km={totalKm} />
+              <PortugalRouteMap routeId={journey.routeId} km={totalKm} visualTheme={visualTheme} avatarId={avatarId} />
             </div>
           </div>
         </details>
