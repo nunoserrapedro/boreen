@@ -204,19 +204,20 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
   }
 
   const hourly3h = (() => {
-    const raw = data?.hourly24h || [];
+    const raw = data?.hourly48h || data?.hourly24h || [];
     const grouped = [];
     for (let i = 0; i < raw.length; i += 3) {
       const slice = raw.slice(i, i + 3);
       if (slice.length === 0) continue;
       const firstLabel = slice[0]?.label || '';
+      const dayPrefix = slice[0]?.dayLabel ? `${slice[0].dayLabel} ` : '';
       const lastHourNum = parseInt(slice[slice.length - 1]?.label, 10);
       const endLabel = Number.isFinite(lastHourNum)
         ? `${String((lastHourNum + 1) % 24).padStart(2, '0')}h`
         : slice[slice.length - 1]?.label || '';
       grouped.push({
         label: firstLabel,
-        rangeLabel: `${firstLabel}–${endLabel}`,
+        rangeLabel: `${dayPrefix}${firstLabel}–${endLabel}`,
         visitors: slice.reduce((s, x) => s + Number(x?.visitors || 0), 0),
         completed: slice.reduce((s, x) => s + Number(x?.completed || 0), 0),
         classicCompleted: slice.reduce((s, x) => s + Number(x?.classicCompleted || 0), 0),
@@ -339,7 +340,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
                 </strong>
                 <div className="subtabs" style={{ margin: 0 }}>
                   {[
-                    ['hourly', '3h em 3h (24h)'],
+                    ['hourly', '3h em 3h (48h)'],
                     ['daily', 'Por Dia (14d)'],
                     ['weekly', 'Por Semana (4s)'],
                   ].map(([k, lbl]) => (
@@ -389,8 +390,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
                   const pct = Math.max(val > 0 ? 10 : 3, Math.round((val / maxChartVal) * 100));
                   const showLabel =
                     chartPeriod === 'weekly' ||
-                    chartPeriod === 'hourly' ||
-                    (chartPeriod === 'daily' && (i % 2 === 0 || i === activeSeries.length - 1));
+                    ((chartPeriod === 'hourly' || chartPeriod === 'daily') && (i % 2 === 0 || i === activeSeries.length - 1));
                   return (
                     <div
                       key={i}
@@ -403,7 +403,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
                         style={{
                           height: `${pct}%`,
                           background: chartColor,
-                          maxWidth: chartPeriod === 'weekly' ? '44px' : chartPeriod === 'hourly' ? '26px' : '20px',
+                          maxWidth: chartPeriod === 'weekly' ? '44px' : chartPeriod === 'hourly' ? '18px' : '20px',
                         }}
                       />
                       <span className="traffic-bar-label">{showLabel ? b.label : ''}</span>

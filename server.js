@@ -4916,9 +4916,9 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
       else deviceBreakdown24h.desktop += 1;
     }
 
-    // 1) 24-hour hourly buckets (oldest -> newest)
-    const hourly24h = [];
-    for (let i = 23; i >= 0; i--) {
+    // 1) 48-hour hourly buckets (oldest -> newest) for 3h-grouped 48h chart + 24h slice
+    const hourly48h = [];
+    for (let i = 47; i >= 0; i--) {
       const bucketEnd = nowMs - i * MS_1H;
       const bucketStart = bucketEnd - MS_1H;
       const d = new Date(bucketEnd);
@@ -4927,13 +4927,19 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
           timeZone: 'Europe/Lisbon',
           hour: '2-digit',
         }).format(d) + 'h';
+      const dayLabel = new Intl.DateTimeFormat('pt-PT', {
+        timeZone: 'Europe/Lisbon',
+        day: '2-digit',
+        month: '2-digit',
+      }).format(d);
       const vCount = sessions.filter((s) => s.lastSeenMs > bucketStart && s.lastSeenMs <= bucketEnd).length;
       const bEvents = events.filter((e) => e.atMs > bucketStart && e.atMs <= bucketEnd);
       const compEvents = bEvents.filter((e) => e.type === 'journey_completed');
       const waCount = bEvents.filter((e) => e.type === 'whatsapp_share').length;
-      hourly24h.push({
+      hourly48h.push({
         label: hourLabel,
         hourLabel,
+        dayLabel,
         visitors: vCount,
         completed: compEvents.length,
         classicCompleted: compEvents.filter((e) => e.mode !== 'sub15').length,
@@ -4942,6 +4948,7 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
         events: bEvents.length,
       });
     }
+    const hourly24h = hourly48h.slice(-24);
 
     // 2) 14-day daily buckets (oldest -> newest, Lisbon dates)
     const dailyMap = new Map();
@@ -5360,6 +5367,7 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
       modeBreakdown24h,
       deviceBreakdown24h,
       hourly24h,
+      hourly48h,
       daily14d,
       weekly4w,
       divisionSummary,
