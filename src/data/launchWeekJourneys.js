@@ -318,7 +318,7 @@ export const LAUNCH_WEEK_JOURNEYS = [
     number: 10,
     dateStr: '2026-12-26',
     routeId: 'minho',
-    theme: 'Sábado pelo Minho & Mobilidade',
+    theme: 'Sábado pelo Minho',
     isAbroad: false,
     questions: [
       {
@@ -579,7 +579,7 @@ export const LAUNCH_WEEK_JOURNEYS = [
     number: 11,
     dateStr: '2026-12-27',
     routeId: 'ilhas',
-    theme: 'Domingo Atlântico · Imprensa & Ciência',
+    theme: 'Domingo pelas Ilhas',
     isAbroad: false,
     questions: [
       {
@@ -851,7 +851,7 @@ export const LAUNCH_WEEK_JOURNEYS = [
     number: 12,
     dateStr: '2026-12-28',
     routeId: 'en2',
-    theme: 'Segunda pela EN2 · Infância & Tradição',
+    theme: 'Segunda pela EN2',
     isAbroad: false,
     questions: [
       {
@@ -1165,7 +1165,7 @@ export const LAUNCH_WEEK_JOURNEYS = [
     number: 13,
     dateStr: '2026-12-29',
     routeId: 'costa_vicentina',
-    theme: 'Terça pela Costa · Tascas & Literatura',
+    theme: 'Terça pela Costa Vicentina',
     isAbroad: false,
     questions: [
       {
@@ -1449,7 +1449,7 @@ export const LAUNCH_WEEK_JOURNEYS = [
     number: 14,
     dateStr: '2026-12-30',
     routeId: 'douro',
-    theme: 'Quarta pelo Douro · Expressões & Estradas',
+    theme: 'Quarta pelo Douro',
     isAbroad: false,
     questions: [
       {
