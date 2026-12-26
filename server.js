@@ -17,6 +17,7 @@ import { GARAGE_AVATAR_MAP, computeUnlockedAvatars } from './src/data/garage.js'
 import { BOMB_TEEN_QUESTIONS } from './src/data/bombTeenDeck.js';
 import { levenshtein, matchAnswer, normalizePt, singularizePhrasePt } from './src/engine/matcher.js';
 import { judgeAnswerWithAI, judgeBombAnswerFast } from './src/engine/aiJudge.js';
+import { generatePixelCartoonAvatar } from './src/engine/aiAvatar.js';
 import {
   DEFAULT_COOLDOWN_DAYS,
   addDaysToDateStr,
@@ -7523,6 +7524,53 @@ app.post('/api/bomb/:code/answer', async (req, res) => {
   } catch (err) {
     console.error('POST /api/bomb/:code/answer error:', err);
     return res.status(500).json({ error: 'Erro ao validar resposta na Bomba.' });
+  }
+});
+
+// ── AI 16-bit Cartoon Avatar for Lince 100 km Collector Card ──────────────────
+const lynxAvatarRateMap = new Map(); // ip -> { count, resetAt }
+
+app.post('/api/lynx-avatar', async (req, res) => {
+  try {
+    const ip =
+      String(req.headers['x-forwarded-for'] || req.ip || 'unknown')
+        .split(',')[0]
+        .trim() || 'unknown';
+    const now = Date.now();
+    const bucket = lynxAvatarRateMap.get(ip);
+    if (bucket && bucket.resetAt > now) {
+      if (bucket.count >= 8) {
+        return res.status(429).json({
+          error: 'Já criaste vários bonecos nesta hora. Tenta novamente daqui a pouco.',
+        });
+      }
+      bucket.count += 1;
+    } else {
+      lynxAvatarRateMap.set(ip, { count: 1, resetAt: now + 60 * 60 * 1000 });
+    }
+
+    const rawBase64 = String(req.body?.imageBase64 || '').trim();
+    const mimeType = req.body?.mimeType === 'image/png' ? 'image/png' : 'image/jpeg';
+    if (!rawBase64 || rawBase64.length < 200) {
+      return res.status(400).json({ error: 'Imagem em falta ou inválida.' });
+    }
+    if (rawBase64.length > 500_000) {
+      return res.status(413).json({ error: 'Imagem demasiado grande.' });
+    }
+
+    const avatar = await generatePixelCartoonAvatar({
+      imageBase64: rawBase64,
+      mimeType,
+    });
+    res.set('Cache-Control', 'no-store');
+    return res.json({
+      dataUrl: `data:${avatar.mimeType};base64,${avatar.dataBase64}`,
+    });
+  } catch (err) {
+    console.error('POST /api/lynx-avatar error:', err?.message || err);
+    return res.status(502).json({
+      error: 'Não foi possível desenhar o boneco agora. Tenta novamente.',
+    });
   }
 });
 

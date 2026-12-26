@@ -765,3 +765,394 @@ export async function shareOrDownloadPostal({ blob, fileName, shareText, shareUr
   setTimeout(() => URL.revokeObjectURL(url), 4000);
   return 'downloaded';
 }
+
+/**
+ * Loads a File or Blob (e.g. from <input type="file" accept="image/*" capture="user" />)
+ * into an HTMLImageElement 100% locally in the browser (never uploaded to any server).
+ */
+export function loadLocalImageFile(file) {
+  return new Promise((resolve, reject) => {
+    if (!file) return resolve(null);
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(img);
+    };
+    img.onerror = (err) => {
+      URL.revokeObjectURL(url);
+      reject(err);
+    };
+    img.src = url;
+  });
+}
+
+/**
+ * Loads an image from a data URL (e.g. returned by /api/lynx-avatar).
+ */
+export function loadImageFromDataUrl(dataUrl) {
+  return new Promise((resolve, reject) => {
+    if (!dataUrl) return resolve(null);
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = dataUrl;
+  });
+}
+
+/**
+ * Resizes a phone selfie locally to a compact 512x512 JPEG base64 (~40-70 KB)
+ * for fast upload to /api/lynx-avatar (processed in memory, never stored).
+ */
+export async function prepareSelfieBase64(file, maxSize = 512) {
+  const img = await loadLocalImageFile(file);
+  if (!img) throw new Error('Invalid image');
+  const minDim = Math.min(img.width, img.height);
+  const sx = (img.width - minDim) / 2;
+  const sy = Math.max(0, Math.min(img.height - minDim, (img.height - minDim) * 0.3));
+  const canvas = document.createElement('canvas');
+  canvas.width = maxSize;
+  canvas.height = maxSize;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, maxSize, maxSize);
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.84);
+  return {
+    imageBase64: dataUrl.split(',')[1] || '',
+    mimeType: 'image/jpeg',
+  };
+}
+
+/**
+ * Converts a real portrait/selfie photo into a crisp 16-bit pixel-art portrait canvas.
+ * Runs 100% client-side: portrait-biased square crop -> contrast/warmth boost ->
+ * 36x36 pixel grid with subtle 2x2 Bayer dithering & retro 16-bit color quantization.
+ */
+function pixelateSelfieToCanvas(img, gridSize = 48) {
+  const work = document.createElement('canvas');
+  work.width = gridSize;
+  work.height = gridSize;
+  const wctx = work.getContext('2d', { willReadFrequently: true });
+
+  // Portrait zoom & upward bias so face/eyes sit clearly centered in the golden medallion
+  const minDim = Math.min(img.width, img.height);
+  const cropSize = minDim * 0.78;
+  const sx = (img.width - cropSize) / 2;
+  const sy = Math.max(0, Math.min(img.height - cropSize, (img.height - cropSize) * 0.34));
+
+  wctx.imageSmoothingEnabled = true;
+  wctx.imageSmoothingQuality = 'high';
+  wctx.drawImage(img, sx, sy, cropSize, cropSize, 0, 0, gridSize, gridSize);
+
+  const imgData = wctx.getImageData(0, 0, gridSize, gridSize);
+  const d = imgData.data;
+
+  // Soft 2x2 Bayer matrix for clean 16-bit shading without noisy skin speckles
+  const bayer2 = [
+    [-3, 3],
+    [1.5, -1.5],
+  ];
+  const levels = 8; // clean 16-bit shading matching the Iberian Lynx backdrop density
+  const step = 255 / (levels - 1);
+
+  for (let y = 0; y < gridSize; y++) {
+    for (let x = 0; x < gridSize; x++) {
+      const i = (y * gridSize + x) * 4;
+      let r = d[i];
+      let g = d[i + 1];
+      let b = d[i + 2];
+
+      // Gentle contrast & warmth boost so indoor selfies pop like 16-bit sprites
+      r = (r - 128) * 1.12 + 131;
+      g = (g - 128) * 1.1 + 129;
+      b = (b - 128) * 1.08 + 125;
+
+      // Subtle saturation lift
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      r = lum + (r - lum) * 1.16;
+      g = lum + (g - lum) * 1.16;
+      b = lum + (b - lum) * 1.16;
+
+      const dither = bayer2[y & 1][x & 1];
+      r = Math.max(0, Math.min(255, Math.round((r + dither) / step) * step));
+      g = Math.max(0, Math.min(255, Math.round((g + dither) / step) * step));
+      b = Math.max(0, Math.min(255, Math.round((b + dither) / step) * step));
+
+      // Snap very dark pixels cleanly to Voltinha ink (#16161D)
+      if (r < 34 && g < 34 && b < 40) {
+        r = 22;
+        g = 22;
+        b = 29;
+      }
+
+      d[i] = r;
+      d[i + 1] = g;
+      d[i + 2] = b;
+      d[i + 3] = 255;
+    }
+  }
+  wctx.putImageData(imgData, 0, 0);
+  return work;
+}
+
+/**
+ * Draws a chunky retro pixel-art corner ornament matching Option 1 Collector Card.
+ */
+function drawPixelCornerOrnament(ctx, x, y, flipX, flipY) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+  const u = 12;
+  // Dark ink outer block
+  ctx.fillStyle = '#16161D';
+  ctx.fillRect(0, 0, u * 5, u * 5);
+  // Gold maze corner
+  ctx.fillStyle = '#FFC22E';
+  ctx.fillRect(u * 0.5, u * 0.5, u * 4, u * 1);
+  ctx.fillRect(u * 0.5, u * 0.5, u * 1, u * 4);
+  ctx.fillRect(u * 2.5, u * 2.5, u * 2, u * 2);
+  ctx.fillStyle = '#1B5EB0';
+  ctx.fillRect(u * 1.5, u * 1.5, u * 1, u * 3);
+  ctx.fillRect(u * 1.5, u * 1.5, u * 3, u * 1);
+  ctx.restore();
+}
+
+/**
+ * Generates the Option 1 "Cartão Colecionador" for a 100 km Lince-ibérico sighting!
+ * Spoiler-free (shows category & edition, never reveals the answer word).
+ * Supports an optional client-side pixelated selfie placed in the golden circular medallion.
+ */
+export async function generateLynxCard({
+  journey,
+  category = '',
+  playerName = '',
+  avatarId = 'vespa',
+  selfieImg = null,
+  aiAvatarImg = null,
+}) {
+  const numStr = String(journey?.number || 1).padStart(3, '0');
+  const bgUrl = '/images/banners/lince-100km-bg.jpg';
+  const fallbackSpriteUrl = POSTAL_VEHICLE_SPRITES[avatarId] || '/images/sprites/veh_famel_rider.png';
+
+  const [bgImg, fallbackSprite] = await Promise.all([
+    loadImage(bgUrl),
+    selfieImg || aiAvatarImg ? Promise.resolve(null) : loadImage(fallbackSpriteUrl),
+  ]);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = PNG_W;
+  canvas.height = PNG_H;
+  const ctx = canvas.getContext('2d');
+
+  // 1. Azulejo Blue outer collector card frame
+  ctx.fillStyle = '#1B5EB0';
+  ctx.fillRect(0, 0, PNG_W, PNG_H);
+
+  // Subtle pixel dot pattern on outer blue margin
+  ctx.fillStyle = 'rgba(255, 251, 244, 0.08)';
+  for (let y = 16; y < PNG_H; y += 32) {
+    for (let x = 16; x < PNG_W; x += 32) {
+      ctx.fillRect(x, y, 4, 4);
+    }
+  }
+
+  // 2. Chunky Gold + Dark Ink pixel border around inner art & strip
+  const m = 42;
+  const frameX = m;
+  const frameY = m;
+  const frameW = PNG_W - m * 2;
+  const frameH = PNG_H - m * 2;
+
+  ctx.fillStyle = '#16161D';
+  ctx.fillRect(frameX - 6, frameY - 6, frameW + 12, frameH + 12);
+  ctx.fillStyle = '#FFC22E';
+  ctx.fillRect(frameX, frameY, frameW, frameH);
+  ctx.fillStyle = '#16161D';
+  ctx.fillRect(frameX + 12, frameY + 12, frameW - 24, frameH - 24);
+
+  const innerX = frameX + 18;
+  const innerY = frameY + 18;
+  const innerW = frameW - 36;
+  const artH = 980;
+
+  // 3. Full-bleed 16-bit Iberian Lynx sierra scene
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(innerX, innerY, innerW, artH);
+  ctx.clip();
+  ctx.fillStyle = '#6DB2DE';
+  ctx.fillRect(innerX, innerY, innerW, artH);
+  if (bgImg) {
+    ctx.imageSmoothingEnabled = false;
+    drawCoverImage(ctx, bgImg, innerX, innerY, innerW, artH, 0.42);
+  }
+  ctx.restore();
+
+  // 4. Top cream pixel collector banner
+  const bannerW = innerW - 96;
+  const bannerH = 74;
+  const bannerX = (PNG_W - bannerW) / 2;
+  const bannerY = frameY + 28;
+  ctx.fillStyle = '#16161D';
+  ctx.fillRect(bannerX - 6, bannerY - 6, bannerW + 12, bannerH + 12);
+  ctx.fillStyle = '#FFC22E';
+  ctx.fillRect(bannerX, bannerY, bannerW, bannerH);
+  ctx.fillStyle = '#16161D';
+  ctx.fillRect(bannerX + 6, bannerY + 6, bannerW - 12, bannerH - 12);
+  ctx.fillStyle = '#FFFBF4';
+  ctx.fillRect(bannerX + 11, bannerY + 11, bannerW - 22, bannerH - 22);
+
+  ctx.fillStyle = '#16161D';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '900 28px system-ui, -apple-system, sans-serif';
+  ctx.fillText('VOLTINHA.PT  ·  AVISTAMENTO RARÍSSIMO', PNG_W / 2, bannerY + bannerH / 2 + 1);
+
+  // 5. Golden Circular Medallion (bottom-left of artwork) for pixelated selfie OR vehicle
+  const medR = 142;
+  const medCx = innerX + 182;
+  const medCy = innerY + artH - 166;
+
+  // Medallion drop shadow & double chunky pixel ring (#16161D + #FFC22E + #16161D)
+  ctx.save();
+  ctx.fillStyle = 'rgba(22, 22, 29, 0.35)';
+  ctx.beginPath();
+  ctx.arc(medCx + 6, medCy + 8, medR + 18, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#16161D';
+  ctx.beginPath();
+  ctx.arc(medCx, medCy, medR + 18, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#FFC22E';
+  ctx.beginPath();
+  ctx.arc(medCx, medCy, medR + 11, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Specular highlight arc on top-left of golden ring
+  ctx.strokeStyle = '#FFF3C4';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(medCx, medCy, medR + 6, Math.PI * 1.08, Math.PI * 1.48);
+  ctx.stroke();
+
+  ctx.fillStyle = '#16161D';
+  ctx.beginPath();
+  ctx.arc(medCx, medCy, medR + 2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Clip circular interior
+  ctx.beginPath();
+  ctx.arc(medCx, medCy, medR - 3, 0, Math.PI * 2);
+  ctx.clip();
+
+  if (aiAvatarImg) {
+    ctx.imageSmoothingEnabled = false;
+    drawCoverImage(ctx, aiAvatarImg, medCx - medR, medCy - medR, medR * 2, medR * 2, 0.35);
+  } else if (selfieImg) {
+    const pixelFace = pixelateSelfieToCanvas(selfieImg, 48);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(
+      pixelFace,
+      0,
+      0,
+      pixelFace.width,
+      pixelFace.height,
+      medCx - medR,
+      medCy - medR,
+      medR * 2,
+      medR * 2
+    );
+  } else {
+    // Clean azulejo sky backdrop + equipped vehicle sprite
+    ctx.fillStyle = '#1B5EB0';
+    ctx.fillRect(medCx - medR, medCy - medR, medR * 2, medR * 2);
+    ctx.fillStyle = '#2B75CC';
+    ctx.fillRect(medCx - medR, medCy - medR, medR * 2, medR * 1.15);
+    ctx.fillStyle = '#4B8B5C';
+    ctx.fillRect(medCx - medR, medCy + 42, medR * 2, medR);
+    if (fallbackSprite) {
+      ctx.imageSmoothingEnabled = false;
+      const spSize = 216;
+      ctx.drawImage(fallbackSprite, medCx - spSize / 2, medCy - spSize / 2 + 6, spSize, spSize);
+    }
+  }
+  ctx.restore();
+
+  // Optional tiny name tag pill tucked under the medallion if playerName is set
+  const cleanName = String(playerName || '').trim().slice(0, 18);
+  if (cleanName) {
+    ctx.save();
+    ctx.font = '800 22px system-ui, -apple-system, sans-serif';
+    const tw = Math.max(120, Math.min(250, ctx.measureText(cleanName).width + 32));
+    const px = medCx - tw / 2;
+    const py = medCy + medR - 14;
+    ctx.fillStyle = '#16161D';
+    ctx.fillRect(px - 4, py - 4, tw + 8, 42);
+    ctx.fillStyle = '#FFC22E';
+    ctx.fillRect(px, py, tw, 34);
+    ctx.fillStyle = '#16161D';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(cleanName, medCx, py + 18);
+    ctx.restore();
+  }
+
+  // 6. Bottom Terracotta Collector Strip
+  const stripY = innerY + artH + 8;
+  const stripH = frameY + frameH - 18 - stripY;
+
+  ctx.fillStyle = '#E8502B';
+  ctx.fillRect(innerX, stripY, innerW, stripH);
+
+  // Subtle top gold hairline separating scene from terracotta strip
+  ctx.fillStyle = '#FFC22E';
+  ctx.fillRect(innerX, stripY - 6, innerW, 6);
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  // Main headline: +100 KM · LINCE-IBÉRICO
+  ctx.fillStyle = '#16161D';
+  ctx.font = '900 58px system-ui, -apple-system, sans-serif';
+  ctx.fillText('+100 KM · LINCE-IBÉRICO', PNG_W / 2 + 3, stripY + 64 + 3);
+  ctx.fillStyle = '#FFFBF4';
+  ctx.fillText('+100 KM · LINCE-IBÉRICO', PNG_W / 2, stripY + 64);
+
+  // Spoiler-free category & edition line
+  const catLabel = category ? `Categoria: ${category}` : 'Resposta Raríssima';
+  const subLine = `${catLabel}  ·  Edição #${numStr}`;
+  ctx.fillStyle = '#FFF3D6';
+  ctx.font = '700 28px system-ui, -apple-system, sans-serif';
+  ctx.fillText(subLine, PNG_W / 2, stripY + 126);
+
+  // Bottom cream/gold pixel pill "voltinha.pt"
+  const pillW = 248;
+  const pillH = 50;
+  const pillX = (PNG_W - pillW) / 2;
+  const pillY = frameY + frameH - 36;
+  ctx.fillStyle = '#16161D';
+  ctx.fillRect(pillX - 5, pillY - 5, pillW + 10, pillH + 10);
+  ctx.fillStyle = '#FFC22E';
+  ctx.fillRect(pillX, pillY, pillW, pillH);
+  ctx.fillStyle = '#FFFBF4';
+  ctx.fillRect(pillX + 6, pillY + 6, pillW - 12, pillH - 12);
+  ctx.fillStyle = '#16161D';
+  ctx.font = '900 26px system-ui, -apple-system, sans-serif';
+  ctx.fillText('voltinha.pt', PNG_W / 2, pillY + pillH / 2 + 1);
+
+  // 7. Four chunky pixel corner ornaments on the outer frame
+  drawPixelCornerOrnament(ctx, frameX - 6, frameY - 6, false, false);
+  drawPixelCornerOrnament(ctx, frameX + frameW + 6, frameY - 6, true, false);
+  drawPixelCornerOrnament(ctx, frameX - 6, frameY + frameH + 6, false, true);
+  drawPixelCornerOrnament(ctx, frameX + frameW + 6, frameY + frameH + 6, true, true);
+
+  const dataUrl = canvas.toDataURL('image/png');
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+  const fileName = `voltinha-lince-100km-${numStr}.png`;
+
+  return { blob, dataUrl, fileName };
+}
+

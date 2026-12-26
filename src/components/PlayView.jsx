@@ -40,6 +40,7 @@ import {
   ViralSharePanel,
 } from './ViralShareAndDuel.jsx';
 import DailyReminderCard from './DailyReminderCard.jsx';
+import LynxCelebrationModal from './LynxCelebrationModal.jsx';
 
 const QUESTION_SECONDS = 30;
 const SUB15_QUESTION_SECONDS = 45;
@@ -186,6 +187,7 @@ export default function PlayView({
   const [guestRankSaved, setGuestRankSaved] = useState(null); // { nickname, todayKm }
   const [guestRankError, setGuestRankError] = useState('');
   const [showQuickGuide, setShowQuickGuide] = useState(false);
+  const [lynxModalData, setLynxModalData] = useState(null);
 
   const inputRef = useRef(null);
 
@@ -416,6 +418,12 @@ export default function PlayView({
         setInput('');
         setLastRejectedText('');
         setPhase('reveal_q');
+        if (res.km >= 100) {
+          const cat = currentQuestion.category;
+          setTimeout(() => {
+            setLynxModalData({ category: cat });
+          }, 550);
+        }
       } else if (res.status === 'did_you_mean') {
         playSoftReject(soundEnabled);
         setLastRejectedText(guess);
@@ -938,7 +946,18 @@ export default function PlayView({
               <CelebrationBurst km={currentReveal?.matched ? currentReveal.km : 0} />
               {currentReveal?.matched && currentReveal.km >= 75 && (
                 <div className="rare-sighting-banner">
-                  {currentReveal.km >= 100 ? 'Resposta raríssima! +100 km' : 'Resposta rara! +75 km'}
+                  <span>
+                    {currentReveal.km >= 100 ? 'Resposta raríssima! +100 km' : 'Resposta rara! +75 km'}
+                  </span>
+                  {currentReveal.km >= 100 && (
+                    <button
+                      type="button"
+                      className="lynx-banner-btn"
+                      onClick={() => setLynxModalData({ category: currentQuestion.category })}
+                    >
+                      Cartão &amp; Selfie
+                    </button>
+                  )}
                 </div>
               )}
               <div className="reveal-animal-head">
@@ -1035,6 +1054,15 @@ export default function PlayView({
             </div>
           )}
         </div>
+
+        <LynxCelebrationModal
+          open={Boolean(lynxModalData)}
+          journey={journey}
+          category={lynxModalData?.category || ''}
+          playerName={profile?.nickname || user?.displayName || guestNick || ''}
+          avatarId={avatarId}
+          onClose={() => setLynxModalData(null)}
+        />
       </div>
     );
   }
@@ -1126,6 +1154,24 @@ export default function PlayView({
       </div>
 
       <section className="hoje-results-flat">
+        {(() => {
+          const lynxHit = answers.find((a) => a?.matched && a.km >= 100);
+          if (!lynxHit) return null;
+          return (
+            <button
+              type="button"
+              className="lynx-results-strip"
+              onClick={() => setLynxModalData({ category: lynxHit.category })}
+            >
+              <FaunaIcon id="lince" size={32} />
+              <div className="lynx-results-strip-text">
+                <strong>Avistaste o Lince-ibérico (+100 km)!</strong>
+                <span>Abrir cartão colecionador &amp; selfie em pixel art</span>
+              </div>
+              <span className="lynx-results-strip-cta">Abrir →</span>
+            </button>
+          );
+        })()}
         <div className="hoje-answer-list">
           {answers.map((a, idx) => {
             const animal = a?.matched ? ANIMAL_BY_ID[a.animalId] || NO_MATCH_ANIMAL : NO_MATCH_ANIMAL;
@@ -1514,6 +1560,15 @@ export default function PlayView({
 
       <BicaSupportCard config={appConfig} compact />
       <AdSenseSlot config={appConfig} placement="results" />
+
+      <LynxCelebrationModal
+        open={Boolean(lynxModalData)}
+        journey={journey}
+        category={lynxModalData?.category || ''}
+        playerName={profile?.nickname || user?.displayName || guestNick || ''}
+        avatarId={avatarId}
+        onClose={() => setLynxModalData(null)}
+      />
     </div>
   );
 }

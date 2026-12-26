@@ -9481,5 +9481,278 @@ button:focus:not(:focus-visible) {
   }
 }
 
+/* =========================================================================
+   LINCE-IBÉRICO 100 KM COLLECTOR MODAL & RESULTS STRIP
+   ========================================================================= */
+.rare-sighting-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.lynx-banner-btn {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1.5px solid #16161d;
+  background: #ffc22e;
+  color: #16161d;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.lynx-results-strip {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  border: 1.5px solid #ffc22e;
+  background: rgba(255, 194, 46, 0.14);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  min-height: 48px;
+}
+
+.lynx-results-strip:hover {
+  background: rgba(255, 194, 46, 0.22);
+}
+
+.lynx-results-strip-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.lynx-results-strip-text strong {
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+
+.lynx-results-strip-text span {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.lynx-results-strip-cta {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--azulejo);
+  white-space: nowrap;
+}
+
+.lynx-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(16, 18, 28, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  overflow-y: auto;
+}
+
+.lynx-modal-card {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  background: var(--surface, #fffbf4);
+  color: var(--ink, #16161d);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 18px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lynx-modal-card .modal-close-x {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle, #f4efe4);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.lynx-modal-head {
+  padding-right: 36px;
+}
+
+.lynx-kicker {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #16161d;
+  background: #ffc22e;
+  padding: 3px 8px;
+  border-radius: 6px;
+  margin-bottom: 6px;
+}
+
+.lynx-modal-title {
+  font-size: 1.25rem;
+  line-height: 1.18;
+  margin: 0;
+  color: var(--ink);
+}
+
+.lynx-modal-sub {
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+  margin: 4px 0 0;
+  line-height: 1.35;
+}
+
+.lynx-card-preview-wrap {
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.lynx-card-preview-img {
+  width: 100%;
+  max-width: 280px;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  border-radius: 10px;
+  display: block;
+  border: 1px solid var(--border);
+}
+
+.lynx-card-placeholder {
+  width: 100%;
+  max-width: 280px;
+  aspect-ratio: 4 / 5;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.86rem;
+  color: var(--ink-muted);
+}
+
+.lynx-card-updating {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(22, 22, 29, 0.86);
+  color: #fffbf4;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.lynx-selfie-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lynx-selfie-btn {
+  flex: 1;
+  min-height: 44px;
+  justify-content: center;
+  border-color: var(--azulejo);
+  color: var(--azulejo);
+}
+
+.lynx-remove-photo-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--ink-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.lynx-privacy-note {
+  font-size: 0.74rem;
+  color: var(--ink-soft);
+  text-align: center;
+  margin: -4px 0 0;
+}
+
+.lynx-error-note {
+  font-size: 0.8rem;
+  color: var(--terracotta, #e8502b);
+  text-align: center;
+  margin: 0;
+}
+
+.lynx-actions-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lynx-share-cta {
+  width: 100%;
+  min-height: 46px;
+  justify-content: center;
+}
+
+.lynx-secondary-links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 4px;
+}
+
+.lynx-secondary-links .text-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: transparent;
+  border: none;
+  color: var(--ink-muted);
+  font-size: 0.86rem;
+  font-weight: 700;
+  padding: 8px 4px;
+  min-height: 40px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.lynx-secondary-links .text-link-btn:hover {
+  color: var(--ink);
+}
+
+.lynx-status-msg {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--olive, #12995a);
+  text-align: center;
+}
+
 
 
