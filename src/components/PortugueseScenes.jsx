@@ -24,6 +24,7 @@ const SCENE_VEHICLES = {
   classic: '/images/sprites/veh_classic.png?v=3',
   tram28: '/images/sprites/veh_tram28.png?v=3',
   vespa: '/images/sprites/veh_famel_rider.png',
+  '2cv': '/images/sprites/veh_2cv.png?v=1',
   cestos: '/images/sprites/veh_cestos.png?v=3',
   umm: '/images/sprites/veh_umm.png?v=3',
   f1: '/images/sprites/veh_fafe.png?v=3',

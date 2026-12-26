@@ -29,6 +29,14 @@ export const GARAGE_AVATARS = [
     tier: 1,
   },
   {
+    id: '2cv',
+    emoji: '',
+    name: 'Citroën 2CV',
+    rarity: 'Clássico',
+    unlockHint: 'Joga 5 dias ou faz 300+ km numa Voltinha',
+    tier: 1,
+  },
+  {
     id: 'cestos',
     emoji: '',
     name: 'Carro de Cestos',
@@ -150,6 +158,9 @@ export function computeUnlockedAvatars(trophies = {}, stats = {}) {
   if ((t.xmas_pioneer || 0) > 0) unlocked.add('tram28');
   if (daysPlayed >= 3 || bestSingleKm >= 150 || todayKm >= 150 || allTimeKm >= 250) {
     unlocked.add('vespa');
+  }
+  if (daysPlayed >= 5 || bestSingleKm >= 300 || todayKm >= 300 || allTimeKm >= 600) {
+    unlocked.add('2cv');
   }
   if ((t.lynx_hunter || 0) > 0 || (t.perfect_7 || 0) > 0 || (t.streak_7 || 0) > 0 || daysPlayed >= 7) {
     unlocked.add('cestos');
