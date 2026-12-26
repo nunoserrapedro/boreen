@@ -99,14 +99,14 @@ export function GarageVehicleSvg({ id = 'classic', width = 64, height = 64, clas
 }
 
 const TROPHY_SPRITES = {
-  week_champ: '/images/sprites/trp_adamastor.png',
-  day_winner: '/images/sprites/trp_day_winner.png',
-  top5_week: '/images/sprites/trp_top5_week.png',
-  top5_day: '/images/sprites/trp_top5_day.png',
-  lynx_hunter: '/images/sprites/trp_lynx_hunter.png',
-  perfect_7: '/images/sprites/trp_perfect_7.png',
-  streak_7: '/images/sprites/trp_streak_7.png',
-  xmas_pioneer: '/images/sprites/trp_xmas_pioneer.png',
+  week_champ: '/images/sprites/trp_adamastor.png?v=2',
+  day_winner: '/images/sprites/trp_day_winner.png?v=2',
+  top5_week: '/images/sprites/trp_top5_week.png?v=2',
+  top5_day: '/images/sprites/trp_top5_day.png?v=2',
+  lynx_hunter: '/images/sprites/trp_lynx_hunter.png?v=2',
+  perfect_7: '/images/sprites/trp_perfect_7.png?v=2',
+  streak_7: '/images/sprites/trp_streak_7.png?v=2',
+  xmas_pioneer: '/images/sprites/trp_xmas_pioneer.png?v=2',
 };
 
 export function TrophyBadgeIcon({ id = 'day_winner', size = 32, className = '' }) {
