@@ -125,6 +125,7 @@ export default function PlayView({
   onRequireSignIn,
   onRunSaved,
   onBackToToday,
+  onGameplayActiveChange,
 }) {
   const isSub15 = Boolean(journey?.isSub15 || (!isArchivePlay && gameMode === 'sub15'));
   const questionSeconds = isSub15 ? SUB15_QUESTION_SECONDS : QUESTION_SECONDS;
@@ -238,9 +239,29 @@ export default function PlayView({
   }, [phase, timerEnabled, timeLeft, tabHidden]);
 
   useEffect(() => {
-    if (phase === 'playing') {
-      setTimeout(() => inputRef.current?.focus(), 60);
-    }
+    const active = phase === 'playing' || phase === 'reveal_q';
+    onGameplayActiveChange?.(active);
+    return () => onGameplayActiveChange?.(false);
+  }, [phase, onGameplayActiveChange]);
+
+  useEffect(() => {
+    if (phase !== 'playing') return undefined;
+    const focusAndScroll = () => {
+      const el = inputRef.current;
+      if (!el) return;
+      el.focus({ preventScroll: true });
+      try {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } catch {
+        el.focus();
+      }
+    };
+    const t1 = setTimeout(focusAndScroll, 60);
+    const t2 = setTimeout(focusAndScroll, 240);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
   }, [phase, qIndex]);
 
   useEffect(() => {
@@ -701,7 +722,7 @@ export default function PlayView({
     const revAnimal = currentReveal?.animal;
 
     return (
-      <div className="stack-md">
+      <div className="stack-md gameplay-stage-wrap">
         {matchingChallenge && (
           <div className="duel-target-pill">
             ⚔️ Meta do duelo: bater os {matchingChallenge.totalKm} km de {matchingChallenge.challengerName}
@@ -755,11 +776,11 @@ export default function PlayView({
         </div>
 
         <div className="card stack-md play-question-card">
-          <div className="row-between" style={{ gap: '0.4rem', flexWrap: 'wrap' }}>
-            <span className="category-tag">
-              Pergunta {qIndex + 1} de {journey.questions.length} · {currentQuestion.category}
+          <div className="row-between" style={{ gap: '0.35rem', flexWrap: 'nowrap', alignItems: 'center' }}>
+            <span className="category-tag" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>
+              P{qIndex + 1}/{journey.questions.length} · {currentQuestion.category}
             </span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', flexShrink: 0 }}>
               {!timerEnabled && (
                 <span style={{ fontSize: '0.8rem', color: 'var(--olive)', fontWeight: 600 }}>
                   Sem temporizador

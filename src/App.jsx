@@ -83,6 +83,7 @@ export default function App() {
   const [initialLeagueCode, setInitialLeagueCode] = useState('');
   const [initialBombCode, setInitialBombCode] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isPlayingDaily, setIsPlayingDaily] = useState(false);
   const [activeChallenge, setActiveChallenge] = useState(null);
   const [challengeNotice, setChallengeNotice] = useState('');
 
@@ -621,6 +622,7 @@ export default function App() {
             onOpenRanking={() => navigateTab('leagues')}
             onOpenMenu={() => setMenuOpen(true)}
             onRequireSignIn={handleSignIn}
+            onGameplayActiveChange={setIsPlayingDaily}
             onRunSaved={(run, updatedProfile, wasArchive) => {
               if (updatedProfile) setProfile((p) => ({ ...p, ...updatedProfile }));
               if (wasArchive) {
@@ -741,7 +743,7 @@ export default function App() {
           </div>
         </footer>
         )}
-        {tab !== 'family' && (
+        {tab !== 'family' && !(tab === 'today' && isPlayingDaily) && (
           <BombFabOverlay
             onLaunch={() => navigateTab('family')}
             soundEnabled={profile?.soundEnabled !== false}
