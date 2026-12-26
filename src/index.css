@@ -9292,3 +9292,69 @@ button:focus:not(:focus-visible) {
   border-color: var(--select-border) !important;
   background: var(--select-soft) !important;
 }
+
+/* ==========================================================================
+   Unified Voltinha Terracotta (#E8502B) across Light & Dark (buttons, bottom
+   nav active icons/labels/bar, Bomba 'Novo' badge) + Mobile Subtabs Wrap Fix
+   ========================================================================== */
+:root,
+[data-theme='board'],
+[data-theme='dark'] {
+  --terracotta: #e8502b;
+  --terracotta-dark: #c93d1b;
+}
+
+.btn-terracotta,
+[data-theme='board'] .btn-terracotta,
+[data-theme='dark'] .btn-terracotta {
+  background: #e8502b !important;
+  border-color: #e8502b !important;
+  color: #ffffff !important;
+}
+
+.btn-terracotta:hover:not(:disabled),
+[data-theme='dark'] .btn-terracotta:hover:not(:disabled) {
+  background: #d24421 !important;
+  border-color: #d24421 !important;
+}
+
+.mobile-nav-btn.active,
+[data-theme='board'] .mobile-nav-btn.active,
+[data-theme='dark'] .mobile-nav-btn.active,
+.nav-btn.active,
+[data-theme='dark'] .nav-btn.active {
+  color: #e8502b !important;
+}
+
+.mobile-nav-btn.active::before,
+[data-theme='dark'] .mobile-nav-btn.active::before,
+.mobile-nav-novo,
+[data-theme='dark'] .mobile-nav-novo,
+.nav-novo-pill,
+[data-theme='dark'] .nav-novo-pill {
+  background: #e8502b !important;
+}
+
+/* Prevent 4+ subtabs (Mais sobre a Voltinha, Curadoria) from overflowing off-screen on mobile */
+@media (max-width: 640px) {
+  .subtabs {
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .subtabs:has(.subtab:nth-child(4)) {
+    flex-wrap: wrap !important;
+    overflow-x: hidden !important;
+    gap: 5px !important;
+    padding: 5px !important;
+  }
+  .subtabs:has(.subtab:nth-child(4)) .subtab {
+    flex: 1 1 auto !important;
+    white-space: normal !important;
+    line-height: 1.2 !important;
+    padding: 7px 9px !important;
+    font-size: 0.78rem !important;
+    text-align: center !important;
+    justify-content: center !important;
+  }
+}
+
