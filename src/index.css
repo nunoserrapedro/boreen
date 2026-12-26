@@ -7583,11 +7583,11 @@ body {
   }
 }
 
-/* Homepage Floating Bomba Overlay — above the fold, cleanly below primary CTA */
+/* Homepage Floating Bomba Overlay — top-right below header in open space */
 .bomb-fab-wrap {
-  top: 506px !important;
+  top: 72px !important;
   bottom: auto !important;
-  right: 12px !important;
+  right: 14px !important;
   z-index: 60 !important;
 }
 
