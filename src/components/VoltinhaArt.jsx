@@ -278,7 +278,7 @@ export function WhatsAppMark({ size = 16, className = '' }) {
 export function VoltinhaLogoMark({ size = 36, className = '' }) {
   return (
     <img
-      src="/images/voltinha-logo.png"
+      src="/images/voltinha-logo.png?v=2"
       alt=""
       width={size}
       height={size}

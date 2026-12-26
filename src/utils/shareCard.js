@@ -164,7 +164,7 @@ export async function generatePostalCard({
 
   // Preload approved logo, vehicle sprite, finish flag, and unique pixel fauna PNGs
   const vehicleSrc = POSTAL_VEHICLE_SPRITES[avatarId] || '/images/sprites/veh_famel.png';
-  const imgUrls = new Set(['/images/voltinha-logo.png', vehicleSrc, '/images/sprites/ico_flag.png']);
+  const imgUrls = new Set(['/images/voltinha-logo.png?v=2', vehicleSrc, '/images/sprites/ico_flag.png']);
   for (const a of answers) {
     const sprite = a?.matched ? POSTAL_FAUNA_SPRITES[a.animalId] : null;
     if (sprite) imgUrls.add(sprite);
@@ -187,7 +187,7 @@ export async function generatePostalCard({
 
   // 2. Top Brand Header with approved Famel + V logo
   const headerY = 74;
-  const logoImg = loaded.get('/images/voltinha-logo.png');
+  const logoImg = loaded.get('/images/voltinha-logo.png?v=2');
   if (logoImg) {
     ctx.save();
     drawRoundedRect(ctx, innerX, headerY, 68, 68, 16);
