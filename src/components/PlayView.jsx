@@ -1255,17 +1255,9 @@ export default function PlayView({
           </div>
         )}
 
-        <details className="voltinha-accordion">
-          <summary className="voltinha-accordion-summary">
-            <span>Percurso de hoje</span>
-          </summary>
-          <div className="voltinha-accordion-body">
-            <PortugalRouteMap routeId={journey.routeId} km={totalKm} avatarId={avatarId} />
-          </div>
-        </details>
-
-        <DailyReminderCard appConfig={appConfig} compact />
       </section>
+
+      <DailyReminderCard appConfig={appConfig} compact />
 
       {revealData?.whatPortugalSaid && (
         <details className="card voltinha-accordion voltinha-accordion-card">

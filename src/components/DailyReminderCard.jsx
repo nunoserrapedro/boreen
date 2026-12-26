@@ -69,7 +69,7 @@ export default function DailyReminderCard({ appConfig = {}, compact = false }) {
   }
 
   return (
-    <details className={`voltinha-accordion reminder-accordion ${compact ? 'compact' : ''}`}>
+    <details className={`card voltinha-accordion voltinha-accordion-card reminder-accordion ${compact ? 'compact' : ''}`}>
       <summary className="voltinha-accordion-summary">
         <span>Lembrar-me amanhã</span>
       </summary>
