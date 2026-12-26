@@ -37,6 +37,14 @@ export const GARAGE_AVATARS = [
     tier: 1,
   },
   {
+    id: 'casal_boss',
+    emoji: '',
+    name: 'Casal Boss',
+    rarity: 'Clássico',
+    unlockHint: 'Atinge 1.000 km acumulados ou faz 400+ km numa Voltinha',
+    tier: 2,
+  },
+  {
     id: 'cestos',
     emoji: '',
     name: 'Carro de Cestos',
@@ -161,6 +169,9 @@ export function computeUnlockedAvatars(trophies = {}, stats = {}) {
   }
   if (daysPlayed >= 5 || bestSingleKm >= 300 || todayKm >= 300 || allTimeKm >= 600) {
     unlocked.add('2cv');
+  }
+  if (allTimeKm >= 1000 || bestSingleKm >= 400 || todayKm >= 400) {
+    unlocked.add('casal_boss');
   }
   if ((t.lynx_hunter || 0) > 0 || (t.perfect_7 || 0) > 0 || (t.streak_7 || 0) > 0 || daysPlayed >= 7) {
     unlocked.add('cestos');
