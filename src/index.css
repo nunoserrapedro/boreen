@@ -8122,8 +8122,8 @@ main.container {
 
 .pt-avatar-grid.pt-avatar-grid-compact {
   display: grid !important;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-  gap: 8px !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 6px !important;
 }
 
 .pt-avatar-tile-round {

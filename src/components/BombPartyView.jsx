@@ -236,6 +236,8 @@ const PT_AVATARS = [
   { icon: 'classic', label: '4 Latas' },
   { icon: 'tram28', label: 'Elétrico' },
   { icon: 'vespa', label: 'Famel' },
+  { icon: '2cv', label: '2CV' },
+  { icon: 'casal_boss', label: 'Casal' },
   { icon: 'cestos', label: 'Cestos' },
   { icon: 'umm', label: 'UMM' },
   { icon: 'f1', label: 'Fafe' },
