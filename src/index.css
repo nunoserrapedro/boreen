@@ -9358,3 +9358,52 @@ button:focus:not(:focus-visible) {
   }
 }
 
+/* Compact single-row Results share bar: Partilhar [round WhatsApp 44px] · Postal · Mensagem */
+.viral-share-compact-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 10px;
+  padding: 2px 0;
+}
+
+.viral-share-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.viral-whatsapp-round {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 999px !important;
+  background: #12995a !important;
+  color: #ffffff !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  border: none !important;
+  box-shadow: none !important;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.viral-whatsapp-round:hover {
+  background: #0f844d !important;
+}
+
+.viral-whatsapp-round:active {
+  transform: scale(0.95);
+}
+
+.viral-share-compact-row .viral-inline-link {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 4px;
+}
+
+

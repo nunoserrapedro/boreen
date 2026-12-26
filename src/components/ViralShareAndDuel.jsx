@@ -458,21 +458,23 @@ export function ViralSharePanel({
 
   return (
     <div className="viral-share-wrap viral-share-clean">
-      <a
-        id="whatsapp-share-btn"
-        className="btn btn-whatsapp viral-whatsapp-primary"
-        href={getWhatsAppHref(shareText.replace(shareUrl, `${shareUrl}/?src=wa`))}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={() => trackEvent('whatsapp_share', { mode: shareMode, label: journey?.id })}
-      >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{ flexShrink: 0 }}>
-          <path d="M12.03 2C6.51 2 2.02 6.48 2.02 12c0 1.76.46 3.48 1.34 5L2 22l5.14-1.35A9.96 9.96 0 0 0 12.03 22c5.52 0 10-4.48 10-10S17.55 2 12.03 2zm5.82 14.13c-.24.68-1.42 1.3-1.96 1.38-.5.08-1.14.11-1.84-.11-.42-.14-.97-.32-1.67-.62-2.94-1.27-4.86-4.24-5.01-4.44-.15-.2-1.2-1.6-1.2-3.05s.76-2.16 1.03-2.46c.27-.3.59-.37.78-.37h.56c.18 0 .42-.07.66.5.24.59.83 2.04.9 2.19.08.15.13.32.02.52-.1.2-.15.32-.3.49-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.3.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.36 1.46.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.39-.25.66-.15.27.1 1.72.81 2.01.96.3.15.49.22.56.34.08.13.08.73-.17 1.41z" />
-        </svg>
-        Partilhar no WhatsApp
-      </a>
-
-      <div className="viral-text-links">
+      <div className="viral-share-compact-row">
+        <span className="viral-share-label">Partilhar</span>
+        <a
+          id="whatsapp-share-btn"
+          className="btn-whatsapp viral-whatsapp-round"
+          href={getWhatsAppHref(shareText.replace(shareUrl, `${shareUrl}/?src=wa`))}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Partilhar no WhatsApp"
+          title="Partilhar no WhatsApp"
+          onClick={() => trackEvent('whatsapp_share', { mode: shareMode, label: journey?.id })}
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12.03 2C6.51 2 2.02 6.48 2.02 12c0 1.76.46 3.48 1.34 5L2 22l5.14-1.35A9.96 9.96 0 0 0 12.03 22c5.52 0 10-4.48 10-10S17.55 2 12.03 2zm5.82 14.13c-.24.68-1.42 1.3-1.96 1.38-.5.08-1.14.11-1.84-.11-.42-.14-.97-.32-1.67-.62-2.94-1.27-4.86-4.24-5.01-4.44-.15-.2-1.2-1.6-1.2-3.05s.76-2.16 1.03-2.46c.27-.3.59-.37.78-.37h.56c.18 0 .42-.07.66.5.24.59.83 2.04.9 2.19.08.15.13.32.02.52-.1.2-.15.32-.3.49-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.3.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.36 1.46.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.39-.25.66-.15.27.1 1.72.81 2.01.96.3.15.49.22.56.34.08.13.08.73-.17 1.41z" />
+          </svg>
+        </a>
+        <span className="viral-link-sep" aria-hidden="true">·</span>
         <button
           id="open-postal-btn"
           type="button"
@@ -480,57 +482,9 @@ export function ViralSharePanel({
           onClick={handleOpenPostal}
           disabled={generatingPostal}
         >
-          {generatingPostal ? 'A gerar postal…' : 'Postal'}
-        </button>
-        <span className="viral-link-sep" aria-hidden="true">·</span>
-        <button
-          type="button"
-          className={`viral-inline-link ${showComposer || customNote ? 'active' : ''}`}
-          onClick={() => setShowComposer((v) => !v)}
-          title={customNote ? `Mensagem: "${customNote}"` : 'Adicionar mensagem antes de partilhar'}
-        >
-          {customNote ? 'Mensagem adicionada' : 'Mensagem'}
+          {generatingPostal ? 'A gerar…' : 'Postal'}
         </button>
       </div>
-
-      {showComposer && (
-        <div className="share-composer-box">
-          <div className="row-between" style={{ gap: '0.4rem' }}>
-            <label htmlFor="custom-share-note" className="share-composer-label">
-              Mensagem antes de partilhar
-            </label>
-            <button
-              type="button"
-              className="duel-dismiss-btn"
-              onClick={() => setShowComposer(false)}
-              aria-label="Fechar mensagem"
-            >
-              <X size={14} />
-            </button>
-          </div>
-          <input
-            id="custom-share-note"
-            className="input share-composer-input"
-            type="text"
-            maxLength={140}
-            placeholder="Ex: Quem consegue bater os meus km? 🔥"
-            value={customNote}
-            onChange={(e) => setCustomNote(e.target.value)}
-          />
-          <div className="share-quick-chips">
-            {quickNoteChips.map((chip) => (
-              <button
-                key={chip}
-                type="button"
-                className={`share-quick-chip ${customNote === chip ? 'active' : ''}`}
-                onClick={() => setCustomNote((prev) => (prev === chip ? '' : chip))}
-              >
-                {chip}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
 
       {showChallengeBox && (
         <div className="duel-creator-box stack-sm" id="duel-creator-box">
@@ -645,6 +599,33 @@ export function ViralSharePanel({
                 alt={`Postal da Voltinha #${numStr} com ${totalKm} km`}
                 className="postal-preview-img"
               />
+            </div>
+
+            <div className="share-composer-box" style={{ padding: '0.65rem 0.75rem' }}>
+              <label htmlFor="custom-share-note" className="share-composer-label">
+                Mensagem (opcional)
+              </label>
+              <input
+                id="custom-share-note"
+                className="input share-composer-input"
+                type="text"
+                maxLength={140}
+                placeholder="Ex: Quem consegue bater os meus km? 🔥"
+                value={customNote}
+                onChange={(e) => setCustomNote(e.target.value)}
+              />
+              <div className="share-quick-chips">
+                {quickNoteChips.map((chip) => (
+                  <button
+                    key={chip}
+                    type="button"
+                    className={`share-quick-chip ${customNote === chip ? 'active' : ''}`}
+                    onClick={() => setCustomNote((prev) => (prev === chip ? '' : chip))}
+                  >
+                    {chip}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {postalNotice && (
