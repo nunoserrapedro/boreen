@@ -7114,15 +7114,19 @@ body {
 }
 
 .pt-png-banner-slim {
+  height: 116px;
+}
+
+.pt-png-banner-slim.pt-png-banner-bomba {
   height: 98px;
 }
 
 .pt-png-banner-play {
-  height: 104px;
+  height: 126px;
 }
 
 .pt-png-banner-hero {
-  height: 124px;
+  height: 148px;
 }
 
 .pt-png-banner-img {
@@ -9414,10 +9418,10 @@ button:focus:not(:focus-visible) {
 
 .pt-merged-road-vehicle {
   position: absolute;
-  bottom: 10%;
+  bottom: 9%;
   transform: translateX(-50%);
-  width: 56px !important;
-  height: 56px !important;
+  width: 64px !important;
+  height: 64px !important;
   object-fit: contain;
   pointer-events: none;
   filter: drop-shadow(0 2px 2px rgba(22, 22, 29, 0.35));
@@ -9426,9 +9430,9 @@ button:focus:not(:focus-visible) {
 }
 
 .pt-merged-road-vehicle.is-rider {
-  width: 60px !important;
-  height: 60px !important;
-  bottom: 11%;
+  width: 68px !important;
+  height: 68px !important;
+  bottom: 10%;
 }
 
 .pt-merged-progress-track {

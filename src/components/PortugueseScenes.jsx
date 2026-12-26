@@ -173,7 +173,7 @@ export function PortugueseRoadScene({
 }
 
 export function BombRooftopScene() {
-  return <PngBannerSlot src="/images/banners/bomba.jpg" alt="Telhados de Lisboa ao entardecer com elétrico amarelo" className="pt-png-banner-slim" />;
+  return <PngBannerSlot src="/images/banners/bomba.jpg" alt="Telhados de Lisboa ao entardecer com elétrico amarelo" className="pt-png-banner-slim pt-png-banner-bomba" />;
 }
 
 export function DouroRankingScene() {
