@@ -72,14 +72,14 @@ export function FaunaIcon({ id, size = 32, className = '' }) {
  * Replaces PixelCampervanSvg, SurfWagonSvg, and OS emojis (🚗 🚃 🛵 🚙 🏎️ ⛵ 🚀).
  */
 const VEHICLE_SPRITES = {
-  classic: '/images/sprites/veh_classic.png?v=2',
-  tram28: '/images/sprites/veh_tram28.png',
-  vespa: '/images/sprites/veh_famel.png',
-  cestos: '/images/sprites/veh_cestos.png',
-  umm: '/images/sprites/veh_umm.png',
-  f1: '/images/sprites/veh_fafe.png',
-  caravela: '/images/sprites/veh_caravela.png',
-  rocket: '/images/sprites/veh_santacruz.png',
+  classic: '/images/sprites/veh_classic.png?v=3',
+  tram28: '/images/sprites/veh_tram28.png?v=3',
+  vespa: '/images/sprites/veh_famel.png?v=3',
+  cestos: '/images/sprites/veh_cestos.png?v=3',
+  umm: '/images/sprites/veh_umm.png?v=3',
+  f1: '/images/sprites/veh_fafe.png?v=3',
+  caravela: '/images/sprites/veh_caravela.png?v=3',
+  rocket: '/images/sprites/veh_santacruz.png?v=3',
 };
 
 export function GarageVehicleSvg({ id = 'classic', width = 64, height = 64, className = '' }) {
