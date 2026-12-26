@@ -7,7 +7,7 @@ export const GARAGE_AVATARS = [
   {
     id: 'classic',
     emoji: '',
-    name: 'Clássico',
+    name: '4 Latas',
     rarity: 'Padrão',
     unlockHint: 'Disponível para todos os viajantes',
     tier: 0,
@@ -27,6 +27,14 @@ export const GARAGE_AVATARS = [
     rarity: 'Viajante',
     unlockHint: 'Joga 3 dias ou faz 150+ km numa Voltinha',
     tier: 1,
+  },
+  {
+    id: 'cestos',
+    emoji: '',
+    name: 'Carro de Cestos',
+    rarity: 'Raro',
+    unlockHint: 'Acerta uma resposta Lince (100 km), faz Pleno 7/7 ou joga 7 dias',
+    tier: 2,
   },
   {
     id: 'umm',
@@ -55,7 +63,7 @@ export const GARAGE_AVATARS = [
   {
     id: 'rocket',
     emoji: '',
-    name: 'Passarola',
+    name: 'Hidroavião Santa Cruz',
     rarity: 'Lendário',
     unlockHint: 'Alcança o #1 da Semana no Ranking Geral',
     tier: 4,
@@ -142,6 +150,9 @@ export function computeUnlockedAvatars(trophies = {}, stats = {}) {
   if ((t.xmas_pioneer || 0) > 0) unlocked.add('tram28');
   if (daysPlayed >= 3 || bestSingleKm >= 150 || todayKm >= 150 || allTimeKm >= 250) {
     unlocked.add('vespa');
+  }
+  if ((t.lynx_hunter || 0) > 0 || (t.perfect_7 || 0) > 0 || (t.streak_7 || 0) > 0 || daysPlayed >= 7) {
+    unlocked.add('cestos');
   }
   if ((t.top5_day || 0) > 0 || (t.day_winner || 0) > 0 || (t.top5_week || 0) > 0 || (t.week_champ || 0) > 0) {
     unlocked.add('umm');

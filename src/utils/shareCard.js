@@ -90,13 +90,14 @@ const POSTAL_FAUNA_SPRITES = {
 };
 
 const POSTAL_VEHICLE_SPRITES = {
-  classic: '/images/sprites/veh_famel.png',
+  classic: '/images/sprites/veh_classic.png?v=2',
   tram28: '/images/sprites/veh_tram28.png',
   vespa: '/images/sprites/veh_famel.png',
+  cestos: '/images/sprites/veh_cestos.png',
   umm: '/images/sprites/veh_umm.png',
   f1: '/images/sprites/veh_fafe.png',
   caravela: '/images/sprites/veh_caravela.png',
-  rocket: '/images/sprites/veh_passarola.png',
+  rocket: '/images/sprites/veh_santacruz.png',
 };
 
 function getActivePostalPalette() {
