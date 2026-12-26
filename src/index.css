@@ -9223,11 +9223,72 @@ button:focus:not(:focus-visible) {
   }
 }
 
+/* ==========================================================================
+   Standardized Visual Hierarchy (Site-Wide):
+   - Terracotta (#E8502B / #F0643C): Primary CTA buttons only (+ bottom nav)
+   - Azulejo Blue (#1B5EB0 light / #2B6FD6 dark): All selected toggles, tabs,
+     avatars, equipped vehicle cards, and option selectors (WCAG AA >= 4.8:1)
+   - Sunshine Yellow (#FFC22E): Micro reward/status accents only (streak, badges)
+   ========================================================================== */
+:root,
+[data-theme='board'] {
+  --select-bg: #1b5eb0;
+  --select-border: #1b5eb0;
+  --select-soft: rgba(27, 94, 176, 0.11);
+  --select-label: #1b5eb0;
+}
 
+[data-theme='dark'] {
+  --select-bg: #2b6fd6;
+  --select-border: #5aa3ff;
+  --select-soft: rgba(43, 111, 214, 0.22);
+  --select-label: #7cc0ff;
+}
 
+/* Segmented selectors & filter subtabs across Home, Bomba, Ranking, Results, Archive/Menu */
+.mode-toggle-btn.active,
+.mode-toggle-btn.sub15.active,
+[data-theme='board'] .mode-toggle-btn.active,
+[data-theme='board'] .mode-toggle-btn.sub15.active,
+[data-theme='dark'] .mode-toggle-btn.active,
+[data-theme='dark'] .mode-toggle-btn.sub15.active,
+.subtab.active,
+[data-theme='board'] .subtab.active,
+[data-theme='dark'] .subtab.active,
+.explorer-q-tab.active,
+[data-theme='dark'] .explorer-q-tab.active,
+.theme-pill.active,
+[data-theme='dark'] .theme-pill.active {
+  background: var(--select-bg) !important;
+  border-color: var(--select-bg) !important;
+  color: #ffffff !important;
+}
 
+/* Selected avatar tiles (Bomba) */
+.pt-avatar-tile-round.selected,
+[data-theme='dark'] .pt-avatar-tile-round.selected {
+  border-color: var(--select-border) !important;
+  background: var(--select-soft) !important;
+}
 
+.pt-avatar-tile-round.selected .pt-avatar-micro-label,
+[data-theme='dark'] .pt-avatar-tile-round.selected .pt-avatar-micro-label {
+  color: var(--select-label) !important;
+  font-weight: 700;
+}
 
+/* Equipped vehicle card (Garagem) */
+.garage-item.equipped,
+[data-theme='dark'] .garage-item.equipped {
+  border-color: var(--select-border) !important;
+  background: var(--select-soft) !important;
+}
 
-
-
+/* Selected donation tier & pack cards */
+.bica-tier.selected,
+[data-theme='dark'] .bica-tier.selected,
+.party-pack-card.selected,
+[data-theme='dark'] .party-pack-card.selected {
+  border-color: var(--select-border) !important;
+  background: var(--select-soft) !important;
+}
