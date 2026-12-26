@@ -122,6 +122,7 @@ export default function PlayView({
   onOpenFamilyParty,
   onOpenBomb,
   onOpenRanking,
+  onOpenGarage,
   onOpenMenu,
   onRequireSignIn,
   onRunSaved,
@@ -612,6 +613,7 @@ export default function PlayView({
             stepLabel={journey.route?.dayLabel || 'Hoje'}
             variant="hero-tall"
             avatarId={avatarId}
+            onOpenGarage={onOpenGarage}
           />
 
           <div className="home-hero-controls stack-md">
@@ -1150,6 +1152,7 @@ export default function PlayView({
           stepLabel=""
           variant="play"
           avatarId={avatarId}
+          onOpenGarage={onOpenGarage}
         />
       </div>
 

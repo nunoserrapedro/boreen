@@ -40,6 +40,7 @@ export function PortugueseRoadScene({
   lastDeltaKm = 0,
   variant = 'play',
   avatarId = 'vespa',
+  onOpenGarage,
 }) {
   const isGameplay = variant === 'gameplay';
   const isPlay = variant === 'play';
@@ -137,15 +138,35 @@ export function PortugueseRoadScene({
           className="pt-png-banner-img"
           loading="eager"
         />
-        <img
-          src={vehicleSrc}
-          alt=""
-          width={64}
-          height={64}
-          className={`pt-pixel-sprite pt-merged-road-vehicle ${avatarId === 'vespa' ? 'is-rider' : ''}`}
-          style={{ left: `${riderPct}%` }}
-          aria-hidden="true"
-        />
+        {onOpenGarage ? (
+          <button
+            type="button"
+            className={`pt-merged-road-vehicle-btn ${avatarId === 'vespa' ? 'is-rider' : ''}`}
+            style={{ left: `${riderPct}%` }}
+            onClick={onOpenGarage}
+            title="Abrir Garagem para trocar de veículo"
+            aria-label="Abrir Garagem para trocar de veículo"
+          >
+            <img
+              src={vehicleSrc}
+              alt=""
+              width={64}
+              height={64}
+              className={`pt-pixel-sprite pt-merged-road-vehicle ${avatarId === 'vespa' ? 'is-rider' : ''}`}
+              aria-hidden="true"
+            />
+          </button>
+        ) : (
+          <img
+            src={vehicleSrc}
+            alt=""
+            width={64}
+            height={64}
+            className={`pt-pixel-sprite pt-merged-road-vehicle ${avatarId === 'vespa' ? 'is-rider' : ''}`}
+            style={{ left: `${riderPct}%` }}
+            aria-hidden="true"
+          />
+        )}
         {isPlay && (
           <div className="pt-merged-progress-track" aria-hidden="true">
             <div className="pt-merged-progress-fill" style={{ width: `${pct}%` }} />

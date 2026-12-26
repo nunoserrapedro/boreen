@@ -32,6 +32,7 @@ import LeaguesView from './components/LeaguesView.jsx';
 import LiveRoomView from './components/LiveRoomView.jsx';
 import BombPartyView from './components/BombPartyView.jsx';
 import BombFabOverlay from './components/BombFabOverlay.jsx';
+import GarageModal from './components/GarageModal.jsx';
 import { ArchiveView, MoreView } from './components/ArchiveAndGuideView.jsx';
 import LegalPages from './components/LegalPages.jsx';
 import { ANIMALS } from './data/animals.js';
@@ -72,6 +73,7 @@ export default function App() {
   const [approvedAppeals, setApprovedAppeals] = useState([]);
   const [nudges, setNudges] = useState([]);
   const [garage, setGarage] = useState({ avatarId: 'classic', unlockedAvatars: ['classic'], trophies: {} });
+  const [garageModalOpen, setGarageModalOpen] = useState(false);
   const [archiveList, setArchiveList] = useState([]);
 
   // Playing an archive journey
@@ -620,6 +622,7 @@ export default function App() {
             onPlayNatal={() => handleOpenArchivePlay('natal-01')}
             onOpenBomb={() => navigateTab('family')}
             onOpenRanking={() => navigateTab('leagues')}
+            onOpenGarage={() => setGarageModalOpen(true)}
             onOpenMenu={() => setMenuOpen(true)}
             onRequireSignIn={handleSignIn}
             onGameplayActiveChange={setIsPlayingDaily}
@@ -965,6 +968,14 @@ export default function App() {
           </div>
         </div>
       )}
+
+      <GarageModal
+        open={garageModalOpen}
+        user={user}
+        garage={garage}
+        onGarageUpdate={setGarage}
+        onClose={() => setGarageModalOpen(false)}
+      />
     </div>
   );
 }
