@@ -531,46 +531,26 @@ export function MinimalistBombIcon({ size = 40, className = '' }) {
 }
 
 /**
- * 6. OFFICIAL VOLTINHA BRAND MARK — Open circular terracotta loop + sculpted inner V + golden dot
+ * 6. OFFICIAL VOLTINHA BRAND MARK — Approved Famel XF-17 + cream V on azulejo blue
  */
 export function VoltinhaLogoMark({ size = 36, className = '' }) {
   return (
-    <svg
+    <img
+      src="/images/voltinha-logo.png"
+      alt=""
       width={size}
       height={size}
-      viewBox="0 0 64 64"
-      fill="none"
       className={className}
-      style={BASE_SVG_STYLE}
       aria-hidden="true"
-    >
-      <rect
-        x="2"
-        y="2"
-        width="60"
-        height="60"
-        rx="16"
-        fill="var(--surface, #FFFBF4)"
-        stroke="var(--border, #E7E1D6)"
-        strokeWidth="2.2"
-      />
-      <path
-        d="M41.2 13.8 A20 20 0 1 0 50.6 25.2"
-        stroke="#E8502B"
-        strokeWidth="5.4"
-        strokeLinecap="round"
-      />
-      <path
-        d="M28.5 32.8 L24.6 26.2 C23.3 24 20 24.9 21 27.6 L28.2 41.2 C29.7 43.9 33.6 43.9 35.1 41.2 L42.5 27.2"
-        stroke="#E8502B"
-        strokeWidth="5.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <g className="voltinha-sun-orbit">
-        <circle cx="48.2" cy="17.8" r="5.3" fill="#FFC22E" />
-      </g>
-    </svg>
+      style={{
+        width: size,
+        height: size,
+        borderRadius: Math.round(size * 0.22),
+        objectFit: 'cover',
+        display: 'block',
+        flexShrink: 0,
+      }}
+    />
   );
 }
 

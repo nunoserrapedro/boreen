@@ -1,20 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
-  <rect x="2" y="2" width="60" height="60" rx="16" fill="#FFFBF4" stroke="#E7E1D6" stroke-width="2" />
-  <!-- Open circular Voltinha arc -->
-  <path
-    d="M41.2 13.8 A20 20 0 1 0 50.6 25.2"
-    stroke="#E8502B"
-    stroke-width="4.8"
-    stroke-linecap="round"
-  />
-  <!-- Sculpted inner V loop -->
-  <path
-    d="M28.5 32.8 L24.6 26.2 C23.3 24 20 24.9 21 27.6 L28.2 41.2 C29.7 43.9 33.6 43.9 35.1 41.2 L42.5 27.2"
-    stroke="#E8502B"
-    stroke-width="4.6"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-  <!-- Sunshine-yellow destination dot -->
-  <circle cx="48.2" cy="17.8" r="4.6" fill="#FFC22E" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="32" height="32" shape-rendering="crispEdges">
+  <rect width="16" height="16" rx="3" fill="#1B5EB1" />
+  <rect x="2" y="4" width="3" height="1" fill="#FFFBF4" />
+  <rect x="11" y="4" width="3" height="1" fill="#FFFBF4" />
+  <rect x="2" y="5" width="3" height="1" fill="#FFFBF4" />
+  <rect x="11" y="5" width="3" height="1" fill="#FFFBF4" />
+  <rect x="3" y="6" width="3" height="1" fill="#FFFBF4" />
+  <rect x="10" y="6" width="3" height="1" fill="#FFFBF4" />
+  <rect x="3" y="7" width="3" height="1" fill="#FFFBF4" />
+  <rect x="10" y="7" width="3" height="1" fill="#FFFBF4" />
+  <rect x="4" y="8" width="3" height="1" fill="#FFFBF4" />
+  <rect x="9" y="8" width="3" height="1" fill="#FFFBF4" />
+  <rect x="4" y="9" width="3" height="1" fill="#FFFBF4" />
+  <rect x="9" y="9" width="3" height="1" fill="#FFFBF4" />
+  <rect x="5" y="10" width="6" height="1" fill="#FFFBF4" />
+  <rect x="5" y="11" width="6" height="1" fill="#FFFBF4" />
+  <rect x="6" y="12" width="4" height="1" fill="#FFFBF4" />
+  <rect x="7" y="13" width="2" height="1" fill="#FFFBF4" />
+  <rect x="13" y="1" width="2" height="2" fill="#E8502B" />
 </svg>
