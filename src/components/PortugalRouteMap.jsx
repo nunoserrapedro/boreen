@@ -93,7 +93,7 @@ export default function PortugalRouteMap({ routeId, km = 0, avatarId = 'vespa' }
         <span className="pt-hroad-stop-start">{startName}</span>
         {nextStop && nextStop.name !== endName && (
           <span className="pt-hroad-stop-next">
-            Próx. {nextStop.name} ({nextStop.km} km)
+            Próx. {nextStop.name}
           </span>
         )}
         <span className="pt-hroad-stop-end">{endName}</span>

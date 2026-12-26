@@ -23,7 +23,6 @@ import {
   loadGuestRuns,
   saveGuestNickname,
 } from '../utils/guestStorage.js';
-import DistrictBattleCard from './DistrictBattleCard.jsx';
 import { GARAGE_AVATARS, TROPHY_BADGES, getAvatarById } from '../data/garage.js';
 import { GarageVehicleSvg, TrophyBadgeIcon, PixelLockIcon, PixelMedalIcon } from './VoltinhaArt.jsx';
 import { DouroRankingScene } from './PortugueseScenes.jsx';
@@ -51,9 +50,9 @@ const LEAGUE_CATEGORIES = [
 ];
 
 const SPECIAL_PACKS = [
-  { id: 'vinhos-01', label: '🍷 Vinhos, Castas & Mesa' },
-  { id: 'praias-01', label: '🏖️ Praias de Portugal' },
-  { id: 'natal-01', label: '🎄 Natal & Consoada' },
+  { id: 'vinhos-01', label: 'Vinhos, Castas & Mesa' },
+  { id: 'praias-01', label: 'Praias de Portugal' },
+  { id: 'natal-01', label: 'Natal & Consoada' },
 ];
 
 const NUDGE_OPTIONS = [
@@ -86,7 +85,7 @@ export default function LeaguesView({
     if (initialInviteCode) return 'mine';
     try {
       const saved = window.sessionStorage.getItem(SUBTAB_KEY);
-      if (saved === 'mine' || saved === 'players' || saved === 'districts' || saved === 'league_of_leagues') return saved;
+      if (saved === 'mine' || saved === 'players' || saved === 'league_of_leagues') return saved;
     } catch {
       // ignore
     }
@@ -544,11 +543,7 @@ export default function LeaguesView({
       <div className="subtabs">
         <button className={`subtab ${subtab === 'players' ? 'active' : ''}`} onClick={() => selectSubtab('players')}>
           <Globe size={15} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
-          Ranking Geral
-        </button>
-        <button className={`subtab ${subtab === 'districts' ? 'active' : ''}`} onClick={() => selectSubtab('districts')}>
-          <MapPin size={15} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
-          Distritos
+          Geral
         </button>
         <button className={`subtab ${subtab === 'mine' ? 'active' : ''}`} onClick={() => selectSubtab('mine')}>
           <Users size={15} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
@@ -562,8 +557,6 @@ export default function LeaguesView({
 
       {error && <div className="feedback-box error">{error}</div>}
 
-      {subtab === 'districts' && <DistrictBattleCard user={user} profile={profile} />}
-
       {subtab === 'mine' && (
         <div className="stack-lg">
           {justCreatedLeague && (
@@ -571,7 +564,7 @@ export default function LeaguesView({
               <div className="row-between">
                 <div>
                   <strong style={{ fontSize: '1.08rem', color: 'var(--olive)' }}>
-                    🎉 Liga "{justCreatedLeague.name}" criada com sucesso!
+                    Liga "{justCreatedLeague.name}" criada com sucesso!
                   </strong>
                   <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)', marginTop: '0.15rem' }}>
                     Partilha este link no WhatsApp para convidar família e amigos (código: <strong>{justCreatedLeague.inviteCode}</strong>):

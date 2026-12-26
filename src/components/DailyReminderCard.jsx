@@ -148,15 +148,15 @@ export default function DailyReminderCard({ appConfig = {}, compact = false }) {
             padding: '0.55rem 0.7rem',
           }}
         >
-          <strong>🔒 Notificações bloqueadas neste navegador.</strong>{' '}
+          <strong>Notificações bloqueadas neste navegador.</strong>{' '}
           {getDeviceReenableHint()}{' '}
-          <strong>Mais rápido:</strong> usa o botão <em>Lembrar no Calendário (.ics)</em> acima (sem permissões!).
+          <strong>Mais rápido:</strong> usa o botão <em>Lembrar no Calendário (.ics)</em> acima (sem permissões).
         </div>
       )}
 
       {showIosTip && !isDenied && (
         <div style={{ fontSize: '0.78rem', color: 'var(--ink-soft)' }}>
-          📱 <strong>iPhone:</strong> usa o botão <strong>Calendário (.ics)</strong> em 1 toque, ou toca em <em>Partilhar → Adicionar ao Ecrã Principal</em> para ativar notificações push.
+          <strong>iPhone:</strong> usa o botão <strong>Calendário (.ics)</strong> em 1 toque, ou toca em <em>Partilhar → Adicionar ao Ecrã Principal</em> para ativar notificações push.
         </div>
       )}
 
@@ -165,7 +165,7 @@ export default function DailyReminderCard({ appConfig = {}, compact = false }) {
           style={{
             fontSize: '0.84rem',
             fontWeight: 600,
-            color: statusMsg.startsWith('✅') || statusMsg.startsWith('📅') ? 'var(--olive)' : 'var(--terracotta)',
+            color: statusMsg.includes('ativado') || statusMsg.includes('descarregado') ? 'var(--olive)' : 'var(--terracotta)',
           }}
         >
           {statusMsg}

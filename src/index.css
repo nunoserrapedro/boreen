@@ -7583,10 +7583,10 @@ body {
   }
 }
 
-/* Homepage Floating Bomba Overlay — positioned higher on right edge above content */
+/* Homepage Floating Bomba Overlay — above the fold, cleanly below primary CTA */
 .bomb-fab-wrap {
-  top: auto !important;
-  bottom: calc(168px + env(safe-area-inset-bottom, 0px)) !important;
+  top: 506px !important;
+  bottom: auto !important;
   right: 12px !important;
   z-index: 60 !important;
 }
@@ -9141,9 +9141,32 @@ button:focus:not(:focus-visible) {
 
 @media (max-width: 760px) {
   .site-footer {
-    padding-bottom: 184px !important;
+    padding-bottom: 92px !important;
   }
 }
+
+/* Fit all 3 Ranking subtabs (Geral, Ligas Privadas, Liga das Ligas) on one row at 360px without clipping */
+@media (max-width: 440px) {
+  .subtabs {
+    display: flex !important;
+    width: 100% !important;
+    gap: 4px !important;
+    padding: 4px !important;
+    overflow-x: visible !important;
+  }
+  .subtabs .subtab {
+    flex: 1 1 auto !important;
+    padding: 6px 6px !important;
+    font-size: 0.76rem !important;
+    text-align: center !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+  }
+  .subtabs .subtab svg {
+    display: none !important;
+  }
+}
+
 
 
 
