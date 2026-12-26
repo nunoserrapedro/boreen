@@ -242,19 +242,37 @@ export function GarageVehicleSvg({ id = 'classic', width = 46, height = 30, clas
     case 'vespa':
       return (
         <svg width={width} height={height} viewBox="0 0 48 32" fill="none" className={className} style={s} aria-hidden="true">
-          {/* Seat */}
-          <path d="M12 16 H23 C24 16 25 17 24.5 18.5 H11.5 Z" fill="#1C1B18" />
-          {/* Rear rounded fender */}
-          <path d="M8 23 C8 18 14 17 21 18.5 L26 24 H10 Z" fill="#2A9D8F" stroke="#1C1B18" strokeWidth="1.35" strokeLinejoin="round" />
-          {/* Front leg shield & handlebar */}
-          <path d="M26 24 L31 11 H34.5 L31 24 Z" fill="#2A9D8F" stroke="#1C1B18" strokeWidth="1.35" strokeLinejoin="round" />
-          <rect x="29.5" y="9" width="6" height="2.4" rx="1.2" fill="#FFFDF6" stroke="#1C1B18" strokeWidth="1.2" />
-          <circle cx="36.2" cy="11.5" r="2.1" fill="#F2B705" stroke="#1C1B18" strokeWidth="1.2" />
-          {/* Wheels */}
-          <circle cx="13.5" cy="25.5" r="4" fill="#1C1B18" />
-          <circle cx="13.5" cy="25.5" r="1.7" fill="#FFFDF6" />
-          <circle cx="34.5" cy="25.5" r="4" fill="#1C1B18" />
-          <circle cx="34.5" cy="25.5" r="1.7" fill="#FFFDF6" />
+          {/* Classic Portuguese Famel XF-17 */}
+          {/* Rear & front chrome mudguards */}
+          <path d="M5.5 22 C6.5 18.2 10.5 17 15 18.5" stroke="#D8DEE6" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M32 18.5 C36 17.2 40 18.2 41.5 21.5" stroke="#D8DEE6" strokeWidth="1.8" strokeLinecap="round" />
+          {/* Spoked wheels */}
+          <circle cx="11.5" cy="24.5" r="5" fill="#1C1B18" />
+          <circle cx="11.5" cy="24.5" r="3" fill="#B8C4D0" stroke="#1C1B18" strokeWidth="0.9" />
+          <circle cx="11.5" cy="24.5" r="1.1" fill="#1C1B18" />
+          <circle cx="36.5" cy="24.5" r="5" fill="#1C1B18" />
+          <circle cx="36.5" cy="24.5" r="3" fill="#B8C4D0" stroke="#1C1B18" strokeWidth="0.9" />
+          <circle cx="36.5" cy="24.5" r="1.1" fill="#1C1B18" />
+          {/* Frame & front telescopic fork */}
+          <path d="M11.5 24.5 L20 18 L31.5 12.5 L36.5 24.5" stroke="#1C1B18" strokeWidth="1.6" strokeLinejoin="round" />
+          <line x1="30.5" y1="11.5" x2="36.5" y2="24.5" stroke="#D8DEE6" strokeWidth="1.4" />
+          {/* Exposed finned engine block & horizontal chrome exhaust */}
+          <rect x="20.5" y="18.5" width="7.2" height="6" rx="1.2" fill="#9AA5B1" stroke="#1C1B18" strokeWidth="1.15" />
+          <line x1="21.5" y1="20.5" x2="26.7" y2="20.5" stroke="#1C1B18" strokeWidth="0.8" />
+          <line x1="21.5" y1="22.3" x2="26.7" y2="22.3" stroke="#1C1B18" strokeWidth="0.8" />
+          <path d="M9 24.8 H26.5 L29 22.5" stroke="#D8DEE6" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M9 24.8 H26.5 L29 22.5" stroke="#1C1B18" strokeWidth="0.7" strokeLinecap="round" strokeLinejoin="round" />
+          {/* Red side cover */}
+          <path d="M14.5 18 H20.5 L19.5 22.2 H15.2 Z" fill="#E8502B" stroke="#1C1B18" strokeWidth="1.1" strokeLinejoin="round" />
+          {/* Long flat black seat */}
+          <path d="M9 14.5 H22.5 C23.2 14.5 23.6 15.2 23.2 16.8 H8.5 C8 16.2 8.2 14.5 9 14.5 Z" fill="#1C1B18" />
+          {/* Angular red XF-17 fuel tank */}
+          <path d="M22.5 13.4 L31.5 13 L33 15.4 L30.8 17.5 H22.8 Z" fill="#E8502B" stroke="#1C1B18" strokeWidth="1.2" strokeLinejoin="round" />
+          {/* Handlebars & round vintage headlight */}
+          <path d="M28.5 10.5 L31.5 11.8" stroke="#1C1B18" strokeWidth="1.6" strokeLinecap="round" />
+          <circle cx="34.2" cy="13.5" r="2.1" fill="#FFC22E" stroke="#1C1B18" strokeWidth="1.15" />
+          {/* Small red taillight */}
+          <rect x="6.2" y="15.4" width="2.2" height="2.2" rx="0.5" fill="#E8502B" stroke="#1C1B18" strokeWidth="0.9" />
         </svg>
       );
 

@@ -22,8 +22,8 @@ export const GARAGE_AVATARS = [
   },
   {
     id: 'vespa',
-    emoji: '🛵',
-    name: 'Lambreta',
+    emoji: '🏍️',
+    name: 'Famel XF-17',
     rarity: 'Viajante',
     unlockHint: 'Joga 3 dias ou faz 150+ km numa Voltinha',
     tier: 1,
