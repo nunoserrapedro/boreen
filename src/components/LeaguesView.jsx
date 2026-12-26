@@ -25,7 +25,7 @@ import {
 } from '../utils/guestStorage.js';
 import DistrictBattleCard from './DistrictBattleCard.jsx';
 import { GARAGE_AVATARS, TROPHY_BADGES, getAvatarById } from '../data/garage.js';
-import { GarageVehicleSvg } from './VoltinhaArt.jsx';
+import { GarageVehicleSvg, TrophyBadgeIcon, PixelLockIcon, PixelMedalIcon } from './VoltinhaArt.jsx';
 import { DouroRankingScene } from './PortugueseScenes.jsx';
 
 const SUBTAB_KEY = 'voltinha_leagues_subtab_v1';
@@ -231,7 +231,9 @@ export default function LeaguesView({
         <td colSpan={colSpan} className="nudge-bar-cell">
           <div className="mini-profile-card">
             <div className="mini-profile-head">
-              <span className="mini-profile-avatar" title={av.name}>{av.emoji}</span>
+              <span className="mini-profile-avatar" title={av.name}>
+                <GarageVehicleSvg id={av.id} width={34} height={22} />
+              </span>
               <div className="mini-profile-meta">
                 <div className="mini-profile-name-row">
                   <strong>{toName}</strong>
@@ -240,7 +242,7 @@ export default function LeaguesView({
                 <span className="mini-profile-stats">
                   {playerObj.allTimeKm || 0} km totais · {playerObj.daysPlayed || 1}{' '}
                   {(playerObj.daysPlayed || 1) === 1 ? 'dia' : 'dias'}
-                  {(playerObj.bestStreak || 0) > 1 ? ` · 🔥 ${playerObj.bestStreak}d série` : ''}
+                  {(playerObj.bestStreak || 0) > 1 ? ` · ${playerObj.bestStreak}d série` : ''}
                 </span>
               </div>
             </div>
@@ -251,8 +253,13 @@ export default function LeaguesView({
                   const count = trophyMap[b.id] || 1;
                   return (
                     <span key={b.id} className="trophy-chip" title={b.desc}>
-                      <span>{b.emoji}</span>
-                      <span>{b.label}</span>
+                      <span className="trophy-chip-icon">
+                        <TrophyBadgeIcon id={b.id} size={16} />
+                      </span>
+                      <span className="trophy-chip-text">
+                        <span className="trophy-chip-label">{b.label}</span>
+                        {b.criterion && <span className="trophy-chip-criterion">{b.criterion}</span>}
+                      </span>
                       {count > 1 && <span className="trophy-chip-count">×{count}</span>}
                     </span>
                   );
@@ -734,10 +741,12 @@ export default function LeaguesView({
                               >
                                 <td style={{ fontWeight: 700, color: 'var(--ink-muted)' }}>{idx + 1}</td>
                                 <td style={{ fontWeight: isMe ? 700 : 500 }}>
-                                  <span className="player-avatar-icon" title={mAv.name}>{mAv.emoji}</span>
+                                  <span className="player-avatar-icon" title={mAv.name}>
+                                    <GarageVehicleSvg id={mAv.id} width={22} height={15} />
+                                  </span>
                                   {m.hasCrown && <Crown size={14} color="var(--ochre)" style={{ marginRight: '0.28rem', verticalAlign: '-2px' }} />}
                                   {m.nickname}
-                                  {isMe ? ' (tu)' : <span className="nudge-row-cue" aria-hidden="true">👋</span>}
+                                  {isMe ? ' (tu)' : ''}
                                 </td>
                                 <td style={{ fontWeight: 700, color: 'var(--azulejo)' }}>{val}</td>
                                 <td style={{ color: 'var(--ink-muted)' }}>{m.daysPlayed}</td>
@@ -891,27 +900,15 @@ export default function LeaguesView({
       )}
 
       {subtab === 'players' && (
-        <div className="card stack-md">
-          <div className="row-between">
-            <div>
-              <h2 style={{ fontSize: '1.35rem' }}>Ranking Geral de Portugal</h2>
-              <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
-                Classificação aberta a todos os jogadores em Portugal — com conta Google ou como convidado (apenas Voltinhas com temporizador).
-              </p>
-            </div>
-            <div className="row" style={{ flexWrap: 'wrap' }}>
-              {!user ? (
-                <button
-                  className="btn btn-primary btn-sm"
-                  onClick={onRequireSignIn}
-                >
-                  Entrar no Ranking com Google
-                </button>
-              ) : profile?.leaderboardOptIn === false ? (
+        <section className="ranking-flat-section stack-md">
+          <div className="row-between" style={{ alignItems: 'center', gap: '0.5rem' }}>
+            <h2 style={{ fontSize: '1.2rem', margin: 0 }}>Ranking Geral</h2>
+            <div className="row" style={{ gap: '0.5rem' }}>
+              {user && profile?.leaderboardOptIn === false ? (
                 <>
                   <input
                     className="input"
-                    style={{ width: '150px', padding: '0.45rem 0.7rem' }}
+                    style={{ width: '130px', padding: '0.4rem 0.65rem' }}
                     placeholder="Alcunha pública"
                     value={optInNick}
                     onChange={(e) => setOptInNick(e.target.value)}
@@ -921,26 +918,34 @@ export default function LeaguesView({
                     onClick={() => handleToggleGlobalOptIn(true)}
                     disabled={optBusy}
                   >
-                    Voltar ao Ranking
+                    Voltar
                   </button>
                 </>
-              ) : (
+              ) : user ? (
                 <button
-                  className="btn btn-secondary btn-sm"
+                  type="button"
+                  className="bomb-rules-link"
                   onClick={() => handleToggleGlobalOptIn(false)}
                   disabled={optBusy}
                 >
-                  Ocultar-me do Ranking
+                  Ocultar-me
                 </button>
-              )}
+              ) : null}
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setShowGarage((v) => !v)}
+              >
+                <GarageVehicleSvg id={garage.avatarId} width={32} height={32} />
+                <span>{showGarage ? 'Fechar Garagem' : 'Garagem'}</span>
+              </button>
             </div>
           </div>
 
           {myGlobalEntry && (
-            <div className="banner banner-gold" style={{ fontSize: '0.92rem' }}>
+            <div className="ranking-pinned-bar">
               <span>
-                🏅 Estás em <strong>#{myGlobalIndex + 1}</strong> de {sortedGlobal.length}{' '}
-                {sortedGlobal.length === 1 ? 'jogador' : 'jogadores'} ·{' '}
+                Estás em <strong>#{myGlobalIndex + 1}</strong> de {sortedGlobal.length} ·{' '}
                 <strong>
                   {period === 'streak'
                     ? `${myGlobalEntry.streak} dias seguidos`
@@ -953,45 +958,26 @@ export default function LeaguesView({
                           : `${myGlobalEntry.allTimeKm} km totais`}
                 </strong>
               </span>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => setShowGarage((v) => !v)}
-              >
-                {getAvatarById(garage.avatarId).emoji} {showGarage ? 'Fechar Garagem' : 'Garagem'}
-              </button>
             </div>
           )}
 
-          {!myGlobalEntry && (
-            <div className="row" style={{ justifyContent: 'flex-end' }}>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => setShowGarage((v) => !v)}
-              >
-                {getAvatarById(garage.avatarId).emoji} {showGarage ? 'Fechar Garagem' : 'A Minha Garagem'}
-              </button>
-            </div>
-          )}
+
 
           {showGarage && (
             <div className="garage-panel stack-sm">
-              <div className="row-between">
-                <div>
-                  <strong style={{ fontSize: '1.02rem' }}>🚗 A Tua Garagem & Troféus</strong>
-                  <p style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', margin: '0.1rem 0 0' }}>
-                    Escolhe o teu veículo na estrada e no ranking. Sobe ao Top 5 ou #1 para desbloquear modelos raros!
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="duel-dismiss-btn"
-                  onClick={() => setShowGarage(false)}
-                  aria-label="Fechar Garagem"
-                >
-                  <X size={16} />
-                </button>
+              <button
+                type="button"
+                className="garage-close-btn"
+                onClick={() => setShowGarage(false)}
+                aria-label="Fechar Garagem"
+              >
+                <X size={16} />
+              </button>
+              <div className="garage-panel-head">
+                <strong style={{ fontSize: '1.02rem' }}>A Tua Garagem & Troféus</strong>
+                <p style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', margin: '0.16rem 0 0' }}>
+                  Escolhe o teu veículo na estrada e no ranking. Sobe ao Top 5 ou #1 para desbloquear modelos raros!
+                </p>
               </div>
 
               {garageNotice && (
@@ -1014,15 +1000,20 @@ export default function LeaguesView({
                       title={av.unlockHint}
                     >
                       <span className="garage-item-emoji">
-                        <GarageVehicleSvg id={av.id} width={44} height={28} />
+                        <GarageVehicleSvg id={av.id} width={64} height={64} />
                       </span>
                       <span className="garage-item-name">{av.name}</span>
                       <span className="garage-item-meta">
-                        {equipped
-                          ? '✓ Equipado'
-                          : unlocked
-                            ? av.rarity
-                            : `🔒 ${av.unlockHint}`}
+                        {equipped ? (
+                          '✓ Equipado'
+                        ) : unlocked ? (
+                          av.rarity
+                        ) : (
+                          <>
+                            <PixelLockIcon size={11} />
+                            <span>{av.unlockHint}</span>
+                          </>
+                        )}
                       </span>
                     </button>
                   );
@@ -1040,8 +1031,13 @@ export default function LeaguesView({
                         className={`trophy-chip ${count > 0 ? 'earned' : 'locked'}`}
                         title={b.desc}
                       >
-                        <span>{b.emoji}</span>
-                        <span>{b.label}</span>
+                        <span className="trophy-chip-icon">
+                          <TrophyBadgeIcon id={b.id} size={32} />
+                        </span>
+                        <span className="trophy-chip-text">
+                          <span className="trophy-chip-label">{b.label}</span>
+                          {b.criterion && <span className="trophy-chip-criterion">{b.criterion}</span>}
+                        </span>
                         {count > 1 && <span className="trophy-chip-count">×{count}</span>}
                       </span>
                     );
@@ -1147,7 +1143,7 @@ export default function LeaguesView({
                 return (
                   <div className="row-between" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
                     <p className="nudge-hint" style={{ margin: 0 }}>
-                      Toca num jogador para ver troféus e mandar reações 👏🔥👑🐢🤡
+                      Toca num jogador para ver troféus e enviar reações.
                     </p>
                     <a
                       className="btn btn-whatsapp btn-sm"
@@ -1161,26 +1157,27 @@ export default function LeaguesView({
                         })
                       }
                     >
-                      <MessageCircle size={15} />
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{ flexShrink: 0 }}>
+                        <path d="M12.03 2C6.51 2 2.02 6.48 2.02 12c0 1.76.46 3.48 1.34 5L2 22l5.14-1.35A9.96 9.96 0 0 0 12.03 22c5.52 0 10-4.48 10-10S17.55 2 12.03 2zm5.82 14.13c-.24.68-1.42 1.3-1.96 1.38-.5.08-1.14.11-1.84-.11-.42-.14-.97-.32-1.67-.62-2.94-1.27-4.86-4.24-5.01-4.44-.15-.2-1.2-1.6-1.2-3.05s.76-2.16 1.03-2.46c.27-.3.59-.37.78-.37h.56c.18 0 .42-.07.66.5.24.59.83 2.04.9 2.19.08.15.13.32.02.52-.1.2-.15.32-.3.49-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.3.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.36 1.46.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.39-.25.66-.15.27.1 1.72.81 2.01.96.3.15.49.22.56.34.08.13.08.73-.17 1.41z" />
+                      </svg>
                       Partilhar Ranking {pTitle}
                     </a>
                   </div>
                 );
               })()}
-              <div className="table-wrap">
-                <table>
+              <div className="table-wrap ranking-flat-table-wrap">
+                <table className="ranking-flat-table">
                   <thead>
                     <tr>
                       <th>#</th>
                       <th>Jogador</th>
-                      <th>{period === 'streak' ? 'Série' : 'Distância'}</th>
+                      <th style={{ textAlign: 'right' }}>{period === 'streak' ? 'Série' : 'Distância'}</th>
                       <th className="hide-mobile-col">Dias</th>
                       <th className="hide-mobile-col">Melhor série</th>
                     </tr>
                   </thead>
                   <tbody>
                     {sortedGlobal.map((p, idx) => {
-                      const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}`;
                       const isMe = p.id === myRankingId;
                       const rowKey = `global_${p.id}`;
                       const isExpanded = activeNudgeKey === rowKey;
@@ -1192,31 +1189,23 @@ export default function LeaguesView({
                             onClick={() => toggleNudgeRow(rowKey)}
                             title={`Toca para ver troféus de ${p.nickname}`}
                           >
-                            <td style={{ fontWeight: 800, color: 'var(--ink-muted)', whiteSpace: 'nowrap' }}>{medal}</td>
-                            <td style={{ fontWeight: isMe ? 800 : 600 }}>
-                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'nowrap', maxWidth: '100%' }}>
-                                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            <td className="ranking-rank-cell">
+                              {idx < 3 ? <PixelMedalIcon rank={idx + 1} /> : <span>{idx + 1}</span>}
+                            </td>
+                            <td className="ranking-player-cell" style={{ fontWeight: isMe ? 800 : 600 }}>
+                              <span className="ranking-player-inline">
+                                <span className="player-avatar-icon" title={pAv.name} style={{ marginRight: 0 }}>
+                                  <GarageVehicleSvg id={pAv.id} width={32} height={32} />
+                                </span>
+                                <span className="ranking-player-name">
                                   {p.nickname}{isMe ? ' (tu)' : ''}
                                 </span>
                                 {p.isGuest && (
-                                  <span
-                                    style={{
-                                      fontSize: '0.68rem',
-                                      fontWeight: 600,
-                                      color: 'var(--ink-soft)',
-                                      background: 'var(--bg-subtle)',
-                                      padding: '0.08rem 0.38rem',
-                                      borderRadius: '999px',
-                                      whiteSpace: 'nowrap',
-                                      flexShrink: 0,
-                                    }}
-                                  >
-                                    Convidado
-                                  </span>
+                                  <span className="ranking-guest-tag">Convidado</span>
                                 )}
                               </span>
                             </td>
-                            <td style={{ fontWeight: 800, color: 'var(--azulejo)', whiteSpace: 'nowrap' }}>
+                            <td className="ranking-km-cell">
                               {period === 'streak'
                                 ? `${p.streak} dias`
                                 : period === 'today'
@@ -1239,7 +1228,7 @@ export default function LeaguesView({
               </div>
             </>
           )}
-        </div>
+        </section>
       )}
 
       {subtab === 'league_of_leagues' && (

@@ -1003,23 +1003,37 @@ app.get('/api/journeys/:id/reveal', optionalAuth, async (req, res) => {
 
     let rarestSighting = rarestCandidates[0] || null;
 
-    // Build lightweight score distribution for live percentile + resolve who spotted the rarest sighting
+    // Build score distribution using the EXACT same deduplicated player pool & division as GET /api/leagues/global
     let scoreDistribution = [];
     try {
-      const [runsSnap, lbTodaySnap] = await Promise.all([
+      const isSub15Journey = Boolean(journey.isSub15);
+      const isTodayPool = journey.id === latestId || (isSub15Journey && journey.date === todayLisbonStr);
+      const [runsSnap, lbOptedSnap] = await Promise.all([
         db.collection('journeyRuns').where('journeyId', '==', journey.id).limit(400).get(),
-        journey.id === latestId
-          ? db.collection('leaderboardEntries').where('todayDate', '==', todayLisbonStr).limit(400).get()
+        isTodayPool
+          ? db.collection('leaderboardEntries').where('optedIn', '==', true).limit(400).get()
           : Promise.resolve(null),
       ]);
-      const byOwner = new Map();
+
       const lbNickById = new Map();
-      if (lbTodaySnap) {
-        for (const d of lbTodaySnap.docs) {
+      const poolById = new Map();
+
+      if (lbOptedSnap) {
+        for (const d of lbOptedSnap.docs) {
           const p = d.data();
-          if (p.nickname) lbNickById.set(p.ownerId || d.id, p.nickname);
-          if (typeof p.todayKm === 'number' && !byOwner.has(p.ownerId || d.id)) {
-            byOwner.set(p.ownerId || d.id, p.todayKm);
+          const ownerKey = p.ownerId || d.id;
+          if (p.nickname) lbNickById.set(ownerKey, p.nickname);
+          const km = isSub15Journey
+            ? (p.sub15TodayDate === todayLisbonStr ? Number(p.sub15TodayKm) || 0 : 0)
+            : (p.todayDate === todayLisbonStr ? Number(p.todayKm) || 0 : 0);
+          if (km > 0) {
+            poolById.set(ownerKey, {
+              id: ownerKey,
+              nickname: p.nickname || '',
+              isGuest: Boolean(p.isGuest),
+              todayKm: km,
+              allTimeKm: isSub15Journey ? Number(p.sub15AllTimeKm) || km : Number(p.allTimeKm) || km,
+            });
           }
         }
       }
@@ -1029,7 +1043,20 @@ app.get('/api/journeys/:id/reveal', optionalAuth, async (req, res) => {
       for (const d of runsSnap.docs) {
         const r = d.data();
         const ownerKey = r.ownerId || d.id;
-        if (typeof r.totalKm === 'number') byOwner.set(ownerKey, r.totalKm);
+        if (!r.timerOff && typeof r.totalKm === 'number' && r.totalKm > 0) {
+          const prev = poolById.get(ownerKey);
+          if (!prev) {
+            poolById.set(ownerKey, {
+              id: ownerKey,
+              nickname: lbNickById.get(ownerKey) || r.nickname || '',
+              isGuest: Boolean(r.isGuest || String(ownerKey).startsWith('guest_')),
+              todayKm: r.totalKm,
+              allTimeKm: r.totalKm,
+            });
+          } else if (r.totalKm > prev.todayKm) {
+            prev.todayKm = r.totalKm;
+          }
+        }
         if (r.ownerId && Array.isArray(r.answers)) {
           const completedAt = r.completedAt || '';
           for (let qi = 0; qi < r.answers.length; qi++) {
@@ -1044,7 +1071,21 @@ app.get('/api/journeys/:id/reveal', optionalAuth, async (req, res) => {
           }
         }
       }
-      scoreDistribution = Array.from(byOwner.values());
+
+      // Deduplicate by canonical normalized nickname (identical rule to GET /api/leagues/global)
+      const dedupByName = new Map();
+      for (const p of poolById.values()) {
+        const key = normalizePt(String(p.nickname || '').replace(/\s+/g, ' ').trim()) || p.id;
+        const prev = dedupByName.get(key);
+        if (!prev) {
+          dedupByName.set(key, p);
+        } else {
+          const prevScore = (prev.isGuest ? 0 : 1e9) + (prev.todayKm || 0) * 1e4 + (prev.allTimeKm || 0);
+          const curScore = (p.isGuest ? 0 : 1e9) + (p.todayKm || 0) * 1e4 + (p.allTimeKm || 0);
+          if (curScore > prevScore) dedupByName.set(key, p);
+        }
+      }
+      scoreDistribution = Array.from(dedupByName.values()).map((p) => p.todayKm);
 
       if (rarestCandidates.length > 0) {
         let chosen = null;
@@ -1972,7 +2013,7 @@ app.get('/api/leagues/global', async (_req, res) => {
     const dedupLeaderboard = (list) => {
       const byName = new Map();
       for (const p of list) {
-        const key = normalizePt(p.nickname || '') || p.id;
+        const key = normalizePt(String(p.nickname || '').replace(/\s+/g, ' ').trim()) || p.id;
         const prev = byName.get(key);
         if (!prev) {
           byName.set(key, p);
@@ -6684,8 +6725,24 @@ function buildBombDeck(allJourneys, division = 'sub15', recentPromptKeys = []) {
   return [...shuffle(fresh), ...shuffle(seenEarlier)];
 }
 
+function dedupBombPlayers(players = []) {
+  const seenIds = new Set();
+  const seenNames = new Set();
+  const out = [];
+  for (const p of players) {
+    if (!p || !p.id) continue;
+    const normName = normalizePt(String(p.name || '').replace(/\s+/g, ' ').trim());
+    if (seenIds.has(p.id) || (normName && seenNames.has(normName))) continue;
+    seenIds.add(p.id);
+    if (normName) seenNames.add(normName);
+    out.push(p);
+  }
+  return out;
+}
+
 function serializeBombRoom(room) {
   const currentQ = room.deck?.[room.deckIndex] || null;
+  const uniquePlayers = dedupBombPlayers(room.players || []);
   return {
     code: room.code,
     division: room.division,
@@ -6711,7 +6768,7 @@ function serializeBombRoom(room) {
     lastEvent: room.lastEvent || null,
     winnerId: room.winnerId || null,
     winnerName: room.winnerName || null,
-    players: (room.players || []).map((p) => ({
+    players: uniquePlayers.map((p) => ({
       id: p.id,
       name: p.name,
       avatar: p.avatar || '🐓',
@@ -6846,8 +6903,9 @@ async function advanceBombTimeoutIfNeeded(roomRef, room) {
 app.post('/api/bomb/create', async (req, res) => {
   try {
     await ensureSeeded();
-    const nickname = String(req.body?.nickname || '').trim().slice(0, 10);
+    const nickname = String(req.body?.nickname || '').replace(/\s+/g, ' ').trim().slice(0, 12);
     const avatar = String(req.body?.avatar || '🐓').trim().slice(0, 4) || '🐓';
+    const clientId = String(req.body?.clientId || '').trim().slice(0, 48);
     const division = req.body?.division === 'classic' ? 'classic' : 'sub15';
     const baseSeconds = 20;
     const startingLives = [2, 3].includes(Number(req.body?.startingLives)) ? Number(req.body?.startingLives) : 3;
@@ -6897,6 +6955,7 @@ app.post('/api/bomb/create', async (req, res) => {
       players: [
         {
           id: hostPlayerId,
+          clientId: clientId || null,
           name: nickname,
           avatar,
           lives: startingLives,
@@ -6921,53 +6980,78 @@ app.post('/api/bomb/create', async (req, res) => {
 app.post('/api/bomb/:code/join', async (req, res) => {
   try {
     const code = String(req.params.code || '').trim().toUpperCase();
-    const nickname = String(req.body?.nickname || '').trim().slice(0, 10);
+    const nickname = String(req.body?.nickname || '').replace(/\s+/g, ' ').trim().slice(0, 12);
     const avatar = String(req.body?.avatar || '🐓').trim().slice(0, 4) || '🐓';
+    const clientId = String(req.body?.clientId || '').trim().slice(0, 48);
     if (nickname.length < 2) {
       return res.status(400).json({ error: 'Escreve a tua alcunha (mínimo 2 letras).' });
     }
     const ref = db.collection('bombRooms').doc(code);
-    const snap = await ref.get();
-    if (!snap.exists) {
-      return res.status(404).json({ error: 'Sala Bomba não encontrada. Verifica o código!' });
-    }
-    const room = snap.data();
-    if (Date.now() > (room.expiresAtMs || 0)) {
-      return res.status(410).json({ error: 'Esta sala Bomba já expirou. Cria uma nova!' });
-    }
-
-    // Reconnect if a player with the same nickname is already in this room
-    // (prevents duplicate entries when a host/player re-opens their own WhatsApp invite link)
     const normNick = normalizePt(nickname);
-    const existingPlayer = (room.players || []).find(
-      (p) => normalizePt(String(p.name || '').trim()) === normNick
-    );
-    if (existingPlayer) {
-      return res.json({ playerId: existingPlayer.id, reconnected: true, room: serializeBombRoom(room) });
-    }
 
-    if (room.status !== 'lobby') {
-      return res.status(409).json({ error: 'A Bomba já está em jogo! Espera pela próxima ronda.' });
-    }
-    if ((room.players || []).length >= 10) {
-      return res.status(400).json({ error: 'A sala já atingiu o limite de 10 jogadores.' });
-    }
+    const txResult = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) {
+        return { status: 404, error: 'Sala Bomba não encontrada. Verifica o código!' };
+      }
+      const room = snap.data();
+      if (Date.now() > (room.expiresAtMs || 0)) {
+        return { status: 410, error: 'Esta sala Bomba já expirou. Cria uma nova!' };
+      }
 
-    const playerId = `bp_${crypto.randomBytes(6).toString('hex')}`;
-    const players = [
-      ...(room.players || []),
-      {
-        id: playerId,
-        name: nickname,
-        avatar,
-        lives: room.startingLives || 3,
-        totalPasses: 0,
-        rareSaves: 0,
-        wins: 0,
-      },
-    ];
-    await ref.update({ players, updatedAt: new Date().toISOString() });
-    return res.json({ playerId, room: serializeBombRoom({ ...room, players }) });
+      const currentPlayers = dedupBombPlayers(room.players || []);
+      // Reconnect if the same device (clientId) or same normalized nickname is already in this room
+      const existingIdx = currentPlayers.findIndex(
+        (p) =>
+          (clientId && p.clientId && p.clientId === clientId) ||
+          normalizePt(String(p.name || '').replace(/\s+/g, ' ').trim()) === normNick
+      );
+      if (existingIdx >= 0) {
+        const existing = currentPlayers[existingIdx];
+        // In lobby, sync submitted name & avatar so setup name never drifts from result name
+        if (room.status === 'lobby' && (existing.name !== nickname || existing.avatar !== avatar || (!existing.clientId && clientId))) {
+          const updatedPlayers = currentPlayers.map((p, i) =>
+            i === existingIdx ? { ...p, name: nickname, avatar, clientId: clientId || p.clientId || null } : p
+          );
+          tx.update(ref, { players: updatedPlayers, updatedAt: new Date().toISOString() });
+          return { status: 200, playerId: existing.id, reconnected: true, room: { ...room, players: updatedPlayers } };
+        }
+        return { status: 200, playerId: existing.id, reconnected: true, room: { ...room, players: currentPlayers } };
+      }
+
+      if (room.status !== 'lobby') {
+        return { status: 409, error: 'A Bomba já está em jogo! Espera pela próxima ronda.' };
+      }
+      if (currentPlayers.length >= 10) {
+        return { status: 400, error: 'A sala já atingiu o limite de 10 jogadores.' };
+      }
+
+      const playerId = `bp_${crypto.randomBytes(6).toString('hex')}`;
+      const players = [
+        ...currentPlayers,
+        {
+          id: playerId,
+          clientId: clientId || null,
+          name: nickname,
+          avatar,
+          lives: room.startingLives || 3,
+          totalPasses: 0,
+          rareSaves: 0,
+          wins: 0,
+        },
+      ];
+      tx.update(ref, { players, updatedAt: new Date().toISOString() });
+      return { status: 200, playerId, reconnected: false, room: { ...room, players } };
+    });
+
+    if (txResult.status !== 200) {
+      return res.status(txResult.status).json({ error: txResult.error });
+    }
+    return res.json({
+      playerId: txResult.playerId,
+      reconnected: txResult.reconnected,
+      room: serializeBombRoom(txResult.room),
+    });
   } catch (err) {
     console.error('POST /api/bomb/:code/join error:', err);
     return res.status(500).json({ error: 'Erro ao entrar na sala Bomba.' });

@@ -46,8 +46,8 @@ export default function RoadTrack({
       </div>
 
       <div className="scenic-road-endpoints">
-        <span>📍 {startLabel}</span>
-        <span>🏁 {endLabel}</span>
+        <span>{startLabel}</span>
+        <span>{endLabel}</span>
       </div>
 
       <div className="scenic-asphalt">

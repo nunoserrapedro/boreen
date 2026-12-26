@@ -1,13 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Compass, Copy, Check, HelpCircle, MessageCircle, Play, RotateCcw, Send, Users, Zap } from 'lucide-react';
+import { Copy, Check, Play, RotateCcw, Send, Users } from 'lucide-react';
 import { apiFetch } from '../firebase.js';
 import { playChime, playSoftReject } from '../utils/sound.js';
 import { loadGuestNickname, saveGuestNickname } from '../utils/guestStorage.js';
 import { trackEvent } from '../utils/analytics.js';
 import { SheepClassicIcon, SheepJovemIcon } from './ModeIcons.jsx';
 import { BombRooftopScene } from './PortugueseScenes.jsx';
-import { BombAvatarIcon, PastelDeNataLifeIcon } from './VoltinhaArt.jsx';
+import {
+  BombAvatarIcon,
+  MinimalistBombIcon,
+  PastelDeNataLifeIcon,
+  PixelMedalIcon,
+  PixelStreakIcon,
+  WhatsAppMark,
+} from './VoltinhaArt.jsx';
 
 const STORAGE_KEY = 'voltinha_bomb_room_v1';
 const RECENT_PROMPTS_KEY = 'voltinha_bomb_seen_v1';
@@ -154,8 +161,15 @@ function BombExplosionOverlay({ blast }) {
       </div>
       {blast.playerName && (
         <div className="bomb-mega-boom">
-          <div className="bomb-mega-sub">
-            {isElim ? `💀 ${blast.playerName}` : `${blast.playerName} · -1 🥧`}
+          <div className="bomb-mega-sub" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+            {isElim ? (
+              <span>{blast.playerName} · Eliminado</span>
+            ) : (
+              <>
+                <span>{blast.playerName} · -1</span>
+                <PastelDeNataLifeIcon alive size={16} />
+              </>
+            )}
           </div>
         </div>
       )}
@@ -166,54 +180,42 @@ function BombExplosionOverlay({ blast }) {
 
 const BOMB_RULES = [
   {
-    icon: '🥧',
+    kind: 'nata',
     title: '3 Pastéis de Nata · Último sobrevivente',
-    text: 'Cada jogador começa com 3 🥧 (vidas). Não há número fixo de rondas — se o tempo acabar contigo, perdes 1 🥧 (0 🥧 = eliminado).',
+    text: 'Cada jogador começa com 3 pastéis de nata (vidas). Não há número fixo de rondas — se o tempo acabar contigo, perdes 1 vida (0 = eliminado).',
   },
   {
-    icon: '💣',
+    kind: 'bomb',
     title: '20 segundos · Passa sem repetir',
     text: 'Escreve uma resposta válida para passar a bomba. Cada passe encurta o tempo (-0,5s até 8s) e não podes repetir respostas.',
   },
   {
-    icon: '⚡',
-    title: 'Resposta rara recupera +1 🥧',
-    text: 'Acertar numa resposta rara (75–100 km) devolve-te 1 Pastel de Nata (até ao máximo de 3 🥧).',
+    kind: 'streak',
+    title: 'Resposta rara recupera +1 nata',
+    text: 'Acertar numa resposta rara (75–100 km) devolve-te 1 Pastel de Nata (até ao máximo de 3).',
   },
   {
-    icon: '🔄',
+    kind: 'round',
     title: 'Nova pergunta após cada explosão',
     text: 'Sempre que a bomba explode, muda a categoria e a bomba passa ao próximo jogador vivo.',
   },
 ];
 
+function BombRuleIcon({ kind }) {
+  if (kind === 'nata') return <PastelDeNataLifeIcon alive size={16} />;
+  if (kind === 'bomb') return <MinimalistBombIcon size={32} className="bomb-rule-sprite" />;
+  if (kind === 'streak') return <PixelStreakIcon size={16} />;
+  return <RotateCcw size={16} style={{ color: 'var(--azulejo)', flexShrink: 0 }} />;
+}
+
 function BombRulesBox({ compact = false }) {
   return (
-    <div
-      style={{
-        display: 'grid',
-        gridTemplateColumns: compact ? '1fr' : 'repeat(auto-fit, minmax(220px, 1fr))',
-        gap: compact ? '0.45rem' : '0.55rem',
-        padding: compact ? '0.7rem 0.8rem' : '0',
-        borderRadius: compact ? '12px' : '0',
-        background: compact ? 'var(--bg-subtle)' : 'transparent',
-        border: compact ? '1px solid var(--border)' : 'none',
-      }}
-    >
+    <div className={`bomb-rules-flat ${compact ? 'compact' : ''}`}>
       {BOMB_RULES.map((r) => (
-        <div
-          key={r.title}
-          style={{
-            display: 'flex',
-            alignItems: 'flex-start',
-            gap: '0.55rem',
-            padding: compact ? '0.15rem 0' : '0.62rem 0.72rem',
-            borderRadius: compact ? '0' : '12px',
-            background: compact ? 'transparent' : 'var(--bg-subtle)',
-            border: compact ? 'none' : '1px solid var(--border)',
-          }}
-        >
-          <span style={{ fontSize: '0.95rem', lineHeight: 1.25, flexShrink: 0 }}>{r.icon}</span>
+        <div key={r.title} className="bomb-rules-row">
+          <span className="bomb-rules-icon">
+            <BombRuleIcon kind={r.kind} />
+          </span>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--ink)', lineHeight: 1.25 }}>
               {r.title}
@@ -283,6 +285,21 @@ function saveBombSession(data) {
   } catch {}
 }
 
+const BOMB_CLIENT_KEY = 'voltinha_bomb_client_id_v1';
+
+function getBombClientId() {
+  try {
+    let id = localStorage.getItem(BOMB_CLIENT_KEY);
+    if (!id) {
+      id = `bc_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`;
+      localStorage.setItem(BOMB_CLIENT_KEY, id);
+    }
+    return id;
+  } catch {
+    return '';
+  }
+}
+
 export default function BombPartyView({ initialCode = '', profile }) {
   const normInitial = String(initialCode || '').trim().toUpperCase();
   const saved = loadSavedBombSession();
@@ -293,8 +310,9 @@ export default function BombPartyView({ initialCode = '', profile }) {
 
   // Create / Join form state
   const [nickname, setNickname] = useState(() =>
-    String(profile?.nickname || loadGuestNickname() || '').trim().slice(0, 10)
+    String(profile?.nickname || loadGuestNickname() || '').replace(/\s+/g, ' ').trim().slice(0, 12)
   );
+  const nicknameTouchedRef = useRef(false);
   const [avatar, setAvatar] = useState(() => loadSavedAvatar());
   const [joinCode, setJoinCode] = useState(normInitial || '');
   const [division, setDivision] = useState('sub15'); // Default Jovem Sub-15 for instant teen/family energy!
@@ -305,6 +323,15 @@ export default function BombPartyView({ initialCode = '', profile }) {
   const [showRules, setShowRules] = useState(false);
   const [entryTab, setEntryTab] = useState(normInitial ? 'join' : 'create');
   const [boomBlast, setBoomBlast] = useState(null);
+
+  // Sync signed-in profile nickname if it arrives after mount and user hasn't typed yet
+  useEffect(() => {
+    if (nicknameTouchedRef.current) return;
+    const profNick = String(profile?.nickname || '').replace(/\s+/g, ' ').trim().slice(0, 12);
+    if (profNick && !nickname) {
+      setNickname(profNick);
+    }
+  }, [profile?.nickname, nickname]);
 
   // Active gameplay state
   const [guess, setGuess] = useState('');
@@ -453,7 +480,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
 
   async function handleCreate(e) {
     e.preventDefault();
-    const clean = nickname.trim().slice(0, 10);
+    const clean = nickname.replace(/\s+/g, ' ').trim().slice(0, 12);
     if (clean.length < 2) {
       setError('Escreve a tua alcunha (mínimo 2 letras).');
       return;
@@ -468,6 +495,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
         body: JSON.stringify({
           nickname: clean,
           avatar,
+          clientId: getBombClientId(),
           division,
           baseSeconds,
           startingLives: 3,
@@ -477,7 +505,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
       setPlayerId(res.playerId);
       setRoomCode(res.room.code);
       setRoom(res.room);
-      saveBombSession({ code: res.room.code, playerId: res.playerId });
+      saveBombSession({ code: res.room.code, playerId: res.playerId, nickname: clean });
       trackEvent('bomb_room_created', { mode: division });
     } catch (err) {
       setError(err.message || 'Erro ao criar sala Bomba.');
@@ -488,7 +516,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
 
   async function handleJoin(e) {
     e.preventDefault();
-    const clean = nickname.trim().slice(0, 10);
+    const clean = nickname.replace(/\s+/g, ' ').trim().slice(0, 12);
     const code = joinCode.trim().toUpperCase();
     if (clean.length < 2 || code.length < 4) {
       setError('Preenche o código da sala e a tua alcunha.');
@@ -501,12 +529,12 @@ export default function BombPartyView({ initialCode = '', profile }) {
       saveAvatar(avatar);
       const res = await apiFetch(`/api/bomb/${encodeURIComponent(code)}/join`, {
         method: 'POST',
-        body: JSON.stringify({ nickname: clean, avatar }),
+        body: JSON.stringify({ nickname: clean, avatar, clientId: getBombClientId() }),
       });
       setPlayerId(res.playerId);
       setRoomCode(res.room.code);
       setRoom(res.room);
-      saveBombSession({ code: res.room.code, playerId: res.playerId });
+      saveBombSession({ code: res.room.code, playerId: res.playerId, nickname: clean });
       trackEvent('bomb_room_joined', { mode: res.room.division });
     } catch (err) {
       setError(err.message || 'Não foi possível entrar na sala.');
@@ -616,11 +644,11 @@ export default function BombPartyView({ initialCode = '', profile }) {
           </div>
         )}
 
-        <div className="card stack-sm" style={{ padding: '0.9rem' }}>
+        <section className="bomb-setup-flat stack-sm">
           <div className="stack-xs">
             <label
               htmlFor="bomb-nick-input"
-              style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--ink)' }}
+              style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--ink)' }}
             >
               O teu nome
             </label>
@@ -629,8 +657,11 @@ export default function BombPartyView({ initialCode = '', profile }) {
               className="input"
               placeholder="Alcunha (máx. 10 letras)"
               value={nickname}
-              onChange={(e) => setNickname(e.target.value.slice(0, 10))}
-              maxLength={10}
+              onChange={(e) => {
+                nicknameTouchedRef.current = true;
+                setNickname(e.target.value.slice(0, 12));
+              }}
+              maxLength={12}
               required
             />
           </div>
@@ -652,7 +683,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
                   }}
                   title={a.label}
                 >
-                  <BombAvatarIcon avatar={a.icon} size={30} />
+                  <BombAvatarIcon avatar={a.icon} size={32} />
                   <span className="pt-avatar-micro-label">{a.label}</span>
                 </button>
               );
@@ -712,21 +743,21 @@ export default function BombPartyView({ initialCode = '', profile }) {
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                 maxLength={8}
-                  required
-                  style={{
-                    letterSpacing: joinCode ? '0.16em' : 'normal',
-                    fontWeight: joinCode ? 800 : 500,
-                    textTransform: joinCode ? 'uppercase' : 'none',
-                    textAlign: 'center',
-                  }}
-                />
+                required
+                style={{
+                  letterSpacing: joinCode ? '0.16em' : 'normal',
+                  fontWeight: joinCode ? 800 : 500,
+                  textTransform: joinCode ? 'uppercase' : 'none',
+                  textAlign: 'center',
+                }}
+              />
               <button type="submit" className="btn btn-terracotta btn-lg" disabled={busy}>
                 <Users size={15} />
                 {busy ? 'A entrar…' : 'Entrar na Sala'}
               </button>
             </form>
           )}
-        </div>
+        </section>
       </div>
     );
   }
@@ -741,10 +772,11 @@ export default function BombPartyView({ initialCode = '', profile }) {
 
   if (room.status === 'lobby') {
     return (
-      <div className="card stack-md">
+      <section className="bomb-lobby-flat stack-md">
         <div className="row-between" style={{ flexWrap: 'wrap', gap: '0.5rem' }}>
-          <span className="category-tag">
-            💣 SALA BOMBA · {room.division === 'sub15' ? 'JOVEM' : 'CLÁSSICO'}
+          <span className="category-tag" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+            <MinimalistBombIcon size={32} className="bomb-inline-sprite" />
+            <span>SALA BOMBA · {room.division === 'sub15' ? 'JOVEM' : 'CLÁSSICO'}</span>
           </span>
           <div className="row" style={{ gap: '0.55rem' }}>
             <button
@@ -754,7 +786,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
             >
               {showRules ? 'Fechar regras' : 'Como jogar'}
             </button>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={handleLeave}>
+            <button type="button" className="krillion-link-btn" onClick={handleLeave}>
               Sair
             </button>
           </div>
@@ -763,33 +795,47 @@ export default function BombPartyView({ initialCode = '', profile }) {
         {showRules && <BombRulesBox compact />}
 
         <div style={{ textAlign: 'center', padding: '0.25rem 0' }}>
-          <div style={{ fontSize: '0.7rem', color: 'var(--ink-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-            Código da Sala · 3 🥧 vidas · 20s
+          <div
+            style={{
+              fontSize: '0.72rem',
+              color: 'var(--ink-muted)',
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: '0.08em',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.3rem',
+            }}
+          >
+            <span>Código da Sala · 3</span>
+            <PastelDeNataLifeIcon alive size={16} />
+            <span>· 20s</span>
           </div>
           <div style={{ fontSize: '1.85rem', fontWeight: 800, letterSpacing: '0.16em', color: 'var(--ink)', fontVariantNumeric: 'tabular-nums' }}>
             {room.code}
           </div>
-          <div className="row" style={{ justifyContent: 'center', gap: '0.45rem', marginTop: '0.45rem', flexWrap: 'wrap' }}>
+          <div className="row" style={{ justifyContent: 'center', gap: '0.65rem', marginTop: '0.5rem', flexWrap: 'wrap' }}>
             <a
               href={waInviteHref}
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn-whatsapp btn-sm"
             >
-              <MessageCircle size={14} />
+              <WhatsAppMark size={15} />
               Convidar no WhatsApp
             </a>
             <button
               type="button"
-              className="btn btn-secondary btn-sm"
+              className="krillion-link-btn"
               onClick={() => {
                 navigator.clipboard?.writeText(inviteUrl);
                 setCopiedCode(true);
                 setTimeout(() => setCopiedCode(false), 2000);
               }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
             >
-              {copiedCode ? <Check size={13} /> : <Copy size={13} />}
-              {copiedCode ? 'Link copiado!' : 'Copiar link'}
+              {copiedCode ? <Check size={14} /> : <Copy size={14} />}
+              {copiedCode ? 'Link copiado' : 'Copiar link'}
             </button>
           </div>
         </div>
@@ -798,26 +844,28 @@ export default function BombPartyView({ initialCode = '', profile }) {
           <div style={{ fontWeight: 700, fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
             Jogadores na sala ({room.players.length}/10)
           </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
             {room.players.map((p) => (
               <span
                 key={p.id}
                 className="km-badge"
                 style={{
-                  background: p.id === playerId ? 'var(--terracotta-soft)' : 'var(--bg-subtle)',
+                  background: p.id === playerId ? 'var(--terracotta-soft)' : 'var(--surface)',
                   color: p.id === playerId ? 'var(--terracotta)' : 'var(--ink)',
-                  border: p.id === playerId ? '1px solid rgba(196, 75, 39, 0.28)' : '1px solid var(--border)',
-                  padding: '0.26rem 0.62rem',
-                  fontSize: '0.82rem',
+                  border: p.id === playerId ? '1px solid rgba(232, 80, 43, 0.35)' : '1px solid var(--border)',
+                  padding: '0.3rem 0.65rem',
+                  fontSize: '0.84rem',
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '0.32rem',
+                  gap: '0.35rem',
                 }}
               >
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.32rem' }}>
-                  {p.id === room.hostPlayerId ? '👑' : null}
-                  <BombAvatarIcon avatar={p.avatar || '🐓'} size={20} />
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <BombAvatarIcon avatar={p.avatar || '🐓'} size={32} className="bomb-chip-avatar" />
                   <span>{p.name}</span>
+                  {p.id === room.hostPlayerId && (
+                    <span className="ranking-guest-tag">Anfitrião</span>
+                  )}
                 </span>
                 {room.hostPlayerId === playerId && p.id !== playerId && (
                   <button
@@ -831,7 +879,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
                       padding: '0 0.1rem',
                       color: 'var(--ink-soft)',
                       cursor: 'pointer',
-                      fontSize: '0.86rem',
+                      fontSize: '0.9rem',
                       lineHeight: 1,
                     }}
                   >
@@ -852,25 +900,24 @@ export default function BombPartyView({ initialCode = '', profile }) {
             onClick={handleStart}
             disabled={busy || room.players.length < 2}
           >
-            💣 {room.players.length < 2 ? 'À espera de pelo menos 2 jogadores…' : 'Lançar a Bomba!'}
+            <MinimalistBombIcon size={32} className="bomb-btn-sprite" />
+            <span>{room.players.length < 2 ? 'À espera de pelo menos 2 jogadores…' : 'Lançar a Bomba!'}</span>
           </button>
         ) : (
           <div
             style={{
               textAlign: 'center',
-              fontSize: '0.84rem',
+              fontSize: '0.86rem',
               color: 'var(--ink-muted)',
-              padding: '0.55rem 0.75rem',
-              borderRadius: '10px',
-              background: 'var(--bg-subtle)',
-              border: '1px solid var(--border)',
+              padding: '0.6rem 0.75rem',
+              borderTop: '1px solid var(--border)',
               fontWeight: 600,
             }}
           >
-            ⏳ À espera que 👑 {(room.players || []).find((p) => p.id === room.hostPlayerId)?.name || 'o anfitrião'} lance a Bomba…
+            À espera que {(room.players || []).find((p) => p.id === room.hostPlayerId)?.name || 'o anfitrião'} lance a Bomba…
           </div>
         )}
-      </div>
+      </section>
     );
   }
 
@@ -889,74 +936,75 @@ export default function BombPartyView({ initialCode = '', profile }) {
     return (
       <>
         <BombExplosionOverlay blast={boomBlast} />
-        <div className="card stack-md" style={{ textAlign: 'center' }}>
-        <div style={{ fontSize: '2rem', lineHeight: 1 }}>👑</div>
-        <h2 style={{ fontSize: '1.35rem', margin: 0 }}>
-          {room.winnerName ? `${room.winnerName} sobreviveu à Bomba!` : 'Fim da Partida!'}
-        </h2>
-        {room.lastEvent?.message && (
-          <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)', margin: 0 }}>{room.lastEvent.message}</p>
-        )}
-
-        <div className="stack-sm" style={{ textAlign: 'left' }}>
-          {sorted.map((p, idx) => (
-            <div
-              key={p.id}
-              className="row-between"
-              style={{
-                padding: '0.58rem 0.8rem',
-                borderRadius: '12px',
-                background: idx === 0 ? 'var(--terracotta-soft)' : 'var(--bg-subtle)',
-                border: idx === 0 ? '1px solid rgba(232, 80, 43, 0.25)' : '1px solid var(--border)',
-              }}
-            >
-              <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '0.38rem' }}>
-                <span>{idx === 0 ? '👑' : `${idx + 1}.`}</span>
-                <BombAvatarIcon avatar={p.avatar || '🐓'} size={22} />
-                <span>{p.name} {p.id === playerId ? '(Tu)' : ''}</span>
-              </strong>
-              <span style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
-                {p.totalPasses} {p.totalPasses === 1 ? 'passe' : 'passes'} {p.rareSaves > 0 ? `· ⚡${p.rareSaves}` : ''} · 🏆 {p.wins}
-              </span>
-            </div>
-          ))}
-        </div>
-
-        <div className="stack-sm">
-          <a
-            href={`https://api.whatsapp.com/send?text=${encodeURIComponent(waWinText)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn btn-whatsapp"
-          >
-            <MessageCircle size={16} />
-            Partilhar resultado no WhatsApp
-          </a>
-          {room.hostPlayerId === playerId ? (
-            <button type="button" className="btn btn-terracotta" onClick={handleStart} disabled={busy}>
-              <RotateCcw size={16} />
-              {busy ? 'A lançar…' : '💣 Nova Partida!'}
-            </button>
-          ) : (
-            <div
-              style={{
-                fontSize: '0.82rem',
-                color: 'var(--ink-muted)',
-                padding: '0.5rem 0.7rem',
-                borderRadius: '10px',
-                background: 'var(--bg-subtle)',
-                border: '1px solid var(--border)',
-                fontWeight: 600,
-              }}
-            >
-              ⏳ À espera que 👑 {(room.players || []).find((p) => p.id === room.hostPlayerId)?.name || 'o anfitrião'} lance uma nova partida…
-            </div>
+        <section className="bomb-finished-flat stack-md" style={{ textAlign: 'center' }}>
+          <div style={{ display: 'flex', justifyContent: 'center' }}>
+            <PixelMedalIcon rank={1} />
+          </div>
+          <h2 style={{ fontSize: '1.35rem', margin: 0 }}>
+            {room.winnerName ? `${room.winnerName} sobreviveu à Bomba!` : 'Fim da Partida!'}
+          </h2>
+          {room.lastEvent?.message && (
+            <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)', margin: 0 }}>{room.lastEvent.message}</p>
           )}
-          <button type="button" className="btn btn-secondary btn-sm" onClick={handleLeave}>
-            Sair da sala
-          </button>
-        </div>
-        </div>
+
+          <div className="bomb-standings-flat" style={{ textAlign: 'left' }}>
+            {sorted.map((p, idx) => (
+              <div
+                key={p.id}
+                className={`bomb-standing-row ${idx === 0 ? 'winner' : ''}`}
+              >
+                <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', minWidth: 0 }}>
+                  <span style={{ width: '32px', display: 'inline-flex', justifyContent: 'center', flexShrink: 0 }}>
+                    {idx < 3 ? <PixelMedalIcon rank={idx + 1} /> : `${idx + 1}.`}
+                  </span>
+                  <BombAvatarIcon avatar={p.avatar || '🐓'} size={32} />
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {p.name} {p.id === playerId ? '(Tu)' : ''}
+                  </span>
+                </strong>
+                <span style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', fontWeight: 600, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: '0.28rem' }}>
+                  <span>{p.totalPasses} {p.totalPasses === 1 ? 'passe' : 'passes'}</span>
+                  {p.rareSaves > 0 && (
+                    <>
+                      <span>·</span>
+                      <PixelStreakIcon size={16} />
+                      <span>{p.rareSaves}</span>
+                    </>
+                  )}
+                  <span>· {p.wins} {p.wins === 1 ? 'vitória' : 'vitórias'}</span>
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="stack-sm">
+            {room.hostPlayerId === playerId ? (
+              <button type="button" className="btn btn-terracotta btn-lg" onClick={handleStart} disabled={busy}>
+                <RotateCcw size={16} />
+                {busy ? 'A lançar…' : 'Nova Partida'}
+              </button>
+            ) : (
+              <div style={{ fontSize: '0.84rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
+                À espera que {(room.players || []).find((p) => p.id === room.hostPlayerId)?.name || 'o anfitrião'} lance uma nova partida…
+              </div>
+            )}
+            <div className="row" style={{ justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+              <a
+                href={`https://api.whatsapp.com/send?text=${encodeURIComponent(waWinText)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="krillion-link-btn"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.32rem', color: '#128C7E' }}
+              >
+                <WhatsAppMark size={15} />
+                Partilhar no WhatsApp
+              </a>
+              <button type="button" className="krillion-link-btn" onClick={handleLeave}>
+                Sair da sala
+              </button>
+            </div>
+          </div>
+        </section>
       </>
     );
   }
@@ -1013,7 +1061,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
               className={`bomb-player-chip ${isActive ? 'active' : ''} ${!p.alive ? 'dead' : ''}`}
             >
               {isActive && <span className="bomb-chip-dot" aria-hidden="true" />}
-              <BombAvatarIcon avatar={p.avatar || '🐓'} size={20} />
+              <BombAvatarIcon avatar={p.avatar || '🐓'} size={32} className="bomb-chip-avatar" />
               <span className="bomb-chip-name">{p.name}</span>
               <span
                 className="bomb-chip-hearts"
@@ -1057,14 +1105,14 @@ export default function BombPartyView({ initialCode = '', profile }) {
           </svg>
           <div className="bomb-dial-core">
             <span className="bomb-dial-sec">{Math.ceil(timeLeft)}</span>
-            <span className="bomb-dial-unit">💣 seg</span>
+            <span className="bomb-dial-unit">seg</span>
           </div>
         </div>
 
         {/* Turn Interaction */}
         {mePlayer && !mePlayer.alive ? (
           <p className="bomb-status-line">
-            💀 Eliminado · a bomba está com <strong>{activePlayer?.name || '…'}</strong>
+            Eliminado · a bomba está com <strong>{activePlayer?.name || '…'}</strong>
           </p>
         ) : isMyTurn ? (
           <div className="bomb-turn-input-wrap">

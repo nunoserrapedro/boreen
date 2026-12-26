@@ -31,6 +31,7 @@ import PlayView from './components/PlayView.jsx';
 import LeaguesView from './components/LeaguesView.jsx';
 import LiveRoomView from './components/LiveRoomView.jsx';
 import BombPartyView from './components/BombPartyView.jsx';
+import BombFabOverlay from './components/BombFabOverlay.jsx';
 import { ArchiveView, MoreView } from './components/ArchiveAndGuideView.jsx';
 import LegalPages from './components/LegalPages.jsx';
 import { ANIMALS } from './data/animals.js';
@@ -490,7 +491,15 @@ export default function App() {
                 className="streak-chip streak-chip-yellow"
                 title={`Melhor série: ${profile?.bestStreak || profile.streak} dias · Folgas guardadas: ${profile?.restDaysBanked || 0}/2`}
               >
-                <Zap size={14} fill="#FFC22E" stroke="#B7791F" /> {profile.streak}
+                <img
+                  src="/images/sprites/ico_streak.png"
+                  alt=""
+                  width={32}
+                  height={32}
+                  className="pt-pixel-sprite pt-pixel-sprite-compact"
+                  aria-hidden="true"
+                />{' '}
+                {profile.streak}
               </span>
             )}
             {user ? (
@@ -499,7 +508,14 @@ export default function App() {
                 onClick={() => navigateTab('more')}
                 title={user.email || ''}
               >
-                <User size={14} style={{ flexShrink: 0 }} />
+                <img
+                  src="/images/sprites/ico_profile.png"
+                  alt=""
+                  width={32}
+                  height={32}
+                  className="pt-pixel-sprite pt-pixel-sprite-compact"
+                  aria-hidden="true"
+                />
                 <span className="header-user-name">
                   {(profile?.nickname || user.displayName || 'Conta').split(' ')[0]}
                 </span>
@@ -725,50 +741,100 @@ export default function App() {
           </div>
         </footer>
         )}
+        {tab !== 'family' && (
+          <BombFabOverlay
+            onLaunch={() => navigateTab('family')}
+            soundEnabled={profile?.soundEnabled !== false}
+          />
+        )}
       </main>
 
       <nav className="mobile-nav" aria-label="Navegação móvel">
-        <button
-          className={`mobile-nav-btn ${tab === 'today' ? 'active' : ''}`}
-          onClick={() => {
-            setActiveArchiveJourney(null);
-            navigateTab('today');
-          }}
-        >
-          <Compass size={19} />
-          Hoje
-        </button>
-        <button
-          className={`mobile-nav-btn mobile-nav-bomb ${tab === 'family' ? 'active' : ''}`}
-          onClick={() => navigateTab('family')}
-        >
-          <span className="mobile-nav-icon-wrap">
-            <MinimalistBombIcon size={19} />
-            <span className="mobile-nav-novo">Novo</span>
-          </span>
-          Bomba
-        </button>
-        <button
-          className={`mobile-nav-btn ${tab === 'leagues' ? 'active' : ''}`}
-          onClick={() => navigateTab('leagues')}
-        >
-          <Trophy size={19} />
-          Ranking
-        </button>
-        <button
-          className={`mobile-nav-btn ${tab === 'archive' ? 'active' : ''}`}
-          onClick={() => navigateTab('archive')}
-        >
-          <Archive size={19} />
-          Arquivo
-        </button>
-        <button
-          className={`mobile-nav-btn ${tab === 'more' ? 'active' : ''}`}
-          onClick={() => setMenuOpen(true)}
-        >
-          <Menu size={19} />
-          Menu
-        </button>
+        {(() => {
+          const inact = visualTheme === 'dark' ? 'inactive_dark' : 'inactive_light';
+          const navSrc = (key, active) =>
+            `/images/sprites/nav_${key}_${active ? 'active' : inact}.png`;
+          return (
+            <>
+              <button
+                className={`mobile-nav-btn ${tab === 'today' ? 'active' : ''}`}
+                onClick={() => {
+                  setActiveArchiveJourney(null);
+                  navigateTab('today');
+                }}
+              >
+                <img
+                  src={navSrc('hoje', tab === 'today')}
+                  alt=""
+                  width={32}
+                  height={32}
+                  className="pt-pixel-sprite pt-nav-sprite"
+                  aria-hidden="true"
+                />
+                Hoje
+              </button>
+              <button
+                className={`mobile-nav-btn mobile-nav-bomb ${tab === 'family' ? 'active' : ''}`}
+                onClick={() => navigateTab('family')}
+              >
+                <span className="mobile-nav-icon-wrap">
+                  <img
+                    src={navSrc('bomba', tab === 'family')}
+                    alt=""
+                    width={32}
+                    height={32}
+                    className="pt-pixel-sprite pt-nav-sprite"
+                    aria-hidden="true"
+                  />
+                  <span className="mobile-nav-novo">Novo</span>
+                </span>
+                Bomba
+              </button>
+              <button
+                className={`mobile-nav-btn ${tab === 'leagues' ? 'active' : ''}`}
+                onClick={() => navigateTab('leagues')}
+              >
+                <img
+                  src={navSrc('ranking', tab === 'leagues')}
+                  alt=""
+                  width={32}
+                  height={32}
+                  className="pt-pixel-sprite pt-nav-sprite"
+                  aria-hidden="true"
+                />
+                Ranking
+              </button>
+              <button
+                className={`mobile-nav-btn ${tab === 'archive' ? 'active' : ''}`}
+                onClick={() => navigateTab('archive')}
+              >
+                <img
+                  src={navSrc('arquivo', tab === 'archive')}
+                  alt=""
+                  width={32}
+                  height={32}
+                  className="pt-pixel-sprite pt-nav-sprite"
+                  aria-hidden="true"
+                />
+                Arquivo
+              </button>
+              <button
+                className={`mobile-nav-btn ${tab === 'more' || menuOpen ? 'active' : ''}`}
+                onClick={() => setMenuOpen(true)}
+              >
+                <img
+                  src={navSrc('menu', tab === 'more' || menuOpen)}
+                  alt=""
+                  width={32}
+                  height={32}
+                  className="pt-pixel-sprite pt-nav-sprite"
+                  aria-hidden="true"
+                />
+                Menu
+              </button>
+            </>
+          );
+        })()}
       </nav>
 
       {/* Krillion-style Apple-minimalist Slide-Over Menu (hides all secondary details cleanly) */}

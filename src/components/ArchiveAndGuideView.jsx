@@ -56,33 +56,36 @@ export function ArchiveView({ journeys, user, appConfig = {}, onRequireSignIn, o
   if (inspecting) {
     return (
       <div className="stack-md">
-        <div className="row-between">
-          <div>
+        <div className="row-between" style={{ alignItems: 'flex-start', gap: '0.5rem' }}>
+          <div style={{ minWidth: 0 }}>
             <span className="category-tag">
               Arquivo · {inspecting.journey.badgeLabel || `Voltinha #${String(inspecting.journey.number).padStart(3, '0')}`}
             </span>
-            <h1 style={{ fontSize: '1.7rem' }}>{inspecting.journey.theme || inspecting.journey.route?.name}</h1>
+            <h1 style={{ fontSize: '1.4rem', margin: '0.25rem 0 0' }}>{inspecting.journey.theme || inspecting.journey.route?.name}</h1>
           </div>
-          <button className="btn btn-secondary" onClick={() => setInspecting(null)}>
-            Voltar ao arquivo
+          <button type="button" className="krillion-link-btn" onClick={() => setInspecting(null)} style={{ flexShrink: 0, paddingTop: '0.25rem' }}>
+            Voltar
           </button>
         </div>
-        {inspecting.questions.map((q) => (
-          <div key={q.index} className="card stack-sm">
-            <div className="category-tag">{q.index + 1}. {q.category}</div>
-            <h3 style={{ fontSize: '1.15rem' }}>{q.prompt}</h3>
-            <div className="answer-tier-grid">
-              {q.answers.map((a) => (
-                <span key={a.name} className="answer-chip">
-                  {a.animal.emoji} {a.name}{' '}
-                  <strong style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
-                    {a.km} km{a.percent !== null && a.percent !== undefined ? ` · ${a.percent}%` : ''}
-                  </strong>
-                </span>
-              ))}
+        <section className="archive-inspect-flat">
+          {inspecting.questions.map((q) => (
+            <div key={q.index} className="archive-inspect-item stack-sm">
+              <div className="category-tag">{q.index + 1}. {q.category}</div>
+              <h3 style={{ fontSize: '1.05rem', margin: 0 }}>{q.prompt}</h3>
+              <div className="answer-tier-grid">
+                {q.answers.map((a) => (
+                  <span key={a.name} className="answer-chip" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <FaunaIcon id={a.animal?.id} size={32} />
+                    <span>{a.name}</span>
+                    <strong style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}>
+                      {a.km} km{a.percent !== null && a.percent !== undefined ? ` · ${a.percent}%` : ''}
+                    </strong>
+                  </span>
+                ))}
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </section>
         <AdSenseSlot config={appConfig} placement="archive" />
       </div>
     );
@@ -90,12 +93,17 @@ export function ArchiveView({ journeys, user, appConfig = {}, onRequireSignIn, o
 
   return (
     <div className="stack-md">
-      <h1 style={{ fontSize: '1.45rem', margin: 0 }}>Arquivo</h1>
+      <div className="stack-xs">
+        <h1 style={{ fontSize: '1.45rem', margin: 0 }}>Arquivo</h1>
+        <p style={{ fontSize: '0.88rem', color: 'var(--ink-muted)', margin: 0 }}>
+          Edições anteriores e packs especiais.
+        </p>
+      </div>
       <LighthouseArchiveScene />
 
-      {loadingInspect && <div className="card">A carregar respostas…</div>}
+      {loadingInspect && <div style={{ fontSize: '0.9rem', color: 'var(--ink-muted)', padding: '0.5rem 0' }}>A carregar respostas…</div>}
 
-      <div className="card archive-flat-list">
+      <section className="archive-flat-list" aria-label="Lista de edições do arquivo">
         {(journeys || []).map((j) => {
           const rawPrefix = j.badgeLabel ? j.badgeLabel : `#${String(j.number).padStart(3, '0')}`;
           const editionPrefix = String(rawPrefix)
@@ -132,7 +140,7 @@ export function ArchiveView({ journeys, user, appConfig = {}, onRequireSignIn, o
                 )}
               </div>
               <div className="archive-compact-foot">
-                <span style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
+                <span style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
                   {j.completed ? 'Concluída' : j.isToday ? 'Em curso hoje' : j.dateStr || j.routeName}
                   {' · '}
                   {j.totalPlayers} {j.totalPlayers === 1 ? 'viajante' : 'viajantes'}
@@ -153,7 +161,7 @@ export function ArchiveView({ journeys, user, appConfig = {}, onRequireSignIn, o
             </div>
           );
         })}
-      </div>
+      </section>
 
       <AdSenseSlot config={appConfig} placement="archive" />
     </div>

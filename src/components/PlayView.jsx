@@ -38,7 +38,6 @@ import {
   ViralSharePanel,
 } from './ViralShareAndDuel.jsx';
 import DailyReminderCard from './DailyReminderCard.jsx';
-import BombFabOverlay from './BombFabOverlay.jsx';
 
 const QUESTION_SECONDS = 30;
 const SUB15_QUESTION_SECONDS = 45;
@@ -616,7 +615,6 @@ export default function PlayView({
                   className="btn btn-terracotta btn-lg hero-play-btn hero-play-standalone"
                   onClick={startJourney}
                 >
-                  <Compass size={20} />
                   {matchingChallenge
                     ? 'Aceitar desafio'
                     : isSub15
@@ -624,7 +622,7 @@ export default function PlayView({
                       : journey.isSpecial
                         ? `Jogar ${journey.badgeLabel || 'Especial'}`
                         : 'Jogar hoje'}
-                  <ArrowRight size={18} />
+                  <span aria-hidden="true">→</span>
                 </button>
               )}
 
@@ -647,37 +645,24 @@ export default function PlayView({
           </div>
         </div>
 
-        {/* Breathable editorial Portugal map showing today's route */}
-        <div className="card intro-route-map-card">
+        {/* Vertical winding pixel-art road showing today's route — flat section, no outer card */}
+        <section className="intro-route-section">
           <div className="intro-route-map-head">
             <div>
               <div className="intro-route-map-kicker">Percurso de hoje</div>
               <div className="intro-route-map-title">{journey.route?.name || 'Voltinha por Portugal'}</div>
             </div>
-            {(journey.route?.landmarks || []).length >= 2 && (
-              <span className="intro-route-map-ends">
-                {journey.route.landmarks[0].name} → {journey.route.landmarks[journey.route.landmarks.length - 1].name}
-              </span>
-            )}
           </div>
-          <div className="intro-route-map-stage">
-            <PortugalRouteMap
-              routeId={journey.routeId}
-              km={
-                interruptedRun
-                  ? interruptedRun.answers.reduce((s, a) => s + (a?.km || 0), 0)
-                  : 0
-              }
-            />
-          </div>
-          {(journey.route?.landmarks || []).length > 0 && (
-            <div className="intro-route-map-stops">
-              {journey.route.landmarks.map((lm) => lm.name).join(' · ')}
-            </div>
-          )}
-        </div>
+          <PortugalRouteMap
+            routeId={journey.routeId}
+            km={
+              interruptedRun
+                ? interruptedRun.answers.reduce((s, a) => s + (a?.km || 0), 0)
+                : 0
+            }
+          />
+        </section>
 
-        {onOpenBomb && <BombFabOverlay onLaunch={onOpenBomb} soundEnabled={soundEnabled} />}
       </div>
     );
   }
@@ -1009,10 +994,7 @@ export default function PlayView({
   const percentileBetter =
     scoreDist.length >= 3
       ? Math.round(
-          ((scoreDist.filter((s) => s < totalKm).length +
-            0.5 * scoreDist.filter((s) => s === totalKm).length) /
-            scoreDist.length) *
-            100
+          (scoreDist.filter((s) => s < totalKm).length / scoreDist.length) * 100
         )
       : null;
 
@@ -1043,11 +1025,15 @@ export default function PlayView({
           <h1 className="summary-km-title">
             {animatedTotalKm} km
           </h1>
-          {percentileBetter !== null && (
+          {percentileBetter !== null ? (
             <div className="summary-rank-line">
               Melhor do que {percentileBetter}% {isArchivePlay ? 'nesta voltinha' : 'hoje'}
             </div>
-          )}
+          ) : loadingReveal ? (
+            <div className="summary-rank-line" style={{ opacity: 0.7 }}>
+              A calcular a tua posição…
+            </div>
+          ) : null}
           {!isArchivePlay && midnightSec !== null && (
             <div className="summary-countdown-line">
               Próxima em {formatCountdown(midnightSec)}
@@ -1075,11 +1061,20 @@ export default function PlayView({
         />
       </div>
 
-      <div className="card hoje-results-card">
+      <section className="hoje-results-flat">
         <div className="hoje-answer-list">
           {answers.map((a, idx) => {
             const animal = a?.matched ? ANIMAL_BY_ID[a.animalId] || NO_MATCH_ANIMAL : NO_MATCH_ANIMAL;
             const isMissed = !a?.matched;
+            const darkColorMap = {
+              pardal: '#8CC8FF',
+              ourico: '#E6BC8A',
+              raposa: '#FF8A65',
+              lebre: '#68D391',
+              lontra: '#5CE1E6',
+              lince: '#FFC22E',
+            };
+            const darkFg = isMissed ? '#B8B2C7' : darkColorMap[animal.id] || '#FFC22E';
             return (
               <button
                 key={idx}
@@ -1095,7 +1090,7 @@ export default function PlayView({
                   }
                 }}
               >
-                <FaunaIcon id={animal.id} size={36} />
+                <FaunaIcon id={animal.id} size={32} />
                 <div className="hoje-answer-text">
                   <span className="hoje-answer-main">
                     {a.matched ? a.canonicalName : 'Sem resposta'}
@@ -1105,11 +1100,12 @@ export default function PlayView({
                   </span>
                 </div>
                 <span
-                  className="hoje-km-pill"
+                  className={`hoje-km-pill ${isMissed ? 'missed' : ''}`}
                   style={{
-                    background: isMissed ? '#F2EFE9' : animal.bg,
-                    color: isMissed ? '#6E665C' : animal.color,
-                    borderColor: isMissed ? '#E4DFD5' : `${animal.color}40`,
+                    '--km-bg-light': isMissed ? '#f4efe4' : animal.bg,
+                    '--km-fg-light': isMissed ? '#524e46' : animal.color,
+                    '--km-fg-dark': darkFg,
+                    '--km-bd': isMissed ? 'var(--border)' : `${animal.color}48`,
                   }}
                 >
                   +{a.km} km
@@ -1120,11 +1116,11 @@ export default function PlayView({
         </div>
 
         {!user && !isArchivePlay && timerEnabled && (
-          <div className="banner banner-gold stack-sm" style={{ flexDirection: 'column', alignItems: 'stretch', margin: '0.75rem 1rem' }}>
+          <div className="banner banner-gold stack-sm" style={{ flexDirection: 'column', alignItems: 'stretch', margin: '16px 0 0' }}>
             {guestRankSaved ? (
               <div className="row-between" style={{ gap: '0.5rem' }}>
                 <span>
-                  {isSub15 ? '⚡' : '🏆'} No <strong>{isSub15 ? 'Ranking Jovem' : 'Ranking Geral'}</strong> como <strong>{guestRankSaved.nickname}</strong> ({guestRankSaved.todayKm} km)!
+                  No <strong>{isSub15 ? 'Ranking Jovem' : 'Ranking Geral'}</strong> como <strong>{guestRankSaved.nickname}</strong> ({guestRankSaved.todayKm} km)!
                 </span>
                 {onOpenRanking && (
                   <button type="button" className="btn btn-primary btn-sm" onClick={onOpenRanking}>
@@ -1135,7 +1131,7 @@ export default function PlayView({
             ) : (
               <form onSubmit={handleGuestRankSubmit} className="stack-sm">
                 <div>
-                  <strong>{isSub15 ? '⚡ Entra no Ranking Jovem (sem login)' : '🏆 Entra no Ranking Geral (sem login)'}</strong>
+                  <strong>{isSub15 ? 'Entra no Ranking Jovem (sem login)' : 'Entra no Ranking Geral (sem login)'}</strong>
                 </div>
                 <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
                   <input
@@ -1207,7 +1203,7 @@ export default function PlayView({
         </details>
 
         <DailyReminderCard appConfig={appConfig} compact />
-      </div>
+      </section>
 
       {revealData?.whatPortugalSaid && (
         <details className="card voltinha-accordion voltinha-accordion-card">

@@ -21,20 +21,42 @@ function PngBannerSlot({ src, alt, className = '' }) {
   );
 }
 
-export function PortugueseRoadScene({ km = 0, stepLabel = '', variant = 'play' }) {
+const SCENE_VEHICLES = {
+  classic: '/images/sprites/veh_famel.png',
+  tram28: '/images/sprites/veh_tram28.png',
+  vespa: '/images/sprites/veh_famel.png',
+  umm: '/images/sprites/veh_umm.png',
+  f1: '/images/sprites/veh_fafe.png',
+  caravela: '/images/sprites/veh_caravela.png',
+  rocket: '/images/sprites/veh_passarola.png',
+};
+
+export function PortugueseRoadScene({ km = 0, stepLabel = '', variant = 'play', avatarId = 'vespa' }) {
   const isPlay = variant === 'play';
   const clampedKm = Math.max(0, Math.min(700, Number(km || 0)));
   const pct = Math.max(0, Math.min(100, (clampedKm / 700) * 100));
+  const riderPct = Math.max(8, Math.min(92, pct));
+  const vehicleSrc = SCENE_VEHICLES[avatarId] || '/images/sprites/veh_famel.png';
 
   return (
     <div className="pt-png-road-wrap">
       <PngBannerSlot
         src="/images/banners/hoje.jpg"
-        alt="Estrada costeira portuguesa com lambreta e farol"
+        alt="Estrada costeira portuguesa com Famel XF-17 e farol"
         className={isPlay ? 'pt-png-banner-play' : 'pt-png-banner-hero'}
       />
       {isPlay && (
-        <div className="pt-clean-progress">
+        <div className="pt-clean-progress pt-clean-progress-with-rider">
+          <div className="pt-progress-rider-track" aria-hidden="true">
+            <img
+              src={vehicleSrc}
+              alt=""
+              width={64}
+              height={64}
+              className="pt-pixel-sprite pt-progress-rider"
+              style={{ left: `${riderPct}%` }}
+            />
+          </div>
           <div className="pt-clean-progress-track">
             <div className="pt-clean-progress-fill" style={{ width: `${pct}%` }} />
           </div>
