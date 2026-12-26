@@ -7618,14 +7618,14 @@ body {
   width: 54px !important;
   height: 54px !important;
   border-radius: 999px !important;
-  background: radial-gradient(circle at 32% 28%, #ffc22e 0%, #f0643c 55%, #e8502b 100%) !important;
+  background: #1b5eb1 !important;
   border: 2.5px solid #fffbf4 !important;
-  box-shadow: 0 8px 20px rgba(232, 80, 43, 0.3), 0 2px 6px rgba(22, 22, 29, 0.12) !important;
+  box-shadow: 0 8px 20px rgba(27, 94, 177, 0.34), 0 2px 6px rgba(22, 22, 29, 0.14) !important;
 }
 
 [data-theme='dark'] .bomb-fab-btn {
   border-color: #31314d !important;
-  box-shadow: 0 8px 22px rgba(240, 100, 60, 0.34), 0 0 0 1px rgba(255, 194, 46, 0.22) !important;
+  box-shadow: 0 8px 22px rgba(27, 94, 177, 0.42), 0 0 0 1px rgba(107, 181, 255, 0.28) !important;
 }
 
 .bomb-fab-badge {
