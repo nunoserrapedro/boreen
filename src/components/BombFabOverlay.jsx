@@ -134,7 +134,7 @@ export default function BombFabOverlay({ onLaunch, soundEnabled = true }) {
           aria-label="Jogar Bomba Voltinha (Novo modo)"
           title="💣 Novo: Jogar Bomba Voltinha!"
         >
-          <MinimalistBombIcon size={44} className="bomb-pixel-svg" />
+          <MinimalistBombIcon size={34} className="bomb-pixel-svg" />
 
           {!explosion && <span className="bomb-fab-badge">NOVO</span>}
         </button>

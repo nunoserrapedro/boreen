@@ -638,7 +638,7 @@ export default function PlayView({
                       className="bomb-rules-link"
                       onClick={onOpenMenu}
                     >
-                      Como jogar & Menu
+                      Como jogar
                     </button>
                   </>
                 )}

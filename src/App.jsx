@@ -743,7 +743,7 @@ export default function App() {
           onClick={() => navigateTab('family')}
         >
           <span className="mobile-nav-icon-wrap">
-            <MinimalistBombIcon size={20} />
+            <MinimalistBombIcon size={19} />
             <span className="mobile-nav-novo">Novo</span>
           </span>
           Bomba

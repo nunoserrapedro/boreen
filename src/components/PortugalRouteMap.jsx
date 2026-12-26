@@ -43,6 +43,93 @@ export default function PortugalRouteMap({ routeId, km = 0 }) {
     .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.sx.toFixed(1)} ${p.sy.toFixed(1)}`)
     .join(' ');
 
+  // Compute collision-free label placements across all routes (including tight clusters like Minho & Douro)
+  const isMainland = !route.isAbroad && route.id !== 'ilhas';
+  const staticObstacles = [
+    // Landmark dots
+    ...pts.map((p) => ({ x1: p.sx - 6, y1: p.sy - 6, x2: p.sx + 6, y2: p.sy + 6 })),
+    // Traveler pulsing marker
+    { x1: traveler.sx - 9, y1: traveler.sy - 9, x2: traveler.sx + 9, y2: traveler.sy + 9 },
+    // Compass rose (bottom right)
+    { x1: 176, y1: 274, x2: 212, y2: 312 },
+    // Açores & Madeira insets on mainland routes
+    ...(isMainland
+      ? [
+          { x1: 6, y1: 200, x2: 58, y2: 242 },
+          { x1: 6, y1: 242, x2: 58, y2: 280 },
+        ]
+      : []),
+  ];
+
+  const overlaps = (a, b) => a.x1 < b.x2 && a.x2 > b.x1 && a.y1 < b.y2 && a.y2 > b.y1;
+  const placedBoxes = [];
+  const labelLayouts = new Map();
+
+  // Order top-to-bottom so vertical fanning stays natural and predictable
+  const orderedIndices = pts
+    .map((p, idx) => ({ idx, sy: p.sy, sx: p.sx }))
+    .sort((a, b) => a.sy - b.sy || a.sx - b.sx)
+    .map((item) => item.idx);
+
+  const dySteps = [0, -13, 13, -25, 25, -37, 37, -49, 49, -61, 61];
+  const dxSteps = [9, 14, 22, 32];
+
+  for (const idx of orderedIndices) {
+    const p = pts[idx];
+    const estWidth = Math.max(24, p.name.length * 4.55 + 4);
+    const estHeight = 11.2;
+    const preferRight = p.sx < 108;
+    const sides = preferRight ? ['right', 'left'] : ['left', 'right'];
+
+    let best = null;
+    for (const dy of dySteps) {
+      for (const side of sides) {
+        for (const dx of dxSteps) {
+          const anchor = side === 'right' ? 'start' : 'end';
+          const lx = side === 'right' ? p.sx + dx : p.sx - dx;
+          const ly = p.sy + dy + 2.8;
+          const box = {
+            x1: (side === 'right' ? lx : lx - estWidth) - 2,
+            x2: (side === 'right' ? lx + estWidth : lx) + 2,
+            y1: ly - estHeight + 1.5,
+            y2: ly + 3.5,
+          };
+
+          // Keep strictly inside the SVG canvas with safe margin
+          if (box.x1 < 4 || box.x2 > 216 || box.y1 < 6 || box.y2 > 314) continue;
+
+          const labelHits = placedBoxes.filter((b) => overlaps(box, b)).length;
+          const obstacleHits = staticObstacles.filter((b) => overlaps(box, b)).length;
+          const distPenalty = Math.hypot(dx, dy) * 0.1 + (side === sides[0] ? 0 : 1.5);
+          const score = labelHits * 1000 + obstacleHits * 200 + distPenalty;
+
+          if (!best || score < best.score) {
+            best = { lx, ly, anchor, box, score, dx, dy };
+          }
+          if (labelHits === 0 && obstacleHits === 0 && dy === 0 && dx === 9) break;
+        }
+      }
+      if (best && best.score < 25) break;
+    }
+
+    if (!best) {
+      const side = preferRight ? 'right' : 'left';
+      const lx = Math.max(8, Math.min(212, side === 'right' ? p.sx + 9 : p.sx - 9));
+      const ly = Math.max(14, Math.min(310, p.sy + 3));
+      best = {
+        lx,
+        ly,
+        anchor: side === 'right' ? 'start' : 'end',
+        box: { x1: lx - 20, x2: lx + 20, y1: ly - 9, y2: ly + 3 },
+        dx: 9,
+        dy: 0,
+      };
+    }
+
+    placedBoxes.push(best.box);
+    labelLayouts.set(idx, best);
+  }
+
   return (
     <div className="pt-map-card" aria-label={`Mapa da rota ${route.name}`}>
       <svg viewBox="0 0 220 320" className="pt-map-svg" role="img">
@@ -66,7 +153,7 @@ export default function PortugalRouteMap({ routeId, km = 0 }) {
         </g>
 
         {/* Stylized Continental Portugal silhouette (or Atlantic arc for Ilhas / Lusofonia) */}
-        {!route.isAbroad && route.id !== 'ilhas' ? (
+        {isMainland ? (
           <path
             d="M 88 22 L 106 18 L 128 24 L 154 20 L 172 34 L 166 56 L 156 76 L 158 106 L 148 134 L 152 158 L 140 174 L 148 198 L 146 226 L 136 254 L 142 276 L 130 292 L 106 296 L 84 300 L 70 296 L 74 272 L 82 246 L 78 220 L 64 198 L 58 186 L 68 176 L 64 152 L 74 128 L 80 100 L 82 72 L 78 44 Z"
             fill="#FFFBF2"
@@ -84,7 +171,7 @@ export default function PortugalRouteMap({ routeId, km = 0 }) {
         )}
 
         {/* Inset badges for Açores & Madeira on mainland routes */}
-        {!route.isAbroad && route.id !== 'ilhas' && (
+        {isMainland && (
           <g>
             <rect x="10" y="204" width="44" height="34" rx="6" fill="#FFFFFF" fillOpacity="0.9" stroke="#0B727A" strokeOpacity="0.24" strokeWidth="0.9" />
             <circle cx="22" cy="218" r="2.2" fill="#D6C4A1" />
@@ -122,35 +209,42 @@ export default function PortugalRouteMap({ routeId, km = 0 }) {
           />
         )}
 
-        {/* 5 Landmarks */}
+        {/* 5 Landmarks (dots first, then leader lines + collision-free labels on top) */}
         {pts.map((p, idx) => {
           const reached = clampedKm >= p.km;
-          const nearTraveler = Math.hypot(p.sx - traveler.sx, p.sy - traveler.sy) < 30;
-          const labelRight = nearTraveler ? p.sx >= traveler.sx : p.sx < 115;
-          const prev = idx > 0 ? pts[idx - 1] : null;
-          const closeToPrev = prev && Math.abs(p.sy - prev.sy) < 16 && Math.abs(p.sx - prev.sx) < 95;
-          const yOffset = nearTraveler
-            ? (p.sy >= traveler.sy ? 11 : -7)
-            : closeToPrev
-              ? (p.sy >= prev.sy ? 9 : -6)
-              : 3;
+          const layout = labelLayouts.get(idx);
+          const dist = Math.hypot(layout.lx - p.sx, layout.ly - 2.5 - p.sy);
+          const needsLeader = dist > 13;
+          const leaderEndX = layout.anchor === 'start' ? layout.lx - 2.5 : layout.lx + 2.5;
+          const leaderEndY = layout.ly - 2.4;
           return (
             <g key={p.name}>
+              {needsLeader && (
+                <line
+                  x1={p.sx}
+                  y1={p.sy}
+                  x2={leaderEndX}
+                  y2={leaderEndY}
+                  stroke="#0B727A"
+                  strokeOpacity="0.45"
+                  strokeWidth="0.9"
+                />
+              )}
               <circle
                 cx={p.sx}
                 cy={p.sy}
-                r={reached ? 5.2 : 4}
+                r={reached ? 4.8 : 3.8}
                 fill={reached ? '#E8502B' : '#FFFFFF'}
                 stroke={reached ? '#FFFFFF' : '#0B6FD3'}
-                strokeWidth={reached ? 2 : 1.5}
+                strokeWidth={reached ? 1.8 : 1.4}
               />
               <text
-                x={labelRight ? p.sx + 9 : p.sx - 9}
-                y={p.sy + yOffset}
-                textAnchor={labelRight ? 'start' : 'end'}
-                fontSize="8.2"
+                x={layout.lx}
+                y={layout.ly}
+                textAnchor={layout.anchor}
+                fontSize="7.6"
                 fontWeight={reached ? '700' : '600'}
-                fill={reached ? '#16161D' : '#4B6477'}
+                fill={reached ? '#16161D' : '#3C5366'}
                 style={{ paintOrder: 'stroke', stroke: '#FFFBF4', strokeWidth: '2.6px', strokeLinejoin: 'round' }}
               >
                 {p.name}
@@ -160,8 +254,8 @@ export default function PortugalRouteMap({ routeId, km = 0 }) {
         })}
 
         {/* Pulsing current traveler marker */}
-        <circle cx={traveler.sx} cy={traveler.sy} r="8" fill="#EAA01C" fillOpacity="0.34" />
-        <circle cx={traveler.sx} cy={traveler.sy} r="4.2" fill="#0B727A" stroke="#FFFFFF" strokeWidth="1.6" />
+        <circle cx={traveler.sx} cy={traveler.sy} r="7.5" fill="#EAA01C" fillOpacity="0.34" />
+        <circle cx={traveler.sx} cy={traveler.sy} r="4" fill="#0B727A" stroke="#FFFFFF" strokeWidth="1.5" />
 
         {/* Subtle compass rose */}
         <g transform="translate(192, 294)" opacity="0.65">

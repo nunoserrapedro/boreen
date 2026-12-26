@@ -7266,23 +7266,35 @@ body {
   background: #e8502b;
 }
 
+.mobile-nav-btn {
+  overflow: visible !important;
+}
+
 .mobile-nav-icon-wrap {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   overflow: visible;
 }
 
 .mobile-nav-novo {
-  top: -5px;
-  right: -19px;
+  position: absolute;
+  top: -6px;
+  left: calc(100% + 2px);
+  right: auto;
   background: #e8502b;
   color: #ffffff;
-  font-size: 0.55rem;
-  padding: 2px 5px;
+  font-size: 0.52rem;
+  font-weight: 800;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 .bomb-rules-link {
@@ -7594,36 +7606,36 @@ body {
   }
 }
 
-/* Homepage Floating Bomba Overlay — adapted to clean Claro & Entardecer design */
+/* Homepage Floating Bomba Overlay — 20% smaller, bottom right just above the tab bar */
 .bomb-fab-wrap {
-  top: 76px !important;
+  top: auto !important;
+  bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important;
   right: 14px !important;
-  bottom: auto !important;
   z-index: 60 !important;
 }
 
 .bomb-fab-btn {
-  width: 68px !important;
-  height: 68px !important;
+  width: 54px !important;
+  height: 54px !important;
   border-radius: 999px !important;
   background: radial-gradient(circle at 32% 28%, #ffc22e 0%, #f0643c 55%, #e8502b 100%) !important;
   border: 2.5px solid #fffbf4 !important;
-  box-shadow: 0 8px 22px rgba(232, 80, 43, 0.32), 0 2px 6px rgba(22, 22, 29, 0.12) !important;
+  box-shadow: 0 8px 20px rgba(232, 80, 43, 0.3), 0 2px 6px rgba(22, 22, 29, 0.12) !important;
 }
 
 [data-theme='dark'] .bomb-fab-btn {
   border-color: #31314d !important;
-  box-shadow: 0 8px 24px rgba(240, 100, 60, 0.36), 0 0 0 1px rgba(255, 194, 46, 0.22) !important;
+  box-shadow: 0 8px 22px rgba(240, 100, 60, 0.34), 0 0 0 1px rgba(255, 194, 46, 0.22) !important;
 }
 
 .bomb-fab-badge {
   background: #16161d !important;
   color: #ffc22e !important;
   border: 1.5px solid #fffbf4 !important;
-  font-size: 0.62rem !important;
+  font-size: 0.56rem !important;
   font-weight: 800 !important;
   letter-spacing: 0.06em !important;
-  padding: 2px 7px !important;
+  padding: 2px 6px !important;
   border-radius: 999px !important;
   box-shadow: 0 2px 6px rgba(22, 22, 29, 0.2) !important;
 }
@@ -7633,14 +7645,23 @@ body {
   border-color: #f0643c !important;
 }
 
+/* Extra bottom scroll clearance so the floating Bomba button never covers final content */
+main.container {
+  padding-bottom: calc(148px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
 @media (min-width: 720px) {
   .bomb-fab-wrap {
-    top: 86px !important;
+    top: auto !important;
+    bottom: 24px !important;
     right: 24px !important;
   }
   .bomb-fab-btn {
-    width: 76px !important;
-    height: 76px !important;
+    width: 60px !important;
+    height: 60px !important;
+  }
+  main.container {
+    padding-bottom: 112px !important;
   }
 }
 
