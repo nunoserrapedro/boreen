@@ -7114,11 +7114,11 @@ body {
 }
 
 .pt-png-banner-slim {
-  height: 136px;
+  height: 164px;
 }
 
 .pt-png-banner-slim.pt-png-banner-bomba {
-  height: 98px;
+  height: 144px;
 }
 
 .pt-png-banner-play {
@@ -9064,9 +9064,10 @@ button:focus:not(:focus-visible) {
   margin-top: 4px;
 }
 
-/* Full-bleed edge-to-edge scene on Home and Results (no frame, no rounded corners) */
+/* Full-bleed edge-to-edge scene across Home, Results, Ranking, Bomba, and Archive */
 .pt-png-banner-slot.pt-png-banner-hero,
-.pt-png-banner-slot.pt-png-banner-play {
+.pt-png-banner-slot.pt-png-banner-play,
+.pt-png-banner-slot.pt-png-banner-slim {
   margin-left: -16px !important;
   margin-right: -16px !important;
   width: calc(100% + 32px) !important;
@@ -9076,7 +9077,8 @@ button:focus:not(:focus-visible) {
 }
 
 .pt-png-banner-slot.pt-png-banner-hero .pt-png-banner-img,
-.pt-png-banner-slot.pt-png-banner-play .pt-png-banner-img {
+.pt-png-banner-slot.pt-png-banner-play .pt-png-banner-img,
+.pt-png-banner-slot.pt-png-banner-slim .pt-png-banner-img {
   border-radius: 0 !important;
 }
 
