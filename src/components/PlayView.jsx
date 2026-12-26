@@ -1516,19 +1516,6 @@ export default function PlayView({
         </div>
       </details>
 
-      {onOpenBomb && (
-        <button
-          type="button"
-          className="district-battle-slim-cta"
-          onClick={onOpenBomb}
-        >
-          <span>
-            <strong>Bomba Voltinha</strong> · Joga ao vivo com amigos (2–10 telemóveis)
-          </span>
-          <ArrowRight size={15} style={{ flexShrink: 0 }} />
-        </button>
-      )}
-
       <BicaSupportCard config={appConfig} compact />
       <AdSenseSlot config={appConfig} placement="results" />
     </div>

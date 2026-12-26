@@ -154,7 +154,7 @@ export function BicaSupportCard({ config = {}, compact = false }) {
                   style={{ padding: '0.32rem 0.65rem', fontSize: '0.8rem' }}
                   onClick={() => setSelected(tier)}
                 >
-                  ☕ {tier.priceLabel}
+                  {tier.priceLabel}
                 </button>
               );
             })}

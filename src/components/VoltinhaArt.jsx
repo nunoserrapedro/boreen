@@ -125,9 +125,9 @@ export function TrophyBadgeIcon({ id = 'day_winner', size = 32, className = '' }
 }
 
 const MEDAL_SPRITES = {
-  1: '/images/sprites/med_gold.png',
-  2: '/images/sprites/med_silver.png',
-  3: '/images/sprites/med_bronze.png',
+  1: '/images/sprites/med_gold.png?v=2',
+  2: '/images/sprites/med_silver.png?v=2',
+  3: '/images/sprites/med_bronze.png?v=2',
 };
 
 export function PixelMedalIcon({ rank = 1, className = '' }) {
@@ -170,26 +170,26 @@ export function PixelLockIcon({ size = 12, className = '' }) {
  * Backwards-compatible: accepts either emoji ('🐓','🥧',...) or slug ('galo','nata',...).
  */
 const BOMB_AVATAR_SPRITES = {
-  '🐓': '/images/sprites/av_galo.png',
-  galo: '/images/sprites/av_galo.png',
-  '🥧': '/images/sprites/av_nata.png',
-  nata: '/images/sprites/av_nata.png',
-  '🐟': '/images/sprites/av_sardinha.png',
-  sardinha: '/images/sprites/av_sardinha.png',
-  '🚋': '/images/sprites/av_eletrico.png',
-  eletrico: '/images/sprites/av_eletrico.png',
-  '🏄': '/images/sprites/av_nazare.png',
-  nazare: '/images/sprites/av_nazare.png',
-  '🎸': '/images/sprites/av_fado.png',
-  fado: '/images/sprites/av_fado.png',
-  '🦊': '/images/sprites/av_raposa.png',
-  raposa: '/images/sprites/av_raposa.png',
-  '⛵': '/images/sprites/av_caravela.png',
-  caravela: '/images/sprites/av_caravela.png',
-  '🏰': '/images/sprites/av_castelo.png',
-  castelo: '/images/sprites/av_castelo.png',
-  '🍷': '/images/sprites/av_porto.png',
-  porto: '/images/sprites/av_porto.png',
+  '🐓': '/images/sprites/av_galo.png?v=2',
+  galo: '/images/sprites/av_galo.png?v=2',
+  '🥧': '/images/sprites/av_nata.png?v=2',
+  nata: '/images/sprites/av_nata.png?v=2',
+  '🐟': '/images/sprites/av_sardinha.png?v=2',
+  sardinha: '/images/sprites/av_sardinha.png?v=2',
+  '🚋': '/images/sprites/av_eletrico.png?v=2',
+  eletrico: '/images/sprites/av_eletrico.png?v=2',
+  '🏄': '/images/sprites/av_nazare.png?v=2',
+  nazare: '/images/sprites/av_nazare.png?v=2',
+  '🎸': '/images/sprites/av_fado.png?v=2',
+  fado: '/images/sprites/av_fado.png?v=2',
+  '🦊': '/images/sprites/av_raposa.png?v=2',
+  raposa: '/images/sprites/av_raposa.png?v=2',
+  '⛵': '/images/sprites/av_caravela.png?v=2',
+  caravela: '/images/sprites/av_caravela.png?v=2',
+  '🏰': '/images/sprites/av_castelo.png?v=2',
+  castelo: '/images/sprites/av_castelo.png?v=2',
+  '🍷': '/images/sprites/av_porto.png?v=2',
+  porto: '/images/sprites/av_porto.png?v=2',
 };
 
 export function BombAvatarIcon({ avatar = '🐓', size = 32, className = '' }) {
@@ -209,13 +209,13 @@ export function BombAvatarIcon({ avatar = '🐓', size = 32, className = '' }) {
 }
 
 /**
- * 4. UNIFIED PASTEL DE NATA LIFE TOKEN (native 32×32 pixel-art PNG sprite)
+ * 4. UNIFIED PASTEL DE NATA LIFE TOKEN (native 64×64 pixel-art PNG sprite)
  */
 export function PastelDeNataLifeIcon({ alive = true, size = 32, className = '' }) {
   const snapped = size <= 20 ? 16 : 32;
   return (
     <img
-      src="/images/sprites/ico_nata.png"
+      src="/images/sprites/ico_nata.png?v=2"
       alt=""
       width={snapped}
       height={snapped}
@@ -233,7 +233,7 @@ export function MinimalistBombIcon({ size = 32, className = '' }) {
   const snapped = size >= 56 ? 64 : 32;
   return (
     <img
-      src="/images/sprites/ico_bomb.png"
+      src="/images/sprites/ico_bomb.png?v=2"
       alt=""
       width={snapped}
       height={snapped}
@@ -247,7 +247,7 @@ export function PixelStreakIcon({ size = 32, className = '' }) {
   const snapped = size <= 20 ? 16 : 32;
   return (
     <img
-      src="/images/sprites/ico_streak.png"
+      src="/images/sprites/ico_streak.png?v=2"
       alt=""
       width={snapped}
       height={snapped}
