@@ -4698,12 +4698,80 @@ async function resolveGeoForRequest(req, tz = '') {
   return null;
 }
 
+const OWNER_EXCLUDED_EMAILS = new Set(['nunoserrapedro@gmail.com']);
+let excludedSessionsCache = null;
+let excludedSessionsLoadedAt = 0;
+
+async function getExcludedTelemetrySessions(force = false) {
+  const now = Date.now();
+  if (!force && excludedSessionsCache && now - excludedSessionsLoadedAt < 5 * 60 * 1000) {
+    return excludedSessionsCache;
+  }
+  try {
+    const doc = await db.collection('appConfig').doc('main').get();
+    const list = Array.isArray(doc.data()?.excludedSessionIds) ? doc.data().excludedSessionIds : [];
+    excludedSessionsCache = new Set(list.filter((s) => typeof s === 'string' && s.length >= 8));
+    excludedSessionsLoadedAt = now;
+  } catch {
+    if (!excludedSessionsCache) excludedSessionsCache = new Set();
+  }
+  return excludedSessionsCache;
+}
+
+async function purgeAndExcludeTelemetrySession(sid) {
+  const cleanSid = String(sid || '').trim();
+  if (!/^[a-zA-Z0-9_-]{8,64}$/.test(cleanSid)) return { purgedSessions: 0, purgedEvents: 0 };
+  const set = await getExcludedTelemetrySessions();
+  set.add(cleanSid);
+  try {
+    await db.collection('appConfig').doc('main').set(
+      { excludedSessionIds: admin.firestore.FieldValue.arrayUnion(cleanSid) },
+      { merge: true }
+    );
+  } catch (e) {
+    console.error('exclude session config save error:', e);
+  }
+
+  let purgedSessions = 0;
+  let purgedEvents = 0;
+  try {
+    const sRef = db.collection('analyticsSessions').doc(cleanSid);
+    const sDoc = await sRef.get();
+    if (sDoc.exists) {
+      await sRef.delete();
+      purgedSessions = 1;
+    }
+    const evSnap = await db.collection('analyticsEvents').where('sessionId', '==', cleanSid).limit(450).get();
+    if (!evSnap.empty) {
+      const batch = db.batch();
+      evSnap.docs.forEach((d) => batch.delete(d.ref));
+      await batch.commit();
+      purgedEvents = evSnap.size;
+    }
+  } catch (e) {
+    console.error('purge telemetry session error:', e);
+  }
+  return { purgedSessions, purgedEvents };
+}
+
 app.post('/api/telemetry/ping', optionalAuth, async (req, res) => {
   try {
     const rawSid = String(req.body?.sessionId || '').trim();
     if (!/^[a-zA-Z0-9_-]{8,64}$/.test(rawSid)) {
       return res.status(400).json({ error: 'Invalid sessionId' });
     }
+    const emailLower = String(req.user?.email || '').trim().toLowerCase();
+    const excludedSet = await getExcludedTelemetrySessions();
+    if (OWNER_EXCLUDED_EMAILS.has(emailLower)) {
+      if (!excludedSet.has(rawSid)) {
+        purgeAndExcludeTelemetrySession(rawSid).catch(() => {});
+      }
+      return res.json({ ok: true, ignored: true });
+    }
+    if (excludedSet.has(rawSid)) {
+      return res.json({ ok: true, ignored: true });
+    }
+
     const nowMs = Date.now();
     const mode = ALLOWED_TELEMETRY_MODES.has(req.body?.mode) ? req.body.mode : 'today';
     const device = req.body?.device === 'mobile' ? 'mobile' : 'desktop';
@@ -4757,6 +4825,26 @@ app.post('/api/telemetry/ping', optionalAuth, async (req, res) => {
   } catch (err) {
     console.error('POST /api/telemetry/ping error:', err);
     return res.status(500).json({ error: 'Telemetry error' });
+  }
+});
+
+app.post('/api/curator/traffic/exclude-device', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const rawSid = String(req.body?.sessionId || '').trim();
+    if (!/^[a-zA-Z0-9_-]{8,64}$/.test(rawSid)) {
+      return res.status(400).json({ error: 'Invalid sessionId' });
+    }
+    const { purgedSessions, purgedEvents } = await purgeAndExcludeTelemetrySession(rawSid);
+    const set = await getExcludedTelemetrySessions();
+    return res.json({
+      ok: true,
+      purgedSessions,
+      purgedEvents,
+      excludedDevicesCount: set.size,
+    });
+  } catch (err) {
+    console.error('POST /api/curator/traffic/exclude-device error:', err);
+    return res.status(500).json({ error: 'Erro ao ignorar dispositivo.' });
   }
 });
 
@@ -4830,8 +4918,13 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
       db.collection('userProfiles').limit(500).get(),
     ]);
 
-    const sessions = sessSnap.docs.map((d) => d.data());
-    const events = evSnap.docs.map((d) => d.data());
+    const excludedSet = await getExcludedTelemetrySessions();
+    const sessions = sessSnap.docs
+      .map((d) => d.data())
+      .filter((s) => !excludedSet.has(s?.sessionId));
+    const events = evSnap.docs
+      .map((d) => d.data())
+      .filter((e) => !excludedSet.has(e?.sessionId));
     const runs = runsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
     const lbEntries = lbSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
     const groupRooms = groupSnap.docs.map((d) => ({ id: d.id, ...d.data() }));

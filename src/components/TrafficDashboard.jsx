@@ -12,7 +12,12 @@ import {
   Users,
 } from 'lucide-react';
 import { apiFetch } from '../firebase.js';
-import { initGA4 } from '../utils/analytics.js';
+import {
+  getAnonSessionId,
+  initGA4,
+  isTelemetryIgnoredLocally,
+  setTelemetryIgnoredLocally,
+} from '../utils/analytics.js';
 import LiveWorldMap from './LiveWorldMap.jsx';
 
 const MODE_LABELS = {
@@ -94,6 +99,34 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
   const [pushBody, setPushBody] = useState('');
   const [pushSending, setPushSending] = useState(false);
   const [pushSendResult, setPushSendResult] = useState('');
+  const [deviceIgnored, setDeviceIgnored] = useState(() => isTelemetryIgnoredLocally());
+  const [excludeBusy, setExcludeBusy] = useState(false);
+  const [excludeNotice, setExcludeNotice] = useState('');
+
+  async function handleExcludeThisDevice() {
+    setExcludeBusy(true);
+    setExcludeNotice('');
+    try {
+      const sid = getAnonSessionId();
+      const res = await apiFetch('/api/curator/traffic/exclude-device', {
+        method: 'POST',
+        body: JSON.stringify({ sessionId: sid }),
+      });
+      setTelemetryIgnoredLocally(true);
+      setDeviceIgnored(true);
+      const purged = (res?.purgedSessions || 0) + (res?.purgedEvents || 0);
+      setExcludeNotice(
+        purged > 0
+          ? `Este dispositivo está ignorado (${purged} registos antigos removidos).`
+          : 'Este dispositivo está ignorado no tráfego e GA4.'
+      );
+      await loadTraffic(false);
+    } catch (err) {
+      setExcludeNotice(err.message || 'Erro ao ignorar dispositivo.');
+    } finally {
+      setExcludeBusy(false);
+    }
+  }
 
   useEffect(() => {
     setGa4Input(appConfig.ga4MeasurementId || '');
@@ -266,16 +299,37 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
               Tráfego, Crescimento & Jogadores
             </h2>
           </div>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => loadTraffic(false)}
-            disabled={loading}
-          >
-            <RefreshCw size={15} />
-            {loading ? 'A atualizar…' : 'Atualizar'}
-          </button>
+          <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => loadTraffic(false)}
+              disabled={loading}
+            >
+              <RefreshCw size={15} />
+              {loading ? 'A atualizar…' : 'Atualizar'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={handleExcludeThisDevice}
+              disabled={excludeBusy}
+              title="Exclui este telemóvel/browser dos dados de tráfego e apaga o histórico antigo deste dispositivo"
+            >
+              {excludeBusy
+                ? 'A limpar…'
+                : deviceIgnored
+                  ? 'Dispositivo ignorado ✓'
+                  : 'Ignorar este dispositivo'}
+            </button>
+          </div>
         </div>
+
+        {excludeNotice && (
+          <div style={{ fontSize: '0.82rem', color: 'var(--olive)', fontWeight: 600 }}>
+            {excludeNotice}
+          </div>
+        )}
 
         {error && <div className="feedback-box error">{error}</div>}
 

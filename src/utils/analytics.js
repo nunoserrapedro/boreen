@@ -1,7 +1,30 @@
 import { apiFetch } from '../firebase.js';
 
 const SESSION_KEY = 'voltinha_anon_session_id';
+const IGNORE_TELEMETRY_KEY = 'voltinha_ignore_telemetry';
 let ga4LoadedId = '';
+
+export function isTelemetryIgnoredLocally() {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(IGNORE_TELEMETRY_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setTelemetryIgnoredLocally(ignore = true) {
+  if (typeof window === 'undefined') return;
+  try {
+    if (ignore) {
+      window.localStorage.setItem(IGNORE_TELEMETRY_KEY, '1');
+    } else {
+      window.localStorage.removeItem(IGNORE_TELEMETRY_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
 
 export function getAnonSessionId() {
   if (typeof window === 'undefined') return 'ssr_session_01';
@@ -28,7 +51,7 @@ export function detectDeviceType() {
  * Dynamically loads Google Analytics 4 (gtag.js) when a valid Measurement ID (G-XXXXXXXXXX) is configured.
  */
 export function initGA4(measurementId) {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || isTelemetryIgnoredLocally()) return;
   const cleanId = String(measurementId || '').trim().toUpperCase();
   if (!cleanId || !/^(G|GTM)-[A-Z0-9]{4,20}$/.test(cleanId)) return;
   if (ga4LoadedId === cleanId) return;
@@ -63,6 +86,7 @@ export function initGA4(measurementId) {
 }
 
 export function trackPageView(tabName) {
+  if (isTelemetryIgnoredLocally()) return;
   if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
     window.gtag('event', 'page_view', {
       page_title: `Voltinha · ${tabName}`,
@@ -74,6 +98,7 @@ export function trackPageView(tabName) {
 }
 
 export function trackEvent(eventType, { mode = 'today', label = '' } = {}) {
+  if (isTelemetryIgnoredLocally()) return;
   if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
     window.gtag('event', eventType, {
       event_category: 'voltinha_game',
@@ -156,7 +181,7 @@ export function detectTrafficSource() {
 }
 
 export function sendTelemetryPing({ event = null, mode = 'today' } = {}) {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || isTelemetryIgnoredLocally()) return;
   const sessionId = getAnonSessionId();
   const device = detectDeviceType();
   const source = detectTrafficSource();
@@ -176,5 +201,9 @@ export function sendTelemetryPing({ event = null, mode = 'today' } = {}) {
       source,
       tz,
     }),
-  }).catch(() => {});
+  })
+    .then((res) => {
+      if (res?.ignored) setTelemetryIgnoredLocally(true);
+    })
+    .catch(() => {});
 }
