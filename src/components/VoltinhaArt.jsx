@@ -21,12 +21,12 @@ const BASE_SVG_STYLE = {
  * Replaces painted watercolor .jpg portraits AND inconsistent OS emojis.
  */
 const FAUNA_SPRITES = {
-  pardal: '/images/sprites/ani_pardal.png',
-  ourico: '/images/sprites/ani_ourico.png',
-  raposa: '/images/sprites/ani_raposa.png',
-  lebre: '/images/sprites/ani_lebre.png',
-  lontra: '/images/sprites/ani_lontra.png',
-  lince: '/images/sprites/ani_lince.png',
+  pardal: '/images/sprites/ani_pardal.png?v=2',
+  ourico: '/images/sprites/ani_ourico.png?v=2',
+  raposa: '/images/sprites/ani_raposa.png?v=2',
+  lebre: '/images/sprites/ani_lebre.png?v=2',
+  lontra: '/images/sprites/ani_lontra.png?v=2',
+  lince: '/images/sprites/ani_lince.png?v=2',
 };
 
 export function FaunaIcon({ id, size = 32, className = '' }) {
