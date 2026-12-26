@@ -23,7 +23,7 @@ function PngBannerSlot({ src, alt, className = '' }) {
 const SCENE_VEHICLES = {
   classic: '/images/sprites/veh_classic.png?v=3',
   tram28: '/images/sprites/veh_tram28.png?v=3',
-  vespa: '/images/sprites/veh_famel.png?v=3',
+  vespa: '/images/sprites/veh_famel_rider.png',
   cestos: '/images/sprites/veh_cestos.png?v=3',
   umm: '/images/sprites/veh_umm.png?v=3',
   f1: '/images/sprites/veh_fafe.png?v=3',
@@ -46,11 +46,11 @@ export function PortugueseRoadScene({
   const clampedKm = Math.max(0, Math.min(700, Number(km || 0)));
   const animatedKm = useAnimatedNumber(clampedKm, 550);
   const pct = Math.max(0, Math.min(100, (clampedKm / 700) * 100));
-  const riderPct = Math.max(8, Math.min(92, pct));
-  const vehicleSrc = SCENE_VEHICLES[avatarId] || '/images/sprites/veh_famel.png';
+  const riderPct = isPlay ? Math.max(10, Math.min(90, pct)) : 22;
+  const vehicleSrc = SCENE_VEHICLES[avatarId] || '/images/sprites/veh_famel_rider.png';
+  const stops = Array.isArray(landmarks) ? landmarks.slice(0, 5) : [];
 
   if (isGameplay) {
-    const stops = Array.isArray(landmarks) ? landmarks.slice(0, 5) : [];
     const nextStop = stops.find((lm) => clampedKm < (lm.km || 0));
     return (
       <section
@@ -79,7 +79,7 @@ export function PortugueseRoadScene({
 
         <div className="pt-gameplay-stage">
           {/* Pixel vehicle riding along the road and advancing after each answer */}
-          <div className="pt-gameplay-rider-wrap" style={{ left: `${riderPct}%` }}>
+          <div className="pt-gameplay-rider-wrap" style={{ left: `${Math.max(8, Math.min(92, pct))}%` }}>
             <img
               src={vehicleSrc}
               alt=""
@@ -130,31 +130,42 @@ export function PortugueseRoadScene({
 
   return (
     <div className="pt-png-road-wrap">
-      <PngBannerSlot
-        src="/images/banners/hoje.jpg?v=3"
-        alt="Estrada costeira portuguesa com Famel XF-17 e farol"
-        className={isPlay ? 'pt-png-banner-play' : 'pt-png-banner-hero'}
-      />
-      {isPlay && (
-        <div className="pt-clean-progress pt-clean-progress-with-rider">
-          <div className="pt-progress-rider-track" aria-hidden="true">
-            <img
-              src={vehicleSrc}
-              alt=""
-              width={64}
-              height={64}
-              className="pt-pixel-sprite pt-progress-rider"
-              style={{ left: `${riderPct}%` }}
-            />
+      <div className={`pt-png-banner-slot pt-merged-road-stage ${isPlay ? 'pt-png-banner-play' : 'pt-png-banner-hero'}`}>
+        <img
+          src="/images/banners/hoje-road-clean.jpg?v=3"
+          alt="Estrada costeira portuguesa com Farol do Cabo da Roca"
+          className="pt-png-banner-img"
+          loading="eager"
+        />
+        <img
+          src={vehicleSrc}
+          alt=""
+          width={64}
+          height={64}
+          className={`pt-pixel-sprite pt-merged-road-vehicle ${avatarId === 'vespa' ? 'is-rider' : ''}`}
+          style={{ left: `${riderPct}%` }}
+          aria-hidden="true"
+        />
+        {isPlay && (
+          <div className="pt-merged-progress-track" aria-hidden="true">
+            <div className="pt-merged-progress-fill" style={{ width: `${pct}%` }} />
           </div>
-          <div className="pt-clean-progress-track">
-            <div className="pt-clean-progress-fill" style={{ width: `${pct}%` }} />
-          </div>
-          <div className="pt-indie-scale">
-            <span>0 km</span>
-            {stepLabel && <span className="pt-indie-scale-mid">{stepLabel}</span>}
-            <span>700 km</span>
-          </div>
+        )}
+      </div>
+
+      {isPlay && stops.length > 0 && (
+        <div className="pt-merged-towns-line" aria-label="Terras do percurso de hoje">
+          {stops.map((lm, idx) => {
+            const reached = clampedKm >= (lm.km || 0) && (clampedKm > 0 || idx === 0);
+            return (
+              <React.Fragment key={lm.name || idx}>
+                {idx > 0 && <span className="pt-merged-town-sep" aria-hidden="true">·</span>}
+                <span className={`pt-merged-town ${reached ? 'reached' : ''}`}>
+                  {lm.name}
+                </span>
+              </React.Fragment>
+            );
+          })}
         </div>
       )}
     </div>

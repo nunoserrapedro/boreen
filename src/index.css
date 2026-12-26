@@ -9406,4 +9406,80 @@ button:focus:not(:focus-visible) {
   padding: 0 4px;
 }
 
+/* Merged Results/Home coastal road scene: equipped vehicle rides right on the asphalt + towns line below */
+.pt-merged-road-stage {
+  position: relative;
+  overflow: hidden;
+}
+
+.pt-merged-road-vehicle {
+  position: absolute;
+  bottom: 10%;
+  transform: translateX(-50%);
+  width: 56px !important;
+  height: 56px !important;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px rgba(22, 22, 29, 0.35));
+  transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 2;
+}
+
+.pt-merged-road-vehicle.is-rider {
+  width: 60px !important;
+  height: 60px !important;
+  bottom: 11%;
+}
+
+.pt-merged-progress-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3.5px;
+  background: rgba(22, 22, 29, 0.22);
+  z-index: 3;
+}
+
+.pt-merged-progress-fill {
+  height: 100%;
+  background: #e8502b;
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pt-merged-towns-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 3px 5px;
+  padding: 6px 4px 2px;
+  font-size: 0.76rem;
+  line-height: 1.35;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.pt-merged-town {
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.pt-merged-town.reached {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.pt-merged-town-sep {
+  opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pt-merged-road-vehicle,
+  .pt-merged-progress-fill {
+    transition: none;
+  }
+}
+
+
 

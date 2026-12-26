@@ -1118,6 +1118,7 @@ export default function PlayView({
         <PortugueseRoadScene
           km={animatedTotalKm}
           routeName={journey.route?.name || 'Voltinha'}
+          landmarks={journey.route?.landmarks || []}
           stepLabel=""
           variant="play"
           avatarId={avatarId}
