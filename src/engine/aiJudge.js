@@ -7,8 +7,16 @@
 import { GoogleAuth } from 'google-auth-library';
 
 const GCP_PROJECT = process.env.GOOGLE_CLOUD_PROJECT || 'terriola-pt-game';
-const VERTEX_LOCATION = 'europe-west1';
-const VERTEX_MODEL = 'gemini-2.0-flash-001';
+const VERTEX_LOCATION = 'global';
+const VERTEX_MODEL = 'gemini-3-flash-preview';
+
+function getVertexEndpoint() {
+  const host =
+    VERTEX_LOCATION === 'global'
+      ? 'aiplatform.googleapis.com'
+      : `${VERTEX_LOCATION}-aiplatform.googleapis.com`;
+  return `https://${host}/v1/projects/${GCP_PROJECT}/locations/${VERTEX_LOCATION}/publishers/google/models/${VERTEX_MODEL}:generateContent`;
+}
 
 let cachedAuth = null;
 
@@ -78,7 +86,7 @@ export async function judgeAnswerWithAI({
     return { evaluated: false, valid: false, reason: 'No Vertex token' };
   }
 
-  const endpoint = `https://${VERTEX_LOCATION}-aiplatform.googleapis.com/v1/projects/${GCP_PROJECT}/locations/${VERTEX_LOCATION}/publishers/google/models/${VERTEX_MODEL}:generateContent`;
+  const endpoint = getVertexEndpoint();
 
   const systemPrompt = [
     'És o Juiz Oficial do jogo português de cultura geral Voltinha (semelhante ao Pointless / Boreen).',
@@ -121,12 +129,14 @@ export async function judgeAnswerWithAI({
           temperature: 0.1,
           maxOutputTokens: 220,
           responseMimeType: 'application/json',
+          thinkingConfig: { thinkingBudget: 0 },
         },
       }),
     });
 
     if (!res.ok) {
       const errTxt = await res.text().catch(() => '');
+      console.warn(`[aiJudge] Vertex HTTP ${res.status}: ${errTxt.slice(0, 180)}`);
       return { evaluated: false, valid: false, reason: `Vertex HTTP ${res.status}: ${errTxt.slice(0, 120)}` };
     }
 
@@ -185,7 +195,7 @@ export async function judgeBombAnswerFast({
   }
   if (!token) return { evaluated: false, valid: false };
 
-  const endpoint = `https://${VERTEX_LOCATION}-aiplatform.googleapis.com/v1/projects/${GCP_PROJECT}/locations/${VERTEX_LOCATION}/publishers/google/models/${VERTEX_MODEL}:generateContent`;
+  const endpoint = getVertexEndpoint();
 
   const systemPrompt = [
     'És o juiz ultrarrápido do jogo português Bomba Voltinha.',
@@ -206,7 +216,7 @@ export async function judgeBombAnswerFast({
     .join('\n');
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 2500);
+  const timer = setTimeout(() => controller.abort(), 3000);
 
   try {
     const res = await fetch(endpoint, {
@@ -223,11 +233,16 @@ export async function judgeBombAnswerFast({
           temperature: 0.05,
           maxOutputTokens: 110,
           responseMimeType: 'application/json',
+          thinkingConfig: { thinkingBudget: 0 },
         },
       }),
     });
 
-    if (!res.ok) return { evaluated: false, valid: false };
+    if (!res.ok) {
+      const errTxt = await res.text().catch(() => '');
+      console.warn(`[aiJudge/bomb] Vertex HTTP ${res.status}: ${errTxt.slice(0, 140)}`);
+      return { evaluated: false, valid: false };
+    }
     const data = await res.json();
     const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
     const parsed = JSON.parse(rawJson);
