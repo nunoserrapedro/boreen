@@ -1110,6 +1110,9 @@ export default function PlayView({
           profile={profile}
           avatarId={avatarId}
           activeChallenge={matchingChallenge}
+          rank={rankPos}
+          totalPlayers={totalPool}
+          percentile={percentileBetter}
         />
 
         <PortugueseRoadScene

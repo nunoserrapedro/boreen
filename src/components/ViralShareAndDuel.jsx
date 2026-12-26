@@ -270,6 +270,9 @@ export function ViralSharePanel({
   profile,
   avatarId = 'vespa',
   activeChallenge = null,
+  rank = null,
+  totalPlayers = null,
+  percentile = null,
 }) {
   const [copiedText, setCopiedText] = useState(false);
   const [customNote, setCustomNote] = useState('');
@@ -355,21 +358,20 @@ export function ViralSharePanel({
   }
 
   async function ensurePostal() {
-    const activeTheme =
-      (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme')) || 'light';
-    if (postal && postal.theme === activeTheme) return postal;
+    const cacheSig = `${journey?.id || ''}:${totalKm}:${avatarId}:${rank ?? ''}:${totalPlayers ?? ''}`;
+    if (postal && postal.cacheSig === cacheSig) return postal;
     setGeneratingPostal(true);
     try {
       const card = await generatePostalCard({
         journey,
         answers,
         totalKm,
-        streak,
-        playerName: challengerName.trim(),
-        duelLabel,
         avatarId,
+        rank,
+        totalPlayers,
+        percentile,
       });
-      const tagged = { ...card, theme: activeTheme };
+      const tagged = { ...card, cacheSig };
       setPostal(tagged);
       return tagged;
     } finally {
@@ -393,24 +395,30 @@ export function ViralSharePanel({
       shareUrl,
     });
     if (result === 'shared') {
-      setPostalNotice('Postal partilhado!');
+      setPostalNotice(card.isAnimated ? 'Postal GIF partilhado!' : 'Postal partilhado!');
     } else if (result === 'downloaded') {
-      setPostalNotice('Postal guardado em PNG! Pronto para publicar nas Stories ou no WhatsApp.');
+      setPostalNotice(
+        card.isAnimated
+          ? 'Postal GIF guardado! Pronto para partilhar animado no WhatsApp.'
+          : 'Postal guardado em PNG! Pronto para publicar nas Stories ou no WhatsApp.'
+      );
     }
   }
 
   async function handleDownloadPostalOnly() {
     const card = await ensurePostal();
-    if (!card?.blob) return;
-    const url = URL.createObjectURL(card.blob);
+    const targetBlob = card?.pngBlob || card?.blob;
+    const targetName = card?.pngFileName || card?.fileName;
+    if (!targetBlob) return;
+    const url = URL.createObjectURL(targetBlob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = card.fileName;
+    a.download = targetName;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 4000);
-    setPostalNotice('Postal PNG descarregado!');
+    setPostalNotice('Postal PNG (alta definição) descarregado!');
   }
 
   async function handleCreateChallenge(e) {
@@ -643,7 +651,7 @@ export function ViralSharePanel({
                 onClick={handleSharePostalFile}
               >
                 <Share2 size={16} />
-                Partilhar (Stories / WhatsApp)
+                {postal?.isAnimated ? 'Partilhar GIF (WhatsApp)' : 'Partilhar Postal'}
               </button>
               <button
                 id="download-postal-btn"
@@ -653,7 +661,7 @@ export function ViralSharePanel({
                 onClick={handleDownloadPostalOnly}
               >
                 <Download size={16} />
-                Guardar PNG
+                Guardar PNG (Stories)
               </button>
             </div>
           </div>

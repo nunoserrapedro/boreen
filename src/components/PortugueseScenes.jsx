@@ -131,7 +131,7 @@ export function PortugueseRoadScene({
   return (
     <div className="pt-png-road-wrap">
       <PngBannerSlot
-        src="/images/banners/hoje.jpg?v=2"
+        src="/images/banners/hoje.jpg?v=3"
         alt="Estrada costeira portuguesa com Famel XF-17 e farol"
         className={isPlay ? 'pt-png-banner-play' : 'pt-png-banner-hero'}
       />
