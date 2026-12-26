@@ -7007,7 +7007,7 @@ app.post('/api/bomb/create', async (req, res) => {
   try {
     await ensureSeeded();
     const nickname = String(req.body?.nickname || '').replace(/\s+/g, ' ').trim().slice(0, 12);
-    const avatar = String(req.body?.avatar || '🐓').trim().slice(0, 4) || '🐓';
+    const avatar = String(req.body?.avatar || 'vespa').trim().slice(0, 16) || 'vespa';
     const clientId = String(req.body?.clientId || '').trim().slice(0, 48);
     const division = req.body?.division === 'classic' ? 'classic' : 'sub15';
     const baseSeconds = 20;
@@ -7084,7 +7084,7 @@ app.post('/api/bomb/:code/join', async (req, res) => {
   try {
     const code = String(req.params.code || '').trim().toUpperCase();
     const nickname = String(req.body?.nickname || '').replace(/\s+/g, ' ').trim().slice(0, 12);
-    const avatar = String(req.body?.avatar || '🐓').trim().slice(0, 4) || '🐓';
+    const avatar = String(req.body?.avatar || 'vespa').trim().slice(0, 16) || 'vespa';
     const clientId = String(req.body?.clientId || '').trim().slice(0, 48);
     if (nickname.length < 2) {
       return res.status(400).json({ error: 'Escreve a tua alcunha (mínimo 2 letras).' });

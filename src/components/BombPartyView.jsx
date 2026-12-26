@@ -233,16 +233,14 @@ function BombRulesBox({ compact = false }) {
 const AVATAR_KEY = 'voltinha_pt_avatar_v1';
 
 const PT_AVATARS = [
-  { icon: '🐓', label: 'Galo' },
-  { icon: '🥧', label: 'Nata' },
-  { icon: '🐟', label: 'Sardinha' },
-  { icon: '🚋', label: 'Elétrico' },
-  { icon: '🏄', label: 'Nazaré' },
-  { icon: '🎸', label: 'Fado' },
-  { icon: '🦊', label: 'Raposa' },
-  { icon: '⛵', label: 'Caravela' },
-  { icon: '🏰', label: 'Castelo' },
-  { icon: '🍷', label: 'Porto' },
+  { icon: 'classic', label: '4 Latas' },
+  { icon: 'tram28', label: 'Elétrico' },
+  { icon: 'vespa', label: 'Famel' },
+  { icon: 'cestos', label: 'Cestos' },
+  { icon: 'umm', label: 'UMM' },
+  { icon: 'f1', label: 'Fafe' },
+  { icon: 'caravela', label: 'Caravela' },
+  { icon: 'rocket', label: 'Santa Cruz' },
 ];
 
 function loadSavedAvatar() {
@@ -250,7 +248,7 @@ function loadSavedAvatar() {
     const saved = localStorage.getItem(AVATAR_KEY);
     if (saved && PT_AVATARS.some((a) => a.icon === saved)) return saved;
   } catch {}
-  return PT_AVATARS[0].icon;
+  return 'vespa';
 }
 
 function saveAvatar(icon) {
@@ -683,7 +681,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
                   }}
                   title={a.label}
                 >
-                  <BombAvatarIcon avatar={a.icon} size={32} />
+                  <BombAvatarIcon avatar={a.icon} size={40} />
                   <span className="pt-avatar-micro-label">{a.label}</span>
                 </button>
               );

@@ -170,38 +170,46 @@ export function PixelLockIcon({ size = 12, className = '' }) {
  * Backwards-compatible: accepts either emoji ('🐓','🥧',...) or slug ('galo','nata',...).
  */
 const BOMB_AVATAR_SPRITES = {
+  classic: '/images/sprites/veh_classic.png?v=3',
+  tram28: '/images/sprites/veh_tram28.png?v=3',
+  vespa: '/images/sprites/veh_famel.png?v=3',
+  cestos: '/images/sprites/veh_cestos.png?v=3',
+  umm: '/images/sprites/veh_umm.png?v=3',
+  f1: '/images/sprites/veh_fafe.png?v=3',
+  caravela: '/images/sprites/veh_caravela.png?v=3',
+  rocket: '/images/sprites/veh_santacruz.png?v=3',
+  // Backwards compatibility for previously created rooms
   '🐓': '/images/sprites/av_galo.png?v=2',
   galo: '/images/sprites/av_galo.png?v=2',
   '🥧': '/images/sprites/av_nata.png?v=2',
   nata: '/images/sprites/av_nata.png?v=2',
   '🐟': '/images/sprites/av_sardinha.png?v=2',
   sardinha: '/images/sprites/av_sardinha.png?v=2',
-  '🚋': '/images/sprites/av_eletrico.png?v=2',
-  eletrico: '/images/sprites/av_eletrico.png?v=2',
+  '🚋': '/images/sprites/veh_tram28.png?v=3',
+  eletrico: '/images/sprites/veh_tram28.png?v=3',
   '🏄': '/images/sprites/av_nazare.png?v=2',
   nazare: '/images/sprites/av_nazare.png?v=2',
   '🎸': '/images/sprites/av_fado.png?v=2',
   fado: '/images/sprites/av_fado.png?v=2',
   '🦊': '/images/sprites/av_raposa.png?v=2',
   raposa: '/images/sprites/av_raposa.png?v=2',
-  '⛵': '/images/sprites/av_caravela.png?v=2',
-  caravela: '/images/sprites/av_caravela.png?v=2',
+  '⛵': '/images/sprites/veh_caravela.png?v=3',
   '🏰': '/images/sprites/av_castelo.png?v=2',
   castelo: '/images/sprites/av_castelo.png?v=2',
   '🍷': '/images/sprites/av_porto.png?v=2',
   porto: '/images/sprites/av_porto.png?v=2',
 };
 
-export function BombAvatarIcon({ avatar = '🐓', size = 32, className = '' }) {
-  const key = String(avatar || '🐓').trim();
-  const src = BOMB_AVATAR_SPRITES[key] || BOMB_AVATAR_SPRITES['🐓'];
-  const snapped = size >= 56 ? 64 : 32;
+export function BombAvatarIcon({ avatar = 'vespa', size = 32, className = '' }) {
+  const key = String(avatar || 'vespa').trim();
+  const src = BOMB_AVATAR_SPRITES[key] || BOMB_AVATAR_SPRITES.vespa;
+  const sz = size >= 56 ? 64 : size >= 38 ? 40 : 32;
   return (
     <img
       src={src}
       alt=""
-      width={snapped}
-      height={snapped}
+      width={sz}
+      height={sz}
       className={`pt-pixel-sprite ${className}`.trim()}
       aria-hidden="true"
     />
