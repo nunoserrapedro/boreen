@@ -676,6 +676,8 @@ export default function PlayView({
             </div>
           )}
         </div>
+
+        {onOpenBomb && <BombFabOverlay onLaunch={onOpenBomb} soundEnabled={soundEnabled} />}
       </div>
     );
   }

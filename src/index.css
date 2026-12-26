@@ -7594,6 +7594,57 @@ body {
   }
 }
 
+/* Homepage Floating Bomba Overlay — adapted to clean Claro & Entardecer design */
+.bomb-fab-wrap {
+  top: 76px !important;
+  right: 14px !important;
+  bottom: auto !important;
+  z-index: 60 !important;
+}
+
+.bomb-fab-btn {
+  width: 68px !important;
+  height: 68px !important;
+  border-radius: 999px !important;
+  background: radial-gradient(circle at 32% 28%, #ffc22e 0%, #f0643c 55%, #e8502b 100%) !important;
+  border: 2.5px solid #fffbf4 !important;
+  box-shadow: 0 8px 22px rgba(232, 80, 43, 0.32), 0 2px 6px rgba(22, 22, 29, 0.12) !important;
+}
+
+[data-theme='dark'] .bomb-fab-btn {
+  border-color: #31314d !important;
+  box-shadow: 0 8px 24px rgba(240, 100, 60, 0.36), 0 0 0 1px rgba(255, 194, 46, 0.22) !important;
+}
+
+.bomb-fab-badge {
+  background: #16161d !important;
+  color: #ffc22e !important;
+  border: 1.5px solid #fffbf4 !important;
+  font-size: 0.62rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.06em !important;
+  padding: 2px 7px !important;
+  border-radius: 999px !important;
+  box-shadow: 0 2px 6px rgba(22, 22, 29, 0.2) !important;
+}
+
+[data-theme='dark'] .bomb-fab-badge {
+  background: #161626 !important;
+  border-color: #f0643c !important;
+}
+
+@media (min-width: 720px) {
+  .bomb-fab-wrap {
+    top: 86px !important;
+    right: 24px !important;
+  }
+  .bomb-fab-btn {
+    width: 76px !important;
+    height: 76px !important;
+  }
+}
+
+
 
 
 
