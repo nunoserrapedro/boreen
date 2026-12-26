@@ -301,7 +301,7 @@ function randomCode(len = 5) {
 
 // Seed journeys into Firestore Enterprise (idempotent)
 let seededPromise = null;
-const SEED_VERSION = 23;
+const SEED_VERSION = 24;
 const DYNAMIC_PRIOR_WEIGHT = 8; // Curated prior equivalent to 8 virtual responses; lets real Portuguese player rarity take over fast
 const CURATED_KM_PRIOR_SHARE = {
   10: 0.28,
@@ -440,7 +440,9 @@ async function ensureSeeded() {
               questions: mergeSeedQuestions(fullData.questions, j.questions),
               seedVersion: SEED_VERSION,
             };
-            if (typeof fullData.theme === 'string' && fullData.theme.includes('Terriola')) {
+            if (typeof j.theme === 'string' && j.theme && fullData.theme !== j.theme) {
+              updatePayload.theme = j.theme;
+            } else if (typeof fullData.theme === 'string' && fullData.theme.includes('Terriola')) {
               updatePayload.theme = fullData.theme.replaceAll('Terriola', 'Voltinha');
             }
             batch.update(db.collection('journeys').doc(j.id), updatePayload);
