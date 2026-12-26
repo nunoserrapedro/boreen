@@ -81,12 +81,12 @@ const POSTAL_THEMES = {
 };
 
 const POSTAL_FAUNA_SPRITES = {
-  pardal: '/images/sprites/ani_pardal.png?v=2',
-  ourico: '/images/sprites/ani_ourico.png?v=2',
-  raposa: '/images/sprites/ani_raposa.png?v=2',
-  lebre: '/images/sprites/ani_lebre.png?v=2',
-  lontra: '/images/sprites/ani_lontra.png?v=2',
-  lince: '/images/sprites/ani_lince.png?v=2',
+  pardal: '/images/sprites/ani_pardal.png?v=3',
+  ourico: '/images/sprites/ani_ourico.png?v=3',
+  raposa: '/images/sprites/ani_raposa.png?v=3',
+  lebre: '/images/sprites/ani_lebre.png?v=3',
+  lontra: '/images/sprites/ani_lontra.png?v=3',
+  lince: '/images/sprites/ani_lince.png?v=3',
 };
 
 const POSTAL_VEHICLE_SPRITES = {
