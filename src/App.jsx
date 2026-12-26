@@ -488,32 +488,32 @@ export default function App() {
           <div className="nav-actions">
             {user && (profile?.streak || 0) > 0 && (
               <span
-                className="streak-chip streak-chip-yellow"
+                className="streak-chip streak-chip-discrete"
                 title={`Melhor série: ${profile?.bestStreak || profile.streak} dias · Folgas guardadas: ${profile?.restDaysBanked || 0}/2`}
               >
                 <img
                   src="/images/sprites/ico_streak.png"
                   alt=""
-                  width={32}
-                  height={32}
-                  className="pt-pixel-sprite pt-pixel-sprite-compact"
+                  width={20}
+                  height={20}
+                  className="pt-pixel-sprite header-micro-sprite"
                   aria-hidden="true"
-                />{' '}
-                {profile.streak}
+                />
+                <span>{profile.streak}</span>
               </span>
             )}
             {user ? (
               <button
-                className="btn btn-secondary btn-sm header-user-btn"
+                className="header-user-btn header-user-discrete"
                 onClick={() => navigateTab('more')}
                 title={user.email || ''}
               >
                 <img
                   src="/images/sprites/ico_profile.png"
                   alt=""
-                  width={32}
-                  height={32}
-                  className="pt-pixel-sprite pt-pixel-sprite-compact"
+                  width={20}
+                  height={20}
+                  className="pt-pixel-sprite header-micro-sprite"
                   aria-hidden="true"
                 />
                 <span className="header-user-name">

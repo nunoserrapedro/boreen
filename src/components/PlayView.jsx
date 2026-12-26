@@ -567,24 +567,25 @@ export default function PlayView({
           />
         )}
 
-        <div className="card hero-card hero-card-clean hero-card-krillion">
-          <div style={{ padding: '1.35rem 1.25rem 0.2rem', textAlign: 'center' }}>
-            <span className="category-tag" style={{ display: 'inline-block', marginBottom: '0.35rem' }}>
+        <section className="home-hero-flat">
+          <div className="home-hero-head">
+            <span className="category-tag" style={{ display: 'inline-block', marginBottom: '0.3rem' }}>
               {journey.badgeLabel ? journey.badgeLabel : `Voltinha #${numStr}`} · {journey.route?.dayLabel || 'Hoje'}
             </span>
-            <h1 style={{ fontSize: '1.55rem', lineHeight: 1.2, margin: '0 0 0.75rem', color: '#16161D' }}>
+            <h1 className="home-hero-title">
               {journey.theme || journey.route?.name}
             </h1>
-            <PortugueseRoadScene
-              km={0}
-              routeName={journey.badgeLabel ? journey.badgeLabel : `Voltinha #${numStr}`}
-              stepLabel={journey.route?.dayLabel || 'Hoje'}
-              variant="hero-tall"
-              avatarId={avatarId}
-            />
           </div>
 
-          <div className="hero-body hero-body-krillion stack-md">
+          <PortugueseRoadScene
+            km={0}
+            routeName={journey.badgeLabel ? journey.badgeLabel : `Voltinha #${numStr}`}
+            stepLabel={journey.route?.dayLabel || 'Hoje'}
+            variant="hero-tall"
+            avatarId={avatarId}
+          />
+
+          <div className="home-hero-controls stack-md">
             {!isArchivePlay && !matchingChallenge && onChangeGameMode && (
               <div className="mode-toggle-bar" role="tablist" aria-label="Versão do jogo">
                 <button
@@ -667,27 +668,25 @@ export default function PlayView({
               )}
             </div>
           </div>
-        </div>
-
-        {/* Vertical winding pixel-art road showing today's route — flat section, no outer card */}
-        <section className="intro-route-section">
-          <div className="intro-route-map-head">
-            <div>
-              <div className="intro-route-map-kicker">Percurso de hoje</div>
-              <div className="intro-route-map-title">{journey.route?.name || 'Voltinha por Portugal'}</div>
-            </div>
-          </div>
-          <PortugalRouteMap
-            routeId={journey.routeId}
-            visualTheme={visualTheme}
-            avatarId={avatarId}
-            km={
-              interruptedRun
-                ? interruptedRun.answers.reduce((s, a) => s + (a?.km || 0), 0)
-                : 0
-            }
-          />
         </section>
+
+        {/* Collapsed single-line "Percurso de hoje" with arrow (no map) */}
+        <details className="voltinha-accordion home-route-accordion">
+          <summary className="voltinha-accordion-summary">
+            <span>Percurso de hoje</span>
+          </summary>
+          <div className="voltinha-accordion-body">
+            <PortugalRouteMap
+              routeId={journey.routeId}
+              avatarId={avatarId}
+              km={
+                interruptedRun
+                  ? interruptedRun.answers.reduce((s, a) => s + (a?.km || 0), 0)
+                  : 0
+              }
+            />
+          </div>
+        </details>
 
       </div>
     );
@@ -1027,10 +1026,12 @@ export default function PlayView({
   const hasRealPercents =
     (revealData?.journey?.totalPlayers || 0) >= (revealData?.journey?.percentThreshold || 30);
   const scoreDist = Array.isArray(revealData?.scoreDistribution) ? revealData.scoreDistribution : [];
+  const totalPool = scoreDist.length;
+  const rankPos = totalPool >= 1 ? scoreDist.filter((s) => s > totalKm).length + 1 : null;
   const percentileBetter =
-    scoreDist.length >= 3
+    totalPool >= 3
       ? Math.round(
-          (scoreDist.filter((s) => s < totalKm).length / scoreDist.length) * 100
+          (scoreDist.filter((s) => s < totalKm).length / totalPool) * 100
         )
       : null;
 
@@ -1061,9 +1062,10 @@ export default function PlayView({
           <h1 className="summary-km-title">
             {animatedTotalKm} km
           </h1>
-          {percentileBetter !== null ? (
+          {rankPos !== null ? (
             <div className="summary-rank-line">
-              Melhor do que {percentileBetter}% {isArchivePlay ? 'nesta voltinha' : 'hoje'}
+              #{rankPos} de {totalPool} {isArchivePlay ? 'nesta voltinha' : 'hoje'}
+              {percentileBetter !== null ? ` · Melhor do que ${percentileBetter}%` : ''}
             </div>
           ) : loadingReveal ? (
             <div className="summary-rank-line" style={{ opacity: 0.7 }}>
@@ -1230,12 +1232,10 @@ export default function PlayView({
 
         <details className="voltinha-accordion">
           <summary className="voltinha-accordion-summary">
-            <span>Mapa do percurso</span>
+            <span>Percurso de hoje</span>
           </summary>
           <div className="voltinha-accordion-body">
-            <div style={{ maxWidth: '380px', margin: '0 auto', width: '100%' }}>
-              <PortugalRouteMap routeId={journey.routeId} km={totalKm} visualTheme={visualTheme} avatarId={avatarId} />
-            </div>
+            <PortugalRouteMap routeId={journey.routeId} km={totalKm} avatarId={avatarId} />
           </div>
         </details>
 

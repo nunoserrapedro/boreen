@@ -7583,11 +7583,11 @@ body {
   }
 }
 
-/* Homepage Floating Bomba Overlay — 20% smaller, bottom right just above the tab bar */
+/* Homepage Floating Bomba Overlay — positioned higher on right edge above content */
 .bomb-fab-wrap {
   top: auto !important;
-  bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important;
-  right: 14px !important;
+  bottom: calc(168px + env(safe-area-inset-bottom, 0px)) !important;
+  right: 12px !important;
   z-index: 60 !important;
 }
 
@@ -8798,6 +8798,356 @@ button:focus:not(:focus-visible) {
 .pt-geo-stop-row.reached .pt-geo-stop-km {
   color: var(--terracotta);
 }
+
+/* Horizontal asphalt road block ("Percurso de hoje") — Light & Dark, zero nested cards */
+.intro-route-section {
+  padding-right: 0 !important;
+}
+
+.pt-hroad {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.pt-hroad-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pt-hroad-name {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.25;
+}
+
+.pt-hroad-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+[data-theme='dark'] .pt-hroad-pill {
+  background: #23233b;
+  color: #ffc22e;
+  border: 1px solid #39395a;
+}
+
+.pt-hroad-endpoints {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.pt-hroad-stage {
+  position: relative;
+  width: 100%;
+  padding-top: 52px;
+}
+
+.pt-hroad-rider-wrap {
+  position: absolute;
+  bottom: 10px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 3;
+  pointer-events: none;
+  transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pt-hroad-bubble {
+  margin-bottom: 2px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  font-size: 0.74rem;
+  font-weight: 800;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-theme='dark'] .pt-hroad-bubble {
+  background: #23233b;
+  border-color: #39395a;
+  color: #f8f4ec;
+}
+
+.pt-hroad-vehicle {
+  display: block;
+}
+
+.pt-hroad-flag {
+  position: absolute;
+  right: 2px;
+  bottom: 18px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.pt-hroad-asphalt {
+  position: relative;
+  width: 100%;
+  height: 22px;
+  border-radius: 999px;
+  background: #364152;
+  border: 2px solid #16161d;
+  overflow: hidden;
+}
+
+[data-theme='dark'] .pt-hroad-asphalt {
+  background: #26263d;
+  border-color: #444469;
+}
+
+.pt-hroad-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, #ffc22e 0%, #e8502b 100%);
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pt-hroad-dashes {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 50%;
+  height: 3px;
+  transform: translateY(-50%);
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(255, 251, 244, 0.85) 0 11px,
+    transparent 11px 23px
+  );
+}
+
+.pt-hroad-stops {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding-top: 2px;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.pt-hroad-stop {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.pt-hroad-stop.reached {
+  color: var(--terracotta);
+  font-weight: 700;
+}
+
+.pt-hroad-dot {
+  font-size: 0.68rem;
+  line-height: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pt-hroad-rider-wrap,
+  .pt-hroad-fill {
+    transition: none !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .site-footer {
+    padding-bottom: 112px !important;
+  }
+}
+
+/* =========================================================================
+   MOCKUP LAYOUT ALIGNMENT — 24px TOP, FULL-BLEED SCENES, 20px HEADER ICONS
+   ========================================================================= */
+
+/* Discrete 20px header streak & profile */
+.header-micro-sprite {
+  width: 20px !important;
+  height: 20px !important;
+  flex-shrink: 0;
+}
+
+.streak-chip-discrete {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 3px !important;
+  background: transparent !important;
+  border: none !important;
+  padding: 2px 4px !important;
+  font-size: 0.9rem !important;
+  font-weight: 800 !important;
+  color: #c98a00 !important;
+  box-shadow: none !important;
+}
+
+[data-theme='dark'] .streak-chip-discrete {
+  color: #ffc22e !important;
+}
+
+.header-user-discrete {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  min-height: 34px !important;
+  padding: 4px 10px 4px 6px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  font-size: 0.84rem !important;
+  font-weight: 700 !important;
+  cursor: pointer;
+}
+
+[data-theme='dark'] .header-user-discrete {
+  background: #1d1d31 !important;
+  border-color: #343452 !important;
+  color: #f8f4ec !important;
+}
+
+/* Home: flat hero, exactly 24px above title, edge-to-edge scene without frame or border-radius */
+@media (max-width: 760px) {
+  main.container {
+    padding-top: 0 !important;
+  }
+}
+
+.home-hero-flat {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 24px;
+}
+
+.home-hero-head {
+  text-align: center;
+}
+
+.home-hero-title {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  margin: 0;
+  color: var(--ink);
+}
+
+.home-hero-controls {
+  padding-top: 2px;
+}
+
+.home-route-accordion {
+  margin-top: 4px;
+}
+
+/* Full-bleed edge-to-edge scene on Home and Results (no frame, no rounded corners) */
+.pt-png-banner-slot.pt-png-banner-hero,
+.pt-png-banner-slot.pt-png-banner-play {
+  margin-left: -16px !important;
+  margin-right: -16px !important;
+  width: calc(100% + 32px) !important;
+  max-width: none !important;
+  border-radius: 0 !important;
+  border: none !important;
+}
+
+.pt-png-banner-slot.pt-png-banner-hero .pt-png-banner-img,
+.pt-png-banner-slot.pt-png-banner-play .pt-png-banner-img {
+  border-radius: 0 !important;
+}
+
+/* Results top spacing aligned with mockup */
+.summary-hero-open {
+  padding-top: 24px;
+}
+
+/* Larger 64px red Famel stage, exact km stop dots on asphalt, 3-item stops row, and Bomba FAB footer clearance */
+.pt-hroad-stage {
+  padding-top: 66px !important;
+}
+
+.pt-hroad-rider-wrap {
+  bottom: 8px !important;
+}
+
+.pt-hroad-milestone-dot {
+  position: absolute;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(255, 251, 244, 0.55);
+  border: 1.5px solid #16161d;
+  z-index: 2;
+}
+
+.pt-hroad-milestone-dot.reached {
+  background: #ffc22e;
+  border-color: #16161d;
+}
+
+.pt-hroad-stops-3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 2px;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.pt-hroad-stop-start {
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.pt-hroad-stop-next {
+  font-weight: 700;
+  color: var(--terracotta);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pt-hroad-stop-end {
+  font-weight: 700;
+  color: var(--ink-muted);
+  text-align: right;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .site-footer {
+    padding-bottom: 184px !important;
+  }
+}
+
+
+
+
 
 
 

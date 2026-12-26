@@ -69,18 +69,17 @@ export default function DailyReminderCard({ appConfig = {}, compact = false }) {
   }
 
   return (
-    <div className={`card reminder-card stack-sm ${compact ? 'compact' : ''}`}>
-      <div className="row-between">
-        <div>
-          <strong style={{ fontSize: '1.02rem' }}>🔔 Nunca percas a Voltinha de amanhã</strong>
-          <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)', marginTop: '0.15rem' }}>
-            Ativa um lembrete diário gratuito para manteres a tua série viva!
-          </p>
-        </div>
-      </div>
+    <details className={`voltinha-accordion reminder-accordion ${compact ? 'compact' : ''}`}>
+      <summary className="voltinha-accordion-summary">
+        <span>Lembrar-me amanhã</span>
+      </summary>
+      <div className="voltinha-accordion-body stack-sm">
+        <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)', margin: 0 }}>
+          Ativa um lembrete diário gratuito para manteres a tua série viva.
+        </p>
 
-      <div className="reminder-hour-row">
-        <span style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', fontWeight: 700 }}>Hora preferida:</span>
+        <div className="reminder-hour-row">
+          <span style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', fontWeight: 700 }}>Hora preferida:</span>
         <div className="subtabs reminder-hour-pills" style={{ width: 'auto' }}>
           {REMINDER_HOURS.map((opt) => (
             <button
@@ -172,6 +171,7 @@ export default function DailyReminderCard({ appConfig = {}, compact = false }) {
           {statusMsg}
         </div>
       )}
-    </div>
+      </div>
+    </details>
   );
 }
