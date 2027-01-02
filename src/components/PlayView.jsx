@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { ANIMALS, ANIMAL_BY_ID, NO_MATCH_ANIMAL, getAnimalForKm } from '../data/animals.js';
 import { FaunaIcon } from './VoltinhaArt.jsx';
+import { useI18n } from '../i18n/index.jsx';
 import { apiFetch } from '../firebase.js';
 import { playChime, playSoftReject } from '../utils/sound.js';
 import {
@@ -174,6 +175,7 @@ export default function PlayView({
   onBackToToday,
   onGameplayActiveChange,
 }) {
+  const { isEn } = useI18n();
   const isSub15 = Boolean(journey?.isSub15 || (!isArchivePlay && gameMode === 'sub15'));
   const questionSeconds = isSub15 ? SUB15_QUESTION_SECONDS : QUESTION_SECONDS;
   const timerEnabled = profile?.timerEnabled ?? true;
@@ -882,7 +884,7 @@ export default function PlayView({
 
           <div className="home-hero-controls stack-md">
             {!isArchivePlay && !matchingChallenge && onChangeGameMode && (
-              <div className="mode-toggle-bar" role="tablist" aria-label="Versão do jogo">
+              <div className="mode-toggle-bar" role="tablist" aria-label={isEn ? 'Game version' : 'Versão do jogo'}>
                 <button
                   type="button"
                   role="tab"
@@ -890,7 +892,7 @@ export default function PlayView({
                   className={`mode-toggle-btn ${gameMode !== 'sub15' ? 'active' : ''}`}
                   onClick={() => onChangeGameMode('classic')}
                 >
-                  <SheepClassicIcon size={20} /> Clássico
+                  <SheepClassicIcon size={20} /> {isEn ? 'Classic' : 'Clássico'}
                 </button>
                 <button
                   type="button"
@@ -899,7 +901,7 @@ export default function PlayView({
                   className={`mode-toggle-btn sub15 ${gameMode === 'sub15' ? 'active' : ''}`}
                   onClick={() => onChangeGameMode('sub15')}
                 >
-                  <SheepJovemIcon size={20} /> Júnior
+                  <SheepJovemIcon size={20} /> {isEn ? 'Junior' : 'Júnior'}
                 </button>
               </div>
             )}
@@ -913,7 +915,7 @@ export default function PlayView({
                   disabled
                   aria-busy="true"
                 >
-                  A verificar a tua Voltinha…
+                  {isEn ? 'Checking your Voltinha…' : 'A verificar a tua Voltinha…'}
                 </button>
               ) : interruptedRun ? (
                 <>
@@ -923,7 +925,7 @@ export default function PlayView({
                     onClick={resumeInterruptedJourney}
                   >
                     <Compass size={20} />
-                    Continuar ({Math.min(interruptedRun.answers.length + 1, journey.questions.length)}/{journey.questions.length})
+                    {isEn ? 'Continue' : 'Continuar'} ({Math.min(interruptedRun.answers.length + 1, journey.questions.length)}/{journey.questions.length})
                     <ArrowRight size={18} />
                   </button>
                 </>
@@ -934,18 +936,22 @@ export default function PlayView({
                   onClick={startJourney}
                 >
                   {matchingChallenge
-                    ? 'Aceitar desafio'
+                    ? (isEn ? 'Accept challenge' : 'Aceitar desafio')
                     : isSub15
-                      ? 'Jogar Voltinha Júnior'
+                      ? (isEn ? 'Play Junior Voltinha' : 'Jogar Voltinha Júnior')
                       : journey.isSpecial
-                        ? `Jogar ${String(journey.badgeLabel || 'Especial').replace(/\bJovem\b/gi, 'Júnior')}`
-                        : 'Jogar hoje'}
+                        ? `${isEn ? 'Play' : 'Jogar'} ${String(journey.badgeLabel || (isEn ? 'Special' : 'Especial')).replace(/\bJovem\b/gi, isEn ? 'Junior' : 'Júnior')}`
+                        : (isEn ? 'Play today' : 'Jogar hoje')}
                   <span aria-hidden="true">→</span>
                 </button>
               )}
 
               <div className="hero-micro-footer">
-                <span>7 perguntas · {timerEnabled ? `${questionSeconds}s` : 'sem relógio'} · sem registo</span>
+                <span>
+                  {isEn
+                    ? `7 questions · ${timerEnabled ? `${questionSeconds}s` : 'untimed'} · no sign-up`
+                    : `7 perguntas · ${timerEnabled ? `${questionSeconds}s` : 'sem relógio'} · sem registo`}
+                </span>
                 <span aria-hidden="true">·</span>
                 <button
                   type="button"
@@ -953,15 +959,25 @@ export default function PlayView({
                   aria-expanded={showQuickGuide}
                   onClick={() => setShowQuickGuide((v) => !v)}
                 >
-                  {showQuickGuide ? 'Fechar' : 'Como jogar'}
+                  {showQuickGuide ? (isEn ? 'Close' : 'Fechar') : (isEn ? 'How to play' : 'Como jogar')}
                 </button>
               </div>
 
               {showQuickGuide && (
-                <ol className="quick-guide-3lines" aria-label="Como jogar em 3 passos">
-                  <li><strong>7 perguntas sobre Portugal</strong> — tens {timerEnabled ? `${questionSeconds}s` : 'tempo livre'} por pergunta e errar não penaliza.</li>
-                  <li><strong>Respostas menos óbvias valem mais km</strong> — de 10 km (Pardal) até 100 km (Lince).</li>
-                  <li><strong>Joga já num toque, sem conta</strong> — entra só se quiseres guardar a série e jogar em ligas.</li>
+                <ol className="quick-guide-3lines" aria-label={isEn ? 'How to play in 3 steps' : 'Como jogar em 3 passos'}>
+                  {isEn ? (
+                    <>
+                      <li><strong>7 questions about Portugal</strong> — you have {timerEnabled ? `${questionSeconds}s` : 'unlimited time'} per question, and wrong guesses don’t penalize you.</li>
+                      <li><strong>Rarer correct answers score more km</strong> — from 10 km (Sparrow) up to 100 km (Iberian Lynx). English or Portuguese answers accepted!</li>
+                      <li><strong>Play in one tap, no account needed</strong> — sign in only if you want to save your streak and join leagues.</li>
+                    </>
+                  ) : (
+                    <>
+                      <li><strong>7 perguntas sobre Portugal</strong> — tens {timerEnabled ? `${questionSeconds}s` : 'tempo livre'} por pergunta e errar não penaliza.</li>
+                      <li><strong>Respostas menos óbvias valem mais km</strong> — de 10 km (Pardal) até 100 km (Lince).</li>
+                      <li><strong>Joga já num toque, sem conta</strong> — entra só se quiseres guardar a série e jogar em ligas.</li>
+                    </>
+                  )}
                 </ol>
               )}
             </div>
@@ -976,11 +992,11 @@ export default function PlayView({
           }}
         >
           <summary className="voltinha-accordion-summary">
-            <span>Percurso de hoje</span>
+            <span>{isEn ? 'Today’s route' : 'Percurso de hoje'}</span>
           </summary>
           <div className="voltinha-accordion-body">
             {routeMapOpen && (
-              <Suspense fallback={<div style={{ padding: '1rem', textAlign: 'center', color: 'var(--ink-muted)' }}>A carregar percurso…</div>}>
+              <Suspense fallback={<div style={{ padding: '1rem', textAlign: 'center', color: 'var(--ink-muted)' }}>{isEn ? 'Loading route…' : 'A carregar percurso…'}</div>}>
                 <PortugalRouteMap
                   routeId={journey.routeId}
                   avatarId={avatarId}
@@ -1003,7 +1019,7 @@ export default function PlayView({
               style={{ fontSize: '0.82rem', color: 'var(--ink-soft)' }}
               onClick={onOpenArchive}
             >
-              Ver Arquivo de Voltinhas anteriores →
+              {isEn ? 'Browse past editions in Archive →' : 'Ver Arquivo de Voltinhas anteriores →'}
             </button>
           </div>
         )}
@@ -1094,7 +1110,7 @@ export default function PlayView({
                 title={soundEnabled ? 'Som ligado (tocar para silenciar)' : 'Som silenciado (tocar para ativar)'}
               >
                 {soundEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
-                <span>{soundEnabled ? 'Som' : 'Mudo'}</span>
+                <span>{soundEnabled ? (isEn ? 'Sound' : 'Som') : (isEn ? 'Muted' : 'Mudo')}</span>
               </button>
             </div>
           </div>
@@ -1104,7 +1120,7 @@ export default function PlayView({
           {currentQuestion.suggestedBy && (
             <span className="author-credit-chip">
               <Lightbulb size={13} />
-              Pergunta sugerida por {currentQuestion.suggestedBy}
+              {isEn ? `Question suggested by ${currentQuestion.suggestedBy}` : `Pergunta sugerida por ${currentQuestion.suggestedBy}`}
             </span>
           )}
 
@@ -1119,7 +1135,7 @@ export default function PlayView({
                   }}
                 >
                   {timerEnabled && (
-                    <div className={`boreen-ring-wrap ${timerClass}`} aria-live="polite" title={`${Math.ceil(timeLeft)}s restantes`}>
+                    <div className={`boreen-ring-wrap ${timerClass}`} aria-live="polite" title={`${Math.ceil(timeLeft)}s`}>
                       <svg viewBox="0 0 44 44" className="boreen-ring-svg">
                         <circle cx="22" cy="22" r="18" className="boreen-ring-track" />
                         <circle
@@ -1141,7 +1157,7 @@ export default function PlayView({
                     type="text"
                     autoComplete="off"
                     autoCorrect="off"
-                    placeholder="A tua resposta…"
+                    placeholder={isEn ? 'Your answer (EN or PT)…' : 'A tua resposta…'}
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     disabled={submitting}
@@ -1152,16 +1168,20 @@ export default function PlayView({
                     className="btn btn-primary boreen-go-btn"
                     disabled={submitting || !input.trim()}
                   >
-                    Ir
+                    {isEn ? 'Go' : 'Ir'}
                   </button>
                 </form>
               </div>
 
               <div className="row-between" style={{ gap: '0.4rem' }}>
                 <span style={{ fontSize: '0.79rem', color: 'var(--ink-soft)', lineHeight: 1.3 }}>
-                  {qIndex === 0
-                    ? 'Escreve 1 resposta válida — quanto menos óbvia, mais km! Errar não penaliza.'
-                    : 'Respostas erradas não penalizam — tenta até acertar!'}
+                  {isEn
+                    ? (qIndex === 0
+                        ? 'Type 1 valid answer (English or Portuguese) — rarer answers score more km! Wrong guesses don’t penalize.'
+                        : 'Wrong guesses don’t penalize — keep trying!')
+                    : (qIndex === 0
+                        ? 'Escreve 1 resposta válida — quanto menos óbvia, mais km! Errar não penaliza.'
+                        : 'Respostas erradas não penalizam — tenta até acertar!')}
                 </span>
                 <button
                   id="skip-question-btn"
@@ -1170,7 +1190,7 @@ export default function PlayView({
                   style={{ flexShrink: 0, padding: '0.28rem 0.55rem', fontSize: '0.78rem' }}
                   onClick={handleTimeout}
                 >
-                  Passar
+                  {isEn ? 'Skip' : 'Passar'}
                 </button>
               </div>
 
@@ -1178,7 +1198,7 @@ export default function PlayView({
                 <div className={`feedback-box feedback-shake ${feedback.type === 'no_match' ? 'error' : 'info'}`}>
                   {feedback.type === 'did_you_mean' ? (
                     <div className="stack-xs">
-                      <strong>Quis dizer…?</strong>
+                      <strong>{isEn ? 'Did you mean…?' : 'Quis dizer…?'}</strong>
                       <div className="suggestion-pills">
                         {feedback.suggestions.map((sug) => (
                           <button
@@ -1194,7 +1214,7 @@ export default function PlayView({
                       {lastRejectedText && (
                         <div className="row-between" style={{ marginTop: '0.4rem', paddingTop: '0.35rem', borderTop: '1px solid var(--border)' }}>
                           <span style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
-                            Era mesmo «{lastRejectedText}»?
+                            {isEn ? `Did you mean "${lastRejectedText}"?` : `Era mesmo «${lastRejectedText}»?`}
                           </span>
                           <button
                             type="button"
@@ -1203,7 +1223,7 @@ export default function PlayView({
                             onClick={() => handleAppeal(lastRejectedText)}
                           >
                             <Flag size={14} />
-                            {appealing ? 'A verificar…' : 'Isso devia contar'}
+                            {appealing ? (isEn ? 'Checking…' : 'A verificar…') : (isEn ? 'Should count!' : 'Isso devia contar')}
                           </button>
                         </div>
                       )}
@@ -1219,7 +1239,7 @@ export default function PlayView({
                           onClick={() => handleAppeal(lastRejectedText)}
                         >
                           <Flag size={14} />
-                          {appealing ? 'A verificar…' : 'Isso devia contar'}
+                          {appealing ? (isEn ? 'Checking…' : 'A verificar…') : (isEn ? 'Should count!' : 'Isso devia contar')}
                         </button>
                       )}
                     </div>
@@ -1243,7 +1263,9 @@ export default function PlayView({
               {currentReveal?.matched && currentReveal.km >= 75 && (
                 <div className="rare-sighting-banner">
                   <span>
-                    {currentReveal.km >= 100 ? 'Resposta raríssima! +100 km' : 'Resposta rara! +75 km'}
+                    {currentReveal.km >= 100
+                      ? (isEn ? 'Ultra-rare answer! +100 km' : 'Resposta raríssima! +100 km')
+                      : (isEn ? 'Rare answer! +75 km' : 'Resposta rara! +75 km')}
                   </span>
                   {currentReveal.km >= 100 && (
                     <button
@@ -1251,7 +1273,7 @@ export default function PlayView({
                       className="lynx-banner-btn"
                       onClick={() => setLynxModalData({ category: currentQuestion.category })}
                     >
-                      Cartão &amp; Selfie
+                      {isEn ? 'Card & Selfie' : 'Cartão & Selfie'}
                     </button>
                   )}
                 </div>
@@ -1265,7 +1287,7 @@ export default function PlayView({
                 <div style={{ flex: 1 }}>
                   <div className="row-between">
                     <h3 style={{ fontSize: '1.35rem' }}>
-                      {currentReveal?.matched ? currentReveal.canonicalName : 'Tempo esgotado!'}
+                      {currentReveal?.matched ? currentReveal.canonicalName : (isEn ? 'Time’s up!' : 'Tempo esgotado!')}
                     </h3>
                     <span
                       className="km-badge"
@@ -1284,16 +1306,18 @@ export default function PlayView({
                   <p style={{ fontSize: '0.88rem', color: visualTheme === 'pop' ? '#1c2d3d' : 'var(--ink-muted)', marginTop: '0.25rem' }}>
                     {revAnimal?.description}{' '}
                     {currentReveal?.matched && currentReveal.percent !== null && currentReveal.percent !== undefined
-                      ? `(${currentReveal.percent.toLocaleString('pt-PT')}% dos jogadores deram esta resposta.)`
+                      ? (isEn
+                          ? `(${currentReveal.percent.toLocaleString('en-GB')}% of players gave this answer.)`
+                          : `(${currentReveal.percent.toLocaleString('pt-PT')}% dos jogadores deram esta resposta.)`)
                       : currentReveal?.matched
-                        ? `(Raridade estimada: ${revAnimal?.odds}.)`
+                        ? (isEn ? `(Estimated rarity: ${revAnimal?.odds}.)` : `(Raridade estimada: ${revAnimal?.odds}.)`)
                         : ''}
                   </p>
                 </div>
               </div>
 
               {/* 6-tier visual rarity ladder (teaches the rarity mechanic visually on Q1!) */}
-              <div className="reveal-fauna-ladder" aria-label="Escala de raridade de 10 a 100 km">
+              <div className="reveal-fauna-ladder" aria-label={isEn ? 'Rarity scale from 10 to 100 km' : 'Escala de raridade de 10 a 100 km'}>
                 {ANIMALS.map((tier) => {
                   const earned = currentReveal?.matched && revAnimal?.id === tier.id;
                   return (
@@ -1315,7 +1339,7 @@ export default function PlayView({
               {!currentReveal?.matched && currentReveal?.submittedText && (
                 <div className="row-between" style={{ paddingTop: '0.35rem', borderTop: '1px solid var(--border)' }}>
                   <span style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
-                    Tentaste: <strong>{currentReveal.submittedText}</strong>
+                    {isEn ? 'You tried:' : 'Tentaste:'} <strong>{currentReveal.submittedText}</strong>
                   </span>
                   <button
                     type="button"
@@ -1324,7 +1348,7 @@ export default function PlayView({
                     onClick={() => handleAppeal(currentReveal.submittedText)}
                   >
                     <Flag size={14} />
-                    {appealing ? 'A verificar…' : 'Isso devia contar'}
+                    {appealing ? (isEn ? 'Checking…' : 'A verificar…') : (isEn ? 'Should count!' : 'Isso devia contar')}
                   </button>
                 </div>
               )}
@@ -1337,14 +1361,16 @@ export default function PlayView({
 
               <div className="row-between">
                 <span style={{ fontSize: '0.84rem', color: visualTheme === 'pop' ? '#112233' : 'var(--ink-muted)' }}>
-                  Total acumulado: <strong>{animatedTotalKm} km</strong>
+                  {isEn ? 'Running total:' : 'Total acumulado:'} <strong>{animatedTotalKm} km</strong>
                 </span>
                 <button
                   id="next-question-btn"
                   className="btn btn-primary"
                   onClick={goNextQuestion}
                 >
-                  {qIndex + 1 < journey.questions.length ? 'Próxima pergunta' : 'Ver resultado final'}
+                  {qIndex + 1 < journey.questions.length
+                    ? (isEn ? 'Next question' : 'Próxima pergunta')
+                    : (isEn ? 'See final score' : 'Ver resultado final')}
                   <ArrowRight size={17} />
                 </button>
               </div>
@@ -1424,21 +1450,29 @@ export default function PlayView({
           </h1>
           {percentileBetter !== null ? (
             <div className="summary-percentile-headline">
-              Foste mais longe que <strong>{percentileBetter}%</strong> dos jogadores {isArchivePlay ? 'nesta voltinha' : 'de hoje'}.
+              {isEn ? (
+                <>
+                  You went further than <strong>{percentileBetter}%</strong> of {isArchivePlay ? 'players on this edition' : 'today’s players'}.
+                </>
+              ) : (
+                <>
+                  Foste mais longe que <strong>{percentileBetter}%</strong> dos jogadores {isArchivePlay ? 'nesta voltinha' : 'de hoje'}.
+                </>
+              )}
             </div>
           ) : null}
           {rankPos !== null ? (
             <div className="summary-rank-line">
-              #{rankPos} de {totalPool}
-              {!isArchivePlay && midnightSec !== null ? ` · Próxima em ${formatCountdown(midnightSec)}` : ''}
+              #{rankPos} {isEn ? 'of' : 'de'} {totalPool}
+              {!isArchivePlay && midnightSec !== null ? ` · ${isEn ? 'Next in' : 'Próxima em'} ${formatCountdown(midnightSec)}` : ''}
             </div>
           ) : loadingReveal ? (
             <div className="summary-rank-line" style={{ opacity: 0.7 }}>
-              A calcular a tua posição…
+              {isEn ? 'Calculating your rank…' : 'A calcular a tua posição…'}
             </div>
           ) : !isArchivePlay && midnightSec !== null ? (
             <div className="summary-countdown-line">
-              Próxima em {formatCountdown(midnightSec)}
+              {isEn ? 'Next in' : 'Próxima em'} {formatCountdown(midnightSec)}
             </div>
           ) : null}
         </div>
@@ -1481,10 +1515,10 @@ export default function PlayView({
             >
               <FaunaIcon id="lince" size={32} />
               <div className="lynx-results-strip-text">
-                <strong>Avistaste o Lince-ibérico (+100 km)!</strong>
-                <span>Abrir cartão colecionador &amp; selfie em pixel art</span>
+                <strong>{isEn ? 'You spotted the Iberian Lynx (+100 km)!' : 'Avistaste o Lince-ibérico (+100 km)!'}</strong>
+                <span>{isEn ? 'Open collector card & pixel-art selfie' : 'Abrir cartão colecionador & selfie em pixel art'}</span>
               </div>
-              <span className="lynx-results-strip-cta">Abrir →</span>
+              <span className="lynx-results-strip-cta">{isEn ? 'Open →' : 'Abrir →'}</span>
             </button>
           );
         })()}
@@ -1519,7 +1553,7 @@ export default function PlayView({
                 <FaunaIcon id={animal.id} size={32} />
                 <div className="hoje-answer-text">
                   <span className="hoje-answer-main">
-                    {a.matched ? a.canonicalName : 'Sem resposta'}
+                    {a.matched ? a.canonicalName : (isEn ? 'No answer' : 'Sem resposta')}
                   </span>
                   <span className="hoje-answer-sub">
                     {idx + 1} · {a.category}
@@ -1546,18 +1580,30 @@ export default function PlayView({
             {guestRankSaved ? (
               <div className="row-between" style={{ gap: '0.5rem' }}>
                 <span>
-                  No <strong>{isSub15 ? 'Ranking Júnior' : 'Ranking Geral'}</strong> como <strong>{guestRankSaved.nickname}</strong> ({guestRankSaved.todayKm} km)!
+                  {isEn ? (
+                    <>
+                      On the <strong>{isSub15 ? 'Junior Ranking' : 'National Ranking'}</strong> as <strong>{guestRankSaved.nickname}</strong> ({guestRankSaved.todayKm} km)!
+                    </>
+                  ) : (
+                    <>
+                      No <strong>{isSub15 ? 'Ranking Júnior' : 'Ranking Geral'}</strong> como <strong>{guestRankSaved.nickname}</strong> ({guestRankSaved.todayKm} km)!
+                    </>
+                  )}
                 </span>
                 {onOpenRanking && (
                   <button type="button" className="btn btn-primary btn-sm" onClick={onOpenRanking}>
-                    Ver Ranking
+                    {isEn ? 'View Rankings' : 'Ver Ranking'}
                   </button>
                 )}
               </div>
             ) : (
               <form onSubmit={handleGuestRankSubmit} className="stack-sm">
                 <div>
-                  <strong>{isSub15 ? 'Entra no Ranking Júnior (sem login)' : 'Entra no Ranking Geral (sem login)'}</strong>
+                  <strong>
+                    {isEn
+                      ? (isSub15 ? 'Join the Junior Ranking (no login)' : 'Join the National Ranking (no login)')
+                      : (isSub15 ? 'Entra no Ranking Júnior (sem login)' : 'Entra no Ranking Geral (sem login)')}
+                  </strong>
                 </div>
                 <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
                   <input
@@ -1565,7 +1611,7 @@ export default function PlayView({
                     type="text"
                     className="input"
                     maxLength={24}
-                    placeholder="A tua alcunha (ex: Maria)"
+                    placeholder={isEn ? 'Your nickname (e.g. Alex)' : 'A tua alcunha (ex: Maria)'}
                     value={guestNick}
                     onChange={(e) => setGuestNick(e.target.value)}
                     style={{ flex: '1 1 150px', padding: '0.45rem 0.7rem' }}
@@ -1576,7 +1622,7 @@ export default function PlayView({
                     className="btn btn-primary btn-sm"
                     disabled={guestRankSaving}
                   >
-                    {guestRankSaving ? 'A entrar…' : 'Entrar'}
+                    {guestRankSaving ? (isEn ? 'Joining…' : 'A entrar…') : (isEn ? 'Join' : 'Entrar')}
                   </button>
                 </div>
                 {guestRankError && (

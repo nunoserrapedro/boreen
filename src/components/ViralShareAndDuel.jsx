@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { ANIMAL_BY_ID, NO_MATCH_ANIMAL } from '../data/animals.js';
 import { apiFetch } from '../firebase.js';
+import { useI18n } from '../i18n/index.jsx';
 import { trackEvent } from '../utils/analytics.js';
 
 export const VOLTINHA_SHARE_SLOGAN =
@@ -53,9 +54,10 @@ export function buildCuriosityLine(answers = []) {
   return '';
 }
 
-export function buildBanterUrl(baseOrigin, { totalKm, journeyNumber, playerName = '', src = 'wa' }) {
+export function buildBanterUrl(baseOrigin, { totalKm, journeyNumber, playerName = '', src = 'wa', lang = 'pt' }) {
   const params = new URLSearchParams();
   if (src) params.set('src', src);
+  if (lang === 'en') params.set('lang', 'en');
   if (Number(totalKm) > 0) params.set('km', String(Math.round(Number(totalKm))));
   if (Number(journeyNumber) > 0) params.set('j', String(Math.round(Number(journeyNumber))));
   const cleanName = String(playerName || '').trim().split(/\s+/)[0].slice(0, 20);
@@ -400,6 +402,7 @@ export function ViralSharePanel({
   totalPlayers = null,
   percentile = null,
 }) {
+  const { isEn, lang } = useI18n();
   const [copiedText, setCopiedText] = useState(false);
   const [customNote, setCustomNote] = useState('');
   const [showComposer, setShowComposer] = useState(false);
@@ -443,9 +446,13 @@ export function ViralSharePanel({
       : typeof window !== 'undefined'
         ? window.location.origin
         : 'https://voltinha.pt';
-  const titleLine = journey?.isSpecial
-    ? `🇵🇹 Voltinha · ${journey.badgeLabel || 'Especial'} · ${totalKm} km (${hits}/${totalQ} certas)`
-    : `🇵🇹 Voltinha #${numStr} · ${totalKm} km (${hits}/${totalQ} certas)`;
+  const titleLine = isEn
+    ? (journey?.isSpecial
+        ? `🇵🇹 Voltinha · ${journey.badgeLabel || 'Special'} · ${totalKm} km (${hits}/${totalQ} right)`
+        : `🇵🇹 Voltinha #${numStr} · ${totalKm} km (${hits}/${totalQ} right)`)
+    : (journey?.isSpecial
+        ? `🇵🇹 Voltinha · ${journey.badgeLabel || 'Especial'} · ${totalKm} km (${hits}/${totalQ} certas)`
+        : `🇵🇹 Voltinha #${numStr} · ${totalKm} km (${hits}/${totalQ} certas)`);
   const trimmedNote = customNote.trim();
   const faunaLine = buildEmojiString(answers);
   const curiosityLine = buildCuriosityLine(answers);
@@ -454,14 +461,18 @@ export function ViralSharePanel({
     journeyNumber: journey?.isSpecial ? null : journey?.number,
     playerName: defaultName,
     src: 'wa',
+    lang,
   });
   const copyShareUrl = buildBanterUrl(shareUrl, {
     totalKm,
     journeyNumber: journey?.isSpecial ? null : journey?.number,
     playerName: defaultName,
     src: 'copy',
+    lang,
   });
-  const banterPrompt = totalKm > 0 ? `Consegues bater os meus ${totalKm} km? 👇` : VOLTINHA_SHARE_SLOGAN;
+  const banterPrompt = isEn
+    ? (totalKm > 0 ? `Can you beat my ${totalKm} km? 👇` : 'The rarer your answer, the further you travel across Portugal! 🧭')
+    : (totalKm > 0 ? `Consegues bater os meus ${totalKm} km? 👇` : VOLTINHA_SHARE_SLOGAN);
   const shareLines = [titleLine, faunaLine, curiosityLine, banterPrompt, waShareUrl].filter(Boolean);
   const baseShareText = shareLines.join('\n');
   const shareText = trimmedNote ? `${trimmedNote}\n\n${baseShareText}` : baseShareText;

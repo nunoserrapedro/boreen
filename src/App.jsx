@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import {
   ExternalLink,
+  Globe,
   LogIn,
   Moon,
   Sun,
@@ -10,6 +11,15 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
+import {
+  LanguageProvider,
+  detectBrowserEnglish,
+  detectUrlLang,
+  formatT,
+  loadSavedLang,
+  localizeJourney,
+  saveLang,
+} from './i18n/index.jsx';
 import {
   OperationType,
   apiFetch,
@@ -85,6 +95,15 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [authReady, setAuthReady] = useState(false);
   const [visualTheme, setVisualTheme] = useState(loadVisualTheme);
+  const [lang, setLang] = useState(() => {
+    const fromUrl = detectUrlLang();
+    if (fromUrl) {
+      saveLang(fromUrl);
+      return fromUrl;
+    }
+    return loadSavedLang() || 'pt';
+  });
+  const [showLangPrompt, setShowLangPrompt] = useState(false);
   const [gameMode, setGameMode] = useState(INITIAL_GAME_MODE); // 'classic' | 'sub15'
   const [guestSyncNotice, setGuestSyncNotice] = useState('');
   const [profile, setProfile] = useState({
@@ -125,12 +144,45 @@ export default function App() {
   const [challengeNotice, setChallengeNotice] = useState('');
   const [banterChallenge, setBanterChallenge] = useState(null);
 
+  const t = (key, vars) => formatT(lang, key, vars);
+
   useEffect(() => {
     const active = visualTheme || 'board';
     document.documentElement.setAttribute('data-theme', active);
     saveVisualTheme(active);
     updateFaviconForTheme(active);
   }, [visualTheme]);
+
+  useEffect(() => {
+    document.documentElement.lang = lang === 'en' ? 'en' : 'pt-PT';
+  }, [lang]);
+
+  // First-visit language chooser: ask once when IP is outside Portugal or browser language is English
+  useEffect(() => {
+    if (detectUrlLang() || loadSavedLang()) return;
+    if (detectBrowserEnglish()) {
+      setShowLangPrompt(true);
+      return;
+    }
+    let cancelled = false;
+    const tz = (() => {
+      try {
+        return Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+      } catch {
+        return '';
+      }
+    })();
+    apiFetch(`/api/locale-hint?tz=${encodeURIComponent(tz)}`)
+      .then((res) => {
+        if (!cancelled && res?.suggestLanguagePrompt) {
+          setShowLangPrompt(true);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Initialize Google Analytics 4 whenever a Measurement ID is configured
   useEffect(() => {
@@ -359,10 +411,15 @@ export default function App() {
     };
   }, []);
 
-  async function fetchTodayJourney(modeOverride) {
+  async function fetchTodayJourney(modeOverride, langOverride) {
     try {
       const activeMode = modeOverride || gameMode || 'classic';
-      const todayUrl = activeMode === 'sub15' ? '/api/journeys/today?mode=sub15' : '/api/journeys/today';
+      const activeLang = langOverride || lang || 'pt';
+      const qs = new URLSearchParams();
+      if (activeMode === 'sub15') qs.set('mode', 'sub15');
+      if (activeLang === 'en') qs.set('lang', 'en');
+      const query = qs.toString();
+      const todayUrl = query ? `/api/journeys/today?${query}` : '/api/journeys/today';
       const todayRes = await apiFetch(todayUrl);
       const j = todayRes.journey;
       setTodayJourney(j);
@@ -381,6 +438,23 @@ export default function App() {
       console.error('Failed loading today Voltinha:', err);
     } finally {
       setTodayRunChecked(true);
+    }
+  }
+
+  function handleChangeLang(nextLang) {
+    const clean = saveLang(nextLang);
+    setLang(clean);
+    setShowLangPrompt(false);
+    handleSaveSettings({ lang: clean });
+    if (clean === 'en') {
+      fetchTodayJourney(gameMode, 'en');
+      if (activeArchiveJourney?.id) {
+        apiFetch(`/api/journeys/${activeArchiveJourney.id}/play?lang=en`)
+          .then((data) => {
+            if (data?.journey) setActiveArchiveJourney(data.journey);
+          })
+          .catch(() => {});
+      }
     }
   }
 
@@ -431,7 +505,7 @@ export default function App() {
     if (tab === 'archive' || tab === 'live' || archiveList.length > 0) {
       fetchArchiveList();
     }
-    await fetchTodayJourney(modeOverride);
+    await fetchTodayJourney(modeOverride, lang);
   }
 
   function handleChangeGameMode(nextMode) {
@@ -453,7 +527,7 @@ export default function App() {
     } else if (user) {
       setTodayRunChecked(false);
     }
-    fetchTodayJourney(clean);
+    fetchTodayJourney(clean, lang);
   }
 
   async function handleSignOut() {
@@ -463,19 +537,18 @@ export default function App() {
     await signOutUser();
   }
 
-  // If HTML bootstrap wasn't injected (e.g. Vite dev server), fetch today's public journey immediately
-  // without waiting for Firebase Auth initialization
+  // If HTML bootstrap wasn't injected (e.g. Vite dev server) OR user is in EN mode, fetch today's journey immediately
   useEffect(() => {
-    if (!INITIAL_BOOTSTRAP?.classicJourney) {
-      fetchTodayJourney(gameMode);
+    if (!INITIAL_BOOTSTRAP?.classicJourney || lang === 'en') {
+      fetchTodayJourney(gameMode, lang);
     }
   }, []);
 
   // Once auth resolves, hydrate user-specific run/appeals/garage/nudges progressively without blocking Hero
   useEffect(() => {
     if (!authReady) return;
-    if (user || !INITIAL_BOOTSTRAP?.classicJourney) {
-      fetchTodayJourney(gameMode);
+    if (user || !INITIAL_BOOTSTRAP?.classicJourney || lang === 'en') {
+      fetchTodayJourney(gameMode, lang);
     } else {
       setTodayRunChecked(true);
     }
@@ -562,6 +635,7 @@ export default function App() {
             textSize: next.textSize || 'standard',
             timerEnabled: next.timerEnabled ?? true,
             soundEnabled: next.soundEnabled ?? true,
+            lang: next.lang || lang || 'pt',
             updatedAt: new Date().toISOString(),
           },
           { merge: true }
@@ -574,7 +648,8 @@ export default function App() {
 
   async function handleOpenArchivePlay(journeyId) {
     try {
-      const data = await apiFetch(`/api/journeys/${journeyId}/play`);
+      const url = lang === 'en' ? `/api/journeys/${journeyId}/play?lang=en` : `/api/journeys/${journeyId}/play`;
+      const data = await apiFetch(url);
       setActiveArchiveJourney(data.journey);
       setActiveArchiveRun(data.existingRun || null);
       navigateTab('today');
@@ -607,6 +682,7 @@ export default function App() {
   const showingArchiveGame = tab === 'today' && Boolean(activeArchiveJourney);
 
   return (
+    <LanguageProvider lang={lang} setLang={handleChangeLang}>
     <div>
       <div className="azulejo-strip" />
       <NewYearFireworksSalute todayLisbonStr={todayJourney?.dateStr} />
@@ -626,7 +702,7 @@ export default function App() {
             </span>
           </button>
 
-          <nav className="nav-tabs" aria-label="Navegação principal">
+          <nav className="nav-tabs" aria-label={t('nav.mainNavAria')}>
             {(() => {
               const inact = visualTheme === 'dark' ? 'inactive_dark' : 'inactive_light';
               const navSrc = (key, active) =>
@@ -648,7 +724,7 @@ export default function App() {
                       className="pt-pixel-sprite nav-desktop-sprite"
                       aria-hidden="true"
                     />
-                    Hoje
+                    {t('nav.today')}
                   </button>
                   <button
                     className={`nav-btn nav-btn-bomba ${tab === 'family' ? 'active' : ''}`}
@@ -662,7 +738,7 @@ export default function App() {
                       className="pt-pixel-sprite nav-desktop-sprite"
                       aria-hidden="true"
                     />
-                    Bomba
+                    {t('nav.bomb')}
                   </button>
                   <button
                     className={`nav-btn ${tab === 'leagues' ? 'active' : ''}`}
@@ -676,7 +752,7 @@ export default function App() {
                       className="pt-pixel-sprite nav-desktop-sprite"
                       aria-hidden="true"
                     />
-                    Ranking
+                    {t('nav.ranking')}
                   </button>
                   <button
                     className={`nav-btn ${tab === 'my_leagues' ? 'active' : ''}`}
@@ -690,7 +766,7 @@ export default function App() {
                       className="pt-pixel-sprite nav-desktop-sprite"
                       aria-hidden="true"
                     />
-                    Ligas
+                    {t('nav.leagues')}
                   </button>
                   <button
                     className={`nav-btn ${tab === 'more' || tab === 'archive' || menuOpen ? 'active' : ''}`}
@@ -704,7 +780,7 @@ export default function App() {
                       className="pt-pixel-sprite nav-desktop-sprite"
                       aria-hidden="true"
                     />
-                    Menu
+                    {t('nav.menu')}
                   </button>
                 </>
               );
@@ -828,7 +904,7 @@ export default function App() {
 
         {tab === 'today' && (
           <PlayView
-            journey={showingArchiveGame ? activeArchiveJourney : todayJourney}
+            journey={localizeJourney(showingArchiveGame ? activeArchiveJourney : todayJourney, lang)}
             existingRun={showingArchiveGame ? activeArchiveRun : todayRun}
             checkingExistingRun={
               !showingArchiveGame &&
@@ -995,7 +1071,7 @@ export default function App() {
         )}
       </main>
 
-      <nav className="mobile-nav" aria-label="Navegação móvel">
+      <nav className="mobile-nav" aria-label={t('nav.mobileNavAria')}>
         {(() => {
           const inact = visualTheme === 'dark' ? 'inactive_dark' : 'inactive_light';
           const navSrc = (key, active) =>
@@ -1017,7 +1093,7 @@ export default function App() {
                   className="pt-pixel-sprite pt-nav-sprite"
                   aria-hidden="true"
                 />
-                Hoje
+                {t('nav.today')}
               </button>
               <button
                 className={`mobile-nav-btn mobile-nav-bomb ${tab === 'family' ? 'active' : ''}`}
@@ -1032,9 +1108,9 @@ export default function App() {
                     className="pt-pixel-sprite pt-nav-sprite"
                     aria-hidden="true"
                   />
-                  <span className="mobile-nav-novo">Novo</span>
+                  <span className="mobile-nav-novo">{lang === 'en' ? 'New' : 'Novo'}</span>
                 </span>
-                Bomba
+                {t('nav.bomb')}
               </button>
               <button
                 className={`mobile-nav-btn ${tab === 'leagues' ? 'active' : ''}`}
@@ -1048,7 +1124,7 @@ export default function App() {
                   className="pt-pixel-sprite pt-nav-sprite"
                   aria-hidden="true"
                 />
-                Ranking
+                {t('nav.ranking')}
               </button>
               <button
                 className={`mobile-nav-btn ${tab === 'my_leagues' ? 'active' : ''}`}
@@ -1062,7 +1138,7 @@ export default function App() {
                   className="pt-pixel-sprite pt-nav-sprite"
                   aria-hidden="true"
                 />
-                Ligas
+                {t('nav.leagues')}
               </button>
               <button
                 className={`mobile-nav-btn ${tab === 'more' || tab === 'archive' || menuOpen ? 'active' : ''}`}
@@ -1076,7 +1152,7 @@ export default function App() {
                   className="pt-pixel-sprite pt-nav-sprite"
                   aria-hidden="true"
                 />
-                Menu
+                {t('nav.menu')}
               </button>
             </>
           );
@@ -1095,12 +1171,12 @@ export default function App() {
           <div className="voltinha-menu-drawer" onClick={(e) => e.stopPropagation()}>
             {/* 1. Simple Drawer Header */}
             <div className="vmenu-head">
-              <span className="vmenu-head-title">Menu</span>
+              <span className="vmenu-head-title">{t('nav.menu')}</span>
               <button
                 type="button"
                 className="duel-dismiss-btn"
                 onClick={() => setMenuOpen(false)}
-                aria-label="Fechar menu"
+                aria-label={t('nav.closeMenu')}
               >
                 <X size={18} />
               </button>
@@ -1115,12 +1191,16 @@ export default function App() {
                 <div className="vmenu-pass-meta">
                   <span className="vmenu-pass-name">
                     {user
-                      ? (profile?.nickname || user.displayName || 'Viajante').split(' ')[0]
-                      : 'Viajante'}
+                      ? (profile?.nickname || user.displayName || t('nav.traveler')).split(' ')[0]
+                      : t('nav.traveler')}
                   </span>
                   <span className="vmenu-pass-sub">
-                    {(garage.unlockedAvatars || []).length} veículo
-                    {(garage.unlockedAvatars || []).length === 1 ? '' : 's'} na Garagem
+                    {t(
+                      (garage.unlockedAvatars || []).length === 1
+                        ? 'nav.vehiclesInGarage_one'
+                        : 'nav.vehiclesInGarage_other',
+                      { n: (garage.unlockedAvatars || []).length }
+                    )}
                   </span>
                 </div>
               </div>
@@ -1133,7 +1213,7 @@ export default function App() {
                     setGarageModalOpen(true);
                   }}
                 >
-                  Abrir Garagem
+                  {t('nav.openGarage')}
                 </button>
                 {user ? (
                   <button
@@ -1144,7 +1224,7 @@ export default function App() {
                       navigateTab('more');
                     }}
                   >
-                    O Meu Perfil
+                    {t('nav.profile')}
                   </button>
                 ) : (
                   <button
@@ -1156,7 +1236,7 @@ export default function App() {
                     }}
                   >
                     <LogIn size={14} aria-hidden="true" />
-                    <span>Entrar</span>
+                    <span>{t('nav.signIn')}</span>
                   </button>
                 )}
               </div>
@@ -1164,7 +1244,7 @@ export default function App() {
 
             {/* 3. 2x3 Pixel-Art Destinations Grid */}
             <div className="stack-xs">
-              <div className="menu-section-label">Para onde vamos?</div>
+              <div className="menu-section-label">{t('nav.whereTo')}</div>
               <div className="vmenu-dest-grid">
                 <button
                   type="button"
@@ -1183,7 +1263,7 @@ export default function App() {
                     className="pt-pixel-sprite"
                     aria-hidden="true"
                   />
-                  <span>Hoje</span>
+                  <span>{t('nav.today')}</span>
                 </button>
 
                 <button
@@ -1202,7 +1282,7 @@ export default function App() {
                     className="pt-pixel-sprite"
                     aria-hidden="true"
                   />
-                  <span>Arquivo</span>
+                  <span>{t('nav.archive')}</span>
                 </button>
 
                 <button
@@ -1221,7 +1301,7 @@ export default function App() {
                     className="pt-pixel-sprite"
                     aria-hidden="true"
                   />
-                  <span>Bomba</span>
+                  <span>{t('nav.bomb')}</span>
                 </button>
 
                 <button
@@ -1240,7 +1320,7 @@ export default function App() {
                     className="pt-pixel-sprite"
                     aria-hidden="true"
                   />
-                  <span>Ligas</span>
+                  <span>{t('nav.leagues')}</span>
                 </button>
 
                 <button
@@ -1259,7 +1339,7 @@ export default function App() {
                     className="pt-pixel-sprite"
                     aria-hidden="true"
                   />
-                  <span>Ranking</span>
+                  <span>{t('nav.ranking')}</span>
                 </button>
 
                 <button
@@ -1278,15 +1358,30 @@ export default function App() {
                     className="pt-pixel-sprite"
                     aria-hidden="true"
                   />
-                  <span>Especiais</span>
+                  <span>{t('nav.specials')}</span>
                 </button>
               </div>
             </div>
 
             {/* 4. Inline Travel Preferences Switches */}
             <div className="stack-xs">
-              <div className="menu-section-label">Preferências de Viagem</div>
-              <div className="vmenu-prefs-box" role="group" aria-label="Preferências de viagem">
+              <div className="menu-section-label">{t('nav.prefs')}</div>
+              <div className="vmenu-prefs-box" role="group" aria-label={t('nav.prefs')}>
+                <button
+                  type="button"
+                  className="vmenu-pref-row"
+                  aria-pressed={lang === 'en'}
+                  onClick={() => handleChangeLang(lang === 'en' ? 'pt' : 'en')}
+                >
+                  <span className="vmenu-pref-left">
+                    <Globe size={16} />
+                    <span>{t('nav.language')}</span>
+                  </span>
+                  <span className={`vmenu-pref-state ${lang === 'en' ? 'is-on' : ''}`}>
+                    {lang === 'en' ? 'English' : 'Português'}
+                  </span>
+                </button>
+
                 <button
                   type="button"
                   className="vmenu-pref-row"
@@ -1301,10 +1396,10 @@ export default function App() {
                 >
                   <span className="vmenu-pref-left">
                     {profile?.soundEnabled !== false ? <Volume2 size={16} /> : <VolumeX size={16} />}
-                    <span>Efeitos sonoros</span>
+                    <span>{t('nav.sound')}</span>
                   </span>
                   <span className={`vmenu-pref-state ${profile?.soundEnabled !== false ? 'is-on' : ''}`}>
-                    {profile?.soundEnabled !== false ? 'Ligado' : 'Mudo'}
+                    {profile?.soundEnabled !== false ? t('nav.soundOn') : t('nav.soundOff')}
                   </span>
                 </button>
 
@@ -1316,10 +1411,10 @@ export default function App() {
                 >
                   <span className="vmenu-pref-left">
                     {visualTheme === 'dark' ? <Moon size={16} /> : <Sun size={16} />}
-                    <span>Aspeto</span>
+                    <span>{t('nav.theme')}</span>
                   </span>
                   <span className={`vmenu-pref-state ${visualTheme === 'dark' ? 'is-on' : ''}`}>
-                    {visualTheme === 'dark' ? 'Escuro' : 'Claro'}
+                    {visualTheme === 'dark' ? t('nav.themeDark') : t('nav.themeLight')}
                   </span>
                 </button>
 
@@ -1331,12 +1426,12 @@ export default function App() {
                 >
                   <span className="vmenu-pref-left">
                     <Timer size={16} />
-                    <span>Cronómetro</span>
+                    <span>{t('nav.timer')}</span>
                   </span>
                   <span className={`vmenu-pref-state ${(profile?.timerEnabled ?? true) ? 'is-on' : ''}`}>
                     {(profile?.timerEnabled ?? true)
                       ? `${gameMode === 'sub15' ? '45s' : '30s'}`
-                      : 'Desligado'}
+                      : t('nav.timerOff')}
                   </span>
                 </button>
               </div>
@@ -1353,7 +1448,7 @@ export default function App() {
                     navigateTab('more');
                   }}
                 >
-                  Como jogar
+                  {t('nav.howToPlay')}
                 </button>
                 <button
                   type="button"
@@ -1363,7 +1458,7 @@ export default function App() {
                     navigateTab('more');
                   }}
                 >
-                  Sugerir pergunta
+                  {t('nav.suggest')}
                 </button>
                 <button
                   type="button"
@@ -1373,7 +1468,7 @@ export default function App() {
                     navigateTab('more');
                   }}
                 >
-                  {isAdmin ? 'Curadoria' : 'Definições'}
+                  {isAdmin ? t('nav.curator') : t('nav.settings')}
                 </button>
               </div>
 
@@ -1386,7 +1481,7 @@ export default function App() {
                     navigateTab('privacy');
                   }}
                 >
-                  Privacidade
+                  {t('nav.privacy')}
                 </button>
                 <span aria-hidden="true">·</span>
                 <button
@@ -1397,7 +1492,7 @@ export default function App() {
                     navigateTab('terms');
                   }}
                 >
-                  Termos
+                  {t('nav.terms')}
                 </button>
                 <span aria-hidden="true">·</span>
                 <button
@@ -1408,9 +1503,55 @@ export default function App() {
                     navigateTab('contact');
                   }}
                 >
-                  Contacto
+                  {t('nav.contact')}
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* First-visit Language Chooser Modal (for non-PT IPs or EN browsers) */}
+      {showLangPrompt && (
+        <div
+          className="vlang-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Language / Idioma"
+        >
+          <div className="vlang-modal">
+            <div style={{ display: 'flex', justifyContent: 'center' }}>
+              <VoltinhaLogoMark size={40} />
+            </div>
+            <h2 className="vlang-title">{t('langModal.title')}</h2>
+            <p className="vlang-sub">
+              {t('langModal.sub')}
+              <br />
+              <span style={{ opacity: 0.8 }}>{t('langModal.subEn')}</span>
+            </p>
+            <div className="vlang-options">
+              <button
+                type="button"
+                className="vlang-btn"
+                onClick={() => handleChangeLang('pt')}
+              >
+                <span>
+                  <span className="vlang-btn-title">{t('langModal.pt')}</span>
+                  <span className="vlang-btn-sub">{t('langModal.ptHint')}</span>
+                </span>
+                <span className="vlang-code">PT</span>
+              </button>
+              <button
+                type="button"
+                className="vlang-btn"
+                onClick={() => handleChangeLang('en')}
+              >
+                <span>
+                  <span className="vlang-btn-title">{t('langModal.en')}</span>
+                  <span className="vlang-btn-sub">{t('langModal.enHint')}</span>
+                </span>
+                <span className="vlang-code">EN</span>
+              </button>
             </div>
           </div>
         </div>
@@ -1428,5 +1569,6 @@ export default function App() {
         </Suspense>
       )}
     </div>
+    </LanguageProvider>
   );
 }

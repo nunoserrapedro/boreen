@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { apiFetch } from '../firebase.js';
+import { useI18n } from '../i18n/index.jsx';
 import { VOLTINHA_SHARE_SLOGAN, getWhatsAppHref } from './ViralShareAndDuel.jsx';
 import { trackEvent } from '../utils/analytics.js';
 import { SheepClassicIcon, SheepJovemIcon } from './ModeIcons.jsx';
@@ -82,6 +83,7 @@ export default function LeaguesView({
   onProfileRefresh,
   onPlaySpecialJourney,
 }) {
+  const { isEn } = useI18n();
   const [subtab, setSubtab] = useState(() => {
     if (forcedSubtab === 'mine' || forcedSubtab === 'players') return forcedSubtab;
     if (initialInviteCode) return 'mine';
@@ -533,10 +535,10 @@ export default function LeaguesView({
     <div className="stack-md">
       <div className="ranking-top-header" style={{ paddingTop: '0.2rem' }}>
         <h1 className="ranking-main-title">
-          {isAmigosOnly ? 'Ligas Privadas' : 'Ranking'}
+          {isAmigosOnly ? (isEn ? 'Private Leagues' : 'Ligas Privadas') : (isEn ? 'Rankings' : 'Ranking')}
         </h1>
         {subtab === 'players' && (
-          <div className="ranking-div-toggle" role="tablist" aria-label="Divisão do Ranking">
+          <div className="ranking-div-toggle" role="tablist" aria-label={isEn ? 'Ranking division' : 'Divisão do Ranking'}>
             <button
               type="button"
               role="tab"
@@ -545,7 +547,7 @@ export default function LeaguesView({
               onClick={() => setRankingDivision('classic')}
             >
               <SheepClassicIcon size={16} />
-              <span>Clássico</span>
+              <span>{isEn ? 'Classic' : 'Clássico'}</span>
             </button>
             <button
               type="button"
@@ -555,7 +557,7 @@ export default function LeaguesView({
               onClick={() => setRankingDivision('sub15')}
             >
               <SheepJovemIcon size={16} />
-              <span>Júnior</span>
+              <span>{isEn ? 'Junior' : 'Júnior'}</span>
             </button>
           </div>
         )}
@@ -564,7 +566,7 @@ export default function LeaguesView({
       {isAmigosOnly ? (
         <EsplanadaLigasScene />
       ) : (
-        <DouroRankingScene subtitle="Ranking Nacional · Vale do Douro" />
+        <DouroRankingScene subtitle={isEn ? 'National Rankings · Douro Valley' : 'Ranking Nacional · Vale do Douro'} />
       )}
 
       {!isRankingOnly && (
@@ -572,16 +574,16 @@ export default function LeaguesView({
           {!isAmigosOnly && (
             <button className={`subtab ${subtab === 'players' ? 'active' : ''}`} onClick={() => selectSubtab('players')}>
               <Globe size={15} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
-              Geral
+              {isEn ? 'Global' : 'Geral'}
             </button>
           )}
           <button className={`subtab ${subtab === 'mine' ? 'active' : ''}`} onClick={() => selectSubtab('mine')}>
             <Users size={15} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
-            As Minhas Ligas {myLeagues.length > 0 ? `(${myLeagues.length})` : ''}
+            {isEn ? 'My Leagues' : 'As Minhas Ligas'} {myLeagues.length > 0 ? `(${myLeagues.length})` : ''}
           </button>
           <button className={`subtab ${subtab === 'league_of_leagues' ? 'active' : ''}`} onClick={() => selectSubtab('league_of_leagues')}>
             <Trophy size={15} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
-            Liga das Ligas
+            {isEn ? 'League of Leagues' : 'Liga das Ligas'}
           </button>
         </div>
       )}

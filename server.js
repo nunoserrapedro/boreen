@@ -26,6 +26,8 @@ import {
   judgeDailyAnswerLive,
   parseExampleAnswersFallback,
   sanitizeCalibratedAnswers,
+  translateJourneyQuestionsToEnglish,
+  translateSinglePromptToEnglish,
 } from './src/engine/aiJudge.js';
 import { generatePixelCartoonAvatar } from './src/engine/aiAvatar.js';
 import {
@@ -1068,17 +1070,72 @@ function stripAnswers(journey) {
     routeId: journey.routeId,
     route,
     theme: journey.theme || route.name,
+    themeEn: journey.themeEn || '',
     isAbroad: Boolean(journey.isAbroad),
     totalPlayers: journey.totalPlayers || 0,
     questions: (journey.questions || []).map((q, index) => ({
       index,
       category: q.category,
       prompt: q.prompt,
+      promptEn: q.promptEn || '',
       ruleNote: q.ruleNote,
+      ruleNoteEn: q.ruleNoteEn || '',
       suggestedBy: q.suggestedBy || '',
       answerCount: (q.answers || []).length,
     })),
   };
+}
+
+const JOURNEY_EN_INFLIGHT = new Map();
+
+async function ensureJourneyEnglish(journey) {
+  if (!journey?.id || !Array.isArray(journey.questions) || journey.questions.length === 0) {
+    return journey;
+  }
+  const alreadyTranslated = journey.questions.every((q) => Boolean(q?.promptEn));
+  if (alreadyTranslated) return journey;
+
+  const inflight = JOURNEY_EN_INFLIGHT.get(journey.id);
+  if (inflight) return inflight;
+
+  const task = (async () => {
+    try {
+      const translated = await translateJourneyQuestionsToEnglish({
+        theme: journey.theme || '',
+        questions: journey.questions,
+      });
+      if (!translated) return journey;
+
+      const byIdx = new Map(translated.questions.map((item) => [item.i, item]));
+      const nextQuestions = journey.questions.map((q, idx) => {
+        const hit = byIdx.get(idx);
+        if (!hit?.promptEn) return q;
+        return {
+          ...q,
+          promptEn: hit.promptEn,
+          ruleNoteEn: hit.ruleNoteEn || q.ruleNoteEn || '',
+        };
+      });
+      const nextThemeEn = translated.themeEn || journey.themeEn || '';
+      const updated = { ...journey, themeEn: nextThemeEn, questions: nextQuestions };
+
+      // Persist once to Firestore so future EN requests resolve in 0ms
+      db.collection('journeys')
+        .doc(journey.id)
+        .update({ themeEn: nextThemeEn, questions: nextQuestions })
+        .then(() => invalidateJourneysCache())
+        .catch(() => {});
+
+      return updated;
+    } catch {
+      return journey;
+    } finally {
+      JOURNEY_EN_INFLIGHT.delete(journey.id);
+    }
+  })();
+
+  JOURNEY_EN_INFLIGHT.set(journey.id, task);
+  return task;
 }
 
 function buildPublicRoomState(room, journey) {
@@ -1219,11 +1276,28 @@ app.get('/api/config', async (_req, res) => {
   }
 });
 
-// Get today's journey (strict Europe/Lisbon midnight rollover; supports ?mode=sub15)
+// Fast geo hint for first-visit language prompt (no raw IP persisted)
+app.get('/api/locale-hint', async (req, res) => {
+  try {
+    const tz = String(req.query.tz || '').trim().slice(0, 64);
+    const geo = await resolveGeoForRequest(req, tz);
+    const countryCode = String(geo?.countryCode || 'PT').toUpperCase();
+    const isPortugal = countryCode === 'PT' || countryCode === 'XX';
+    return res.json({
+      countryCode,
+      suggestLanguagePrompt: !isPortugal,
+    });
+  } catch {
+    return res.json({ countryCode: 'XX', suggestLanguagePrompt: false });
+  }
+});
+
+// Get today's journey (strict Europe/Lisbon midnight rollover; supports ?mode=sub15&lang=en)
 app.get('/api/journeys/today', optionalAuth, async (req, res) => {
   try {
     const { todayLisbonStr, todayJourney, upcomingJourneys, all: allJourneys } = await getLisbonPartition();
     const isSub15Mode = String(req.query.mode || '').toLowerCase() === 'sub15';
+    const wantEn = String(req.query.lang || '').toLowerCase() === 'en';
     let journey = todayJourney;
 
     if (isSub15Mode) {
@@ -1233,6 +1307,10 @@ app.get('/api/journeys/today', optionalAuth, async (req, res) => {
 
     if (!journey) {
       return res.status(404).json({ error: 'Nenhuma jornada disponível.' });
+    }
+
+    if (wantEn) {
+      journey = await ensureJourneyEnglish(journey);
     }
 
     let existingRun = null;
@@ -1313,6 +1391,7 @@ app.get('/api/journeys', optionalAuth, async (req, res) => {
         routeId: data.routeId,
         routeName: route.name,
         theme: data.theme || route.name,
+        themeEn: data.themeEn || '',
         isAbroad: Boolean(data.isAbroad),
         isToday: todayJourney ? data.id === todayJourney.id : false,
         totalPlayers: data.totalPlayers || 0,
@@ -1331,13 +1410,14 @@ app.get('/api/journeys', optionalAuth, async (req, res) => {
 app.get('/api/journeys/:id/play', optionalAuth, async (req, res) => {
   try {
     const todayLisbonStr = getLisbonDateStr();
+    const wantEn = String(req.query.lang || '').toLowerCase() === 'en';
     await ensureSeeded();
     const ref = db.collection('journeys').doc(req.params.id);
     const snap = await ref.get();
     if (!snap.exists) {
       return res.status(404).json({ error: 'Jornada não encontrada.' });
     }
-    const journey = { id: snap.id, ...snap.data() };
+    let journey = { id: snap.id, ...snap.data() };
     if (!journey.isSub15 && (journey.dateStr || '') > todayLisbonStr) {
       return res.status(403).json({ error: 'Esta jornada só abre à meia-noite de Lisboa na data agendada.' });
     }
@@ -1345,6 +1425,9 @@ app.get('/api/journeys/:id/play', optionalAuth, async (req, res) => {
     const isPartyPlay = req.query.party === '1';
     if (!req.user && !journey.isSpecial && !journey.isSub15 && !isChallengePlay && !isPartyPlay) {
       return res.status(401).json({ error: 'Inicia sessão com Google para jogar jornadas do arquivo.' });
+    }
+    if (wantEn) {
+      journey = await ensureJourneyEnglish(journey);
     }
     let existingRun = null;
     if (req.user) {
@@ -9071,12 +9154,25 @@ app.post('/api/bomb/:code/kick', async (req, res) => {
 app.get('/api/bomb/:code', async (req, res) => {
   try {
     const code = String(req.params.code || '').trim().toUpperCase();
+    const wantEn = String(req.query.lang || '').toLowerCase() === 'en';
     const ref = db.collection('bombRooms').doc(code);
     const snap = await ref.get();
     if (!snap.exists) return res.status(404).json({ error: 'Sala Bomba não encontrada.' });
     let room = snap.data();
     room = await advanceBombTimeoutIfNeeded(ref, room);
-    return res.json({ room: serializeBombRoom(room) });
+    const serialized = serializeBombRoom(room);
+    if (wantEn && serialized.currentQuestion?.prompt) {
+      const tr = await translateSinglePromptToEnglish(
+        serialized.currentQuestion.prompt,
+        serialized.currentQuestion.ruleNote || ''
+      );
+      serialized.currentQuestion = {
+        ...serialized.currentQuestion,
+        promptEn: tr?.promptEn || serialized.currentQuestion.prompt,
+        ruleNoteEn: tr?.ruleNoteEn || serialized.currentQuestion.ruleNote || '',
+      };
+    }
+    return res.json({ room: serialized });
   } catch (err) {
     console.error('GET /api/bomb/:code error:', err);
     return res.status(500).json({ error: 'Erro ao carregar sala Bomba.' });

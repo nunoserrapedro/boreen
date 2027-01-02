@@ -210,7 +210,7 @@ export async function judgeAnswerWithAI({
     'REGRAS ESTRITAS:',
     '1. Aprova (valid: true) se a entidade/resposta for factualmente real em Portugal/no tema e cumprir a pergunta E a nota de regra — incluindo nomes populares/curtos sem prefixo comercial ou genérico (ex.: "Cepo Verde" para "Parque de Campismo Cepo Verde", "Marés Vivas" para "MEO Marés Vivas", "Cool Jazz" para "Ageas Cooljazz", "Dina" para a cantora portuguesa de pop/música popular).',
     '2. Rejeita (valid: false) respostas vagas/genéricas demais (ex.: "Bacalhau" quando se pede um prato específico, "João" sem número de rei), categorias claramente erradas, nomes inventados, insultos ou frases irrelevantes.',
-    '3. Se for válida, devolve o nome canónico bem escrito em Português Europeu (pt-PT) em canonicalName.',
+    '3. Se for válida, devolve o nome canónico bem escrito em Português Europeu (pt-PT) em canonicalName. Aceita também respostas válidas escritas em inglês (ex.: "Iberian lynx" -> "Lince-ibérico", "Tagus" -> "Tejo", "Lisbon" -> "Lisboa", "custard tart" -> "Pastel de nata", "wild boar" -> "Javali"), devolvendo sempre o canonicalName equivalente em pt-PT.',
     '4. Atribui km de raridade com rigor extremo: 55 (conhecida/comum), 75 (rara / ótima resposta de especialista — PADRÃO para respostas difíceis como Esmoriz, Dina ou Cepo Verde), ou 100 EXCLUSIVAMENTE para respostas lendárias de "1 em 200 pessoas em Portugal em 30 segundos" (ex.: Tractor SC no Irão treinado pelo Toni, uma aldeia <1500 hab. ou facto histórico muito obscuro). Na dúvida, devolve SEMPRE 75.',
     '5. Responde APENAS com um único objeto JSON válido (sem texto antes nem depois): {"valid": boolean, "canonicalName": string, "km": 55|75|100, "reason": string (curto, pt-PT)}.',
   ].join('\n');
@@ -307,7 +307,7 @@ export async function judgeBombAnswerFast({
   const systemPrompt = [
     'És o juiz ultrarrápido do jogo português Bomba Voltinha.',
     'Decide se a resposta do jogador é factualmente válida para a pergunta e regra.',
-    'Sê justo com pequenos erros ortográficos ou nomes populares (ex: "nike", "cr7", "stranger things", "crumbl", "mares vivas", "cool jazz"), mas rejeita respostas inventadas, vagas demais, erradas ou insultos.',
+    'Sê justo com pequenos erros ortográficos, nomes populares (ex: "nike", "cr7", "stranger things", "crumbl", "mares vivas", "cool jazz") e respostas válidas em inglês (ex: "Iberian lynx" -> "Lince-ibérico", "Tagus" -> "Tejo", "Lisbon" -> "Lisboa"), devolvendo canonicalName em pt-PT; mas rejeita respostas inventadas, vagas demais, erradas ou insultos.',
     'Responde APENAS JSON: {"valid": boolean, "canonicalName": string, "km": 55|75|100}.',
   ].join('\n');
 
@@ -393,7 +393,7 @@ export async function judgeDailyAnswerLive({
     'Decide com RIGOR FACTUAL se a resposta do jogador é válida para a pergunta e regra indicadas.',
     'REGRAS:',
     '1. Aprova (valid: true) se for factualmente correta e cumprir a pergunta E a regra, mesmo sendo rara/local/obscura (ex.: parque de campismo "Cepo Verde", cantora portuguesa "Dina", festival "Marés Vivas" / "Cool Jazz", fármaco da Bial "Zebinix", cientista "Abade Correia da Serra", clube histórico "Hóquei Clube de Sintra", gíria portuguesa "Rasco").',
-    '2. Aceita nomes populares sem prefixo comercial/genérico (ex.: "Cepo Verde" -> "Parque de Campismo Cepo Verde", "Marés Vivas" -> "MEO Marés Vivas") e pequenos deslizes de preposição, acento ou ortografia (ex.: "Póvoa do Lanhoso" -> "Póvoa de Lanhoso").',
+    '2. Aceita nomes populares sem prefixo comercial/genérico (ex.: "Cepo Verde" -> "Parque de Campismo Cepo Verde", "Marés Vivas" -> "MEO Marés Vivas"), pequenos deslizes de preposição, acento ou ortografia (ex.: "Póvoa do Lanhoso" -> "Póvoa de Lanhoso"), e respostas válidas escritas em inglês (ex.: "Iberian lynx" -> "Lince-ibérico", "Tagus" -> "Tejo", "Lisbon" -> "Lisboa", "custard tart" -> "Pastel de nata", "wild boar" -> "Javali"), devolvendo sempre o canonicalName equivalente em pt-PT.',
     '3. Rejeita (valid: false) respostas vagas/genéricas demais, categorias erradas, nomes inventados, insultos ou frases irrelevantes.',
     '4. IMPORTANTE: Se devolves valid: false APENAS porque não tens a certeza se esse nome local/específico existe em Portugal (ex.: um parque de campismo, restaurante, praia, aldeia, clube, discoteca, cantor ou marca específica que parece plausível), define "confidence": "low" para acionarmos verificação web. Usa "confidence": "high" quando tens certeza absoluta.',
     '5. Devolve canonicalName bem escrito em Português Europeu (pt-PT) e km de raridade com rigor extremo: 55 (conhecida/comum), 75 (rara / ótima resposta de especialista — PADRÃO para respostas difíceis), ou 100 EXCLUSIVAMENTE para respostas lendárias de "1 em 200 pessoas em Portugal em 30 segundos". Na dúvida, devolve SEMPRE 75.',
@@ -910,6 +910,116 @@ export async function generateNovelQuestionForCategory({
     clearTimeout(timer);
   }
 }
+
+const promptEnCache = new Map();
+
+/**
+ * Translate a journey's theme + questions (prompt, ruleNote) from European Portuguese
+ * into crisp, natural English for international players.
+ */
+export async function translateJourneyQuestionsToEnglish({ theme = '', questions = [] }) {
+  if (!Array.isArray(questions) || questions.length === 0) return null;
+
+  let token = '';
+  try {
+    token = await getVertexAccessToken();
+  } catch {
+    return null;
+  }
+  if (!token) return null;
+
+  const payload = {
+    theme: String(theme || ''),
+    questions: questions.map((q, i) => ({
+      i,
+      prompt: String(q.prompt || ''),
+      ruleNote: String(q.ruleNote || ''),
+    })),
+  };
+
+  const systemPrompt = [
+    'You are the official English localizer for Voltinha, a Portuguese daily trivia game (like Pointless) about Portugal.',
+    'Translate the theme, each question prompt, and each ruleNote from European Portuguese (pt-PT) into natural, crisp, idiomatic English.',
+    'Keep Portuguese proper nouns intact (e.g. Lisboa -> Lisbon, Tejo -> Tagus, Minho -> Minho, Fado -> Fado, Pastel de nata -> Pastel de nata).',
+    'Start prompts naturally like "Name a..." (e.g. "Diz um animal selvagem que vive em Portugal" -> "Name a wild animal that lives in Portugal").',
+    'Return ONLY valid JSON with exact structure: {"themeEn": string, "questions": [{"i": number, "promptEn": string, "ruleNoteEn": string}]}.',
+  ].join('\n');
+
+  const endpoint = getVertexEndpoint();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 9000);
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: 'user', parts: [{ text: JSON.stringify(payload) }] }],
+        generationConfig: {
+          temperature: 0.15,
+          maxOutputTokens: 1400,
+          responseMimeType: 'application/json',
+        },
+      }),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const rawText = (data?.candidates?.[0]?.content?.parts || [])
+      .map((p) => p?.text || '')
+      .join('')
+      .trim();
+    if (!rawText) return null;
+    const stripped = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+    const parsed = JSON.parse(stripped);
+    if (!parsed || !Array.isArray(parsed.questions)) return null;
+    return {
+      themeEn: String(parsed.themeEn || theme || '').trim(),
+      questions: parsed.questions.map((item) => ({
+        i: Number(item.i),
+        promptEn: String(item.promptEn || '').trim(),
+        ruleNoteEn: String(item.ruleNoteEn || '').trim(),
+      })),
+    };
+  } catch (err) {
+    console.warn('[aiJudge/translateJourney] error:', err?.message || err);
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Translate a single Bomb Party prompt + ruleNote into English (with in-memory cache).
+ */
+export async function translateSinglePromptToEnglish(prompt, ruleNote = '') {
+  const cleanP = String(prompt || '').trim();
+  const cleanR = String(ruleNote || '').trim();
+  if (!cleanP) return { promptEn: '', ruleNoteEn: '' };
+
+  const key = `${cleanP}::${cleanR}`;
+  if (promptEnCache.has(key)) return promptEnCache.get(key);
+
+  const res = await translateJourneyQuestionsToEnglish({
+    theme: '',
+    questions: [{ prompt: cleanP, ruleNote: cleanR }],
+  });
+  const first = res?.questions?.[0];
+  if (first?.promptEn) {
+    const out = { promptEn: first.promptEn, ruleNoteEn: first.ruleNoteEn || '' };
+    if (promptEnCache.size > 400) {
+      const firstKey = promptEnCache.keys().next().value;
+      promptEnCache.delete(firstKey);
+    }
+    promptEnCache.set(key, out);
+    return out;
+  }
+  return { promptEn: cleanP, ruleNoteEn: cleanR };
+}
+
 
 
 

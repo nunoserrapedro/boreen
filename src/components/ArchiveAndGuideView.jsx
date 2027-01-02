@@ -22,6 +22,7 @@ import { ROUTE_LIST } from '../data/routes.js';
 import { CATEGORIES } from '../data/categories.js';
 import { addDaysToDateStr } from '../engine/scheduler.js';
 import { apiFetch } from '../firebase.js';
+import { useI18n } from '../i18n/index.jsx';
 import AzulejoDivider from './AzulejoDivider.jsx';
 import { AdSenseSlot, BicaSupportCard } from './MonetizationWidgets.jsx';
 import DailyReminderCard from './DailyReminderCard.jsx';
@@ -53,6 +54,7 @@ function formatSuggestionCredit(sg) {
 }
 
 export function ArchiveView({ journeys, user, appConfig = {}, onRequireSignIn, onPlayArchive }) {
+  const { isEn } = useI18n();
   const [inspecting, setInspecting] = useState(null);
   const [loadingInspect, setLoadingInspect] = useState(false);
   const [archiveFilter, setArchiveFilter] = useState('all'); // 'all' | 'classic' | 'sub15' | 'special'
@@ -172,13 +174,13 @@ export function ArchiveView({ journeys, user, appConfig = {}, onRequireSignIn, o
             .replace(/Sub-?15/gi, 'Júnior')
             .replace(/\bJovem\b/gi, 'Júnior')
             .trim();
-          let cleanTitle = String(j.theme || j.routeName || '')
+          let cleanTitle = String((isEn && j.themeEn) || j.theme || j.routeName || '')
             .replace(/\s*\((?:Sub-?15|Jovem|Júnior)\)/gi, '')
-            .replace(/Sub-?15/gi, 'Júnior')
-            .replace(/\bJovem\b/gi, 'Júnior')
+            .replace(/Sub-?15/gi, isEn ? 'Junior' : 'Júnior')
+            .replace(/\bJovem\b/gi, isEn ? 'Junior' : 'Júnior')
             .trim();
-          if (/^Júnior\b/i.test(editionPrefix)) {
-            cleanTitle = cleanTitle.replace(/\s+Júnior$/i, '').trim();
+          if (/^(?:Júnior|Junior)\b/i.test(editionPrefix)) {
+            cleanTitle = cleanTitle.replace(/\s+(?:Júnior|Junior)$/i, '').trim();
           }
           const showPlayers = Number(j.totalPlayers || 0) >= 5;
           const dateLabel = j.dateStr ? formatArchiveDatePt(j.dateStr) : j.routeName || '';
@@ -204,18 +206,18 @@ export function ArchiveView({ journeys, user, appConfig = {}, onRequireSignIn, o
                 </h3>
                 {j.isToday ? (
                   <span className="km-badge" style={{ background: 'var(--terracotta-soft)', color: 'var(--terracotta)', fontSize: '0.72rem' }}>
-                    Hoje
+                    {isEn ? 'Today' : 'Hoje'}
                   </span>
                 ) : !j.completed ? (
-                  <span className="archive-play-pill">Jogar →</span>
+                  <span className="archive-play-pill">{isEn ? 'Play →' : 'Jogar →'}</span>
                 ) : null}
               </div>
               <div className="archive-compact-foot">
                 <span className="archive-meta-line">
                   {j.completed ? (
-                    <span className="archive-done-tag">✓ Concluída</span>
+                    <span className="archive-done-tag">{isEn ? '✓ Completed' : '✓ Concluída'}</span>
                   ) : j.isToday ? (
-                    'Em curso hoje'
+                    isEn ? 'Live today' : 'Em curso hoje'
                   ) : (
                     dateLabel
                   )}

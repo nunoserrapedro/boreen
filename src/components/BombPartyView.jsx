@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Copy, Check, Lightbulb, Play, RotateCcw, Send, Users } from 'lucide-react';
 import { apiFetch } from '../firebase.js';
+import { localizeCategory, useI18n } from '../i18n/index.jsx';
 import { playChime, playSoftReject } from '../utils/sound.js';
 import { loadGuestNickname, saveGuestNickname } from '../utils/guestStorage.js';
 import { trackEvent } from '../utils/analytics.js';
@@ -347,6 +348,7 @@ function removeSavedBombTable(code) {
 }
 
 export default function BombPartyView({ initialCode = '', profile }) {
+  const { isEn, lang } = useI18n();
   const normInitial = String(initialCode || '').trim().toUpperCase();
   const saved = loadSavedBombSession();
   const [savedTables, setSavedTables] = useState(() => loadSavedBombTables());
@@ -449,7 +451,8 @@ export default function BombPartyView({ initialCode = '', profile }) {
 
     async function poll() {
       try {
-        const res = await apiFetch(`/api/bomb/${encodeURIComponent(roomCode)}`);
+        const q = lang === 'en' ? '?lang=en' : '';
+        const res = await apiFetch(`/api/bomb/${encodeURIComponent(roomCode)}${q}`);
         if (!active || !res?.room) return;
         const stillMember = (res.room.players || []).some((p) => p.id === playerId);
         if (!stillMember) {
@@ -481,7 +484,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
       active = false;
       clearInterval(iv);
     };
-  }, [roomCode, playerId]);
+  }, [roomCode, playerId, lang]);
 
   // Smooth countdown timer synced to serverNowMs + instant poll at 0s
   useEffect(() => {
@@ -493,7 +496,8 @@ export default function BombPartyView({ initialCode = '', profile }) {
       setTimeLeft(rem);
       if (rem === 0 && timeoutPolledForRef.current !== endsAt && roomCode) {
         timeoutPolledForRef.current = endsAt;
-        apiFetch(`/api/bomb/${encodeURIComponent(roomCode)}`)
+        const q = lang === 'en' ? '?lang=en' : '';
+        apiFetch(`/api/bomb/${encodeURIComponent(roomCode)}${q}`)
           .then((res) => {
             if (res?.room) setRoom(res.room);
           })
@@ -503,7 +507,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
     tick();
     const iv = setInterval(tick, 100);
     return () => clearInterval(iv);
-  }, [room?.status, room?.turnEndsAtMs, roomCode]);
+  }, [room?.status, room?.turnEndsAtMs, roomCode, lang]);
 
   // Autofocus input & subtle haptic buzz when the bomb lands on us!
   useEffect(() => {
@@ -935,9 +939,11 @@ export default function BombPartyView({ initialCode = '', profile }) {
   // ==========================
   // 2. LOBBY SCREEN
   // ==========================
-  const inviteUrl = `https://voltinha.pt/?bomba=${room.code}`;
+  const inviteUrl = `https://voltinha.pt/?bomba=${room.code}${isEn ? '&lang=en' : ''}`;
   const waInviteHref = `https://api.whatsapp.com/send?text=${encodeURIComponent(
-    `💣 Entra na minha Bomba Voltinha (${room.division === 'sub15' ? 'Júnior' : 'Clássico'})!\nCódigo: ${room.code}\n${inviteUrl}`
+    isEn
+      ? `💣 Join my Voltinha Bomb table (${room.division === 'sub15' ? 'Junior' : 'Classic'})!\nCode: ${room.code}\n${inviteUrl}`
+      : `💣 Entra na minha Bomba Voltinha (${room.division === 'sub15' ? 'Júnior' : 'Clássico'})!\nCódigo: ${room.code}\n${inviteUrl}`
   )}`;
 
   if (room.status === 'lobby') {
@@ -946,7 +952,11 @@ export default function BombPartyView({ initialCode = '', profile }) {
         <div className="row-between" style={{ flexWrap: 'wrap', gap: '0.5rem' }}>
           <span className="category-tag" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
             <MinimalistBombIcon size={32} className="bomb-inline-sprite" />
-            <span>SALA BOMBA · {room.division === 'sub15' ? 'JÚNIOR' : 'CLÁSSICO'}</span>
+            <span>
+              {isEn
+                ? `BOMB TABLE · ${room.division === 'sub15' ? 'JUNIOR' : 'CLASSIC'}`
+                : `SALA BOMBA · ${room.division === 'sub15' ? 'JÚNIOR' : 'CLÁSSICO'}`}
+            </span>
           </span>
           <div className="row" style={{ gap: '0.55rem' }}>
             <button
@@ -954,10 +964,10 @@ export default function BombPartyView({ initialCode = '', profile }) {
               className="krillion-link-btn"
               onClick={() => setShowRules((v) => !v)}
             >
-              {showRules ? 'Fechar regras' : 'Como jogar'}
+              {showRules ? (isEn ? 'Hide rules' : 'Fechar regras') : (isEn ? 'How to play' : 'Como jogar')}
             </button>
             <button type="button" className="krillion-link-btn" onClick={handleLeave}>
-              Sair
+              {isEn ? 'Leave' : 'Sair'}
             </button>
           </div>
         </div>
@@ -1285,17 +1295,27 @@ export default function BombPartyView({ initialCode = '', profile }) {
       {/* 3. Single Hero Stage Card (zero nested boxes) */}
       <div className={`card bomb-hero-stage ${isMyTurn ? 'my-turn' : ''} ${urgent ? 'is-urgent' : ''}`}>
         <div className="bomb-stage-cat">
-          {room.currentQuestion?.category || 'Bomba'}
+          {localizeCategory(room.currentQuestion?.category || (isEn ? 'Bomb' : 'Bomba'), lang)}
         </div>
 
-        <h2 className="bomb-stage-prompt">{room.currentQuestion?.prompt}</h2>
-        {room.currentQuestion?.ruleNote && (
-          <p className="bomb-stage-hint">{room.currentQuestion.ruleNote}</p>
+        <h2 className="bomb-stage-prompt">
+          {isEn
+            ? room.currentQuestion?.promptEn || room.currentQuestion?.prompt
+            : room.currentQuestion?.prompt}
+        </h2>
+        {(room.currentQuestion?.ruleNoteEn || room.currentQuestion?.ruleNote) && (
+          <p className="bomb-stage-hint">
+            {isEn
+              ? room.currentQuestion?.ruleNoteEn || room.currentQuestion?.ruleNote
+              : room.currentQuestion?.ruleNote}
+          </p>
         )}
         {room.currentQuestion?.suggestedBy && (
           <span className="author-credit-chip" style={{ alignSelf: 'center', marginBottom: '0.35rem' }}>
             <Lightbulb size={13} />
-            Pergunta sugerida por {room.currentQuestion.suggestedBy}
+            {isEn
+              ? `Question suggested by ${room.currentQuestion.suggestedBy}`
+              : `Pergunta sugerida por ${room.currentQuestion.suggestedBy}`}
           </span>
         )}
 

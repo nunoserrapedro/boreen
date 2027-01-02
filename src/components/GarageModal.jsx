@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { GARAGE_AVATARS, TROPHY_BADGES, getAvatarById } from '../data/garage.js';
 import { GarageVehicleSvg, PixelLockIcon, TrophyBadgeIcon } from './VoltinhaArt.jsx';
 import { apiFetch } from '../firebase.js';
+import { useI18n } from '../i18n/index.jsx';
 import { getPersistentGuestId } from '../utils/guestStorage.js';
 
 export default function GarageModal({
@@ -12,6 +13,7 @@ export default function GarageModal({
   onGarageUpdate,
   onClose,
 }) {
+  const { isEn } = useI18n();
   const [equippingAvatar, setEquippingAvatar] = useState('');
   const [garageNotice, setGarageNotice] = useState('');
 
@@ -47,10 +49,14 @@ export default function GarageModal({
           trophies: res.trophies || garage.trophies,
         });
         const av = getAvatarById(res.avatarId);
-        setGarageNotice(`${av.name} equipado na estrada e nos rankings!`);
+        setGarageNotice(
+          isEn
+            ? `${av.name} equipped on the road and rankings!`
+            : `${av.name} equipado na estrada e nos rankings!`
+        );
       }
     } catch (err) {
-      setGarageNotice(err?.message || 'Erro ao equipar veículo.');
+      setGarageNotice(err?.message || (isEn ? 'Could not equip vehicle.' : 'Erro ao equipar veículo.'));
     } finally {
       setEquippingAvatar('');
     }
@@ -61,7 +67,7 @@ export default function GarageModal({
       className="modal-backdrop lynx-modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="A Tua Garagem e Troféus"
+      aria-label={isEn ? 'Your Garage & Trophies' : 'A Tua Garagem e Troféus'}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose?.();
       }}
@@ -71,15 +77,19 @@ export default function GarageModal({
           type="button"
           className="garage-close-btn"
           onClick={onClose}
-          aria-label="Fechar Garagem"
+          aria-label={isEn ? 'Close Garage' : 'Fechar Garagem'}
         >
           <X size={16} />
         </button>
 
         <div className="garage-panel-head">
-          <strong style={{ fontSize: '1.05rem' }}>A Tua Garagem &amp; Troféus</strong>
+          <strong style={{ fontSize: '1.05rem' }}>
+            {isEn ? 'Your Garage & Trophies' : 'A Tua Garagem & Troféus'}
+          </strong>
           <p style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', margin: '0.18rem 0 0' }}>
-            Escolhe o teu veículo na estrada e no ranking. Sobe ao Top 5 ou #1 para desbloquear modelos raros!
+            {isEn
+              ? 'Choose your vehicle on the road and rankings. Reach Top 5 or #1 to unlock rare models!'
+              : 'Escolhe o teu veículo na estrada e no ranking. Sobe ao Top 5 ou #1 para desbloquear modelos raros!'}
           </p>
         </div>
 
@@ -108,7 +118,7 @@ export default function GarageModal({
                 <span className="garage-item-name">{av.name}</span>
                 <span className="garage-item-meta">
                   {equipped ? (
-                    '✓ Equipado'
+                    isEn ? '✓ Equipped' : '✓ Equipado'
                   ) : unlocked ? (
                     av.rarity
                   ) : (
