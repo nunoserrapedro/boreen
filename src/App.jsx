@@ -35,7 +35,7 @@ import PlayView from './components/PlayView.jsx';
 import BombFabOverlay from './components/BombFabOverlay.jsx';
 import { NewYearFireworksSalute } from './components/NewYearFireworksSalute.jsx';
 import { ANIMALS } from './data/animals.js';
-import { FaunaIcon, GarageVehicleSvg, VoltinhaLogoMark } from './components/VoltinhaArt.jsx';
+import { FaunaIcon, GarageVehicleSvg, VoltinhaLogoMark, VoltinhaWordmark } from './components/VoltinhaArt.jsx';
 import {
   clearCachedUserRuns,
   clearSyncedGuestRuns,
@@ -691,15 +691,13 @@ export default function App() {
         <div className="topbar-inner">
           <button
             className="brand"
+            aria-label="Voltinha — Página inicial"
             onClick={() => {
               setActiveArchiveJourney(null);
               navigateTab('today');
             }}
           >
-            <VoltinhaLogoMark size={44} />
-            <span>
-              <span className="brand-title">Voltinha</span>
-            </span>
+            <VoltinhaWordmark />
           </button>
 
           <nav className="nav-tabs" aria-label={t('nav.mainNavAria')}>

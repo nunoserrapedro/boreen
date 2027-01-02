@@ -328,18 +328,27 @@ function drawRoadMovieFrame(ctx, state, t) {
     drawFestivalLaurel(ctx, posterX + posterW - 92, posterY + 92, `TOP`, `${Math.max(1, 100 - percentile)}%`, '#FFE082');
   }
 
-  // 7. Approved Voltinha logo mark + editorial movie title
-  const logoImg = loaded.get('/images/voltinha-logo.png?v=2');
+  // 7. Approved Voltinha sputtering-exhaust wordmark + editorial movie title
+  const logoImg = loaded.get('/images/voltinha-wordmark.png?v=3');
   if (logoImg) {
+    const badgeW = 248;
+    const badgeH = 65;
+    const badgeX = PNG_W / 2 - badgeW / 2;
+    const badgeY = posterY + 90;
     ctx.save();
-    drawRoundedRect(ctx, PNG_W / 2 - 42, posterY + 84, 84, 84, 20);
+    drawRoundedRect(ctx, badgeX, badgeY, badgeW, badgeH, 16);
+    ctx.fillStyle = '#1E4D7B';
+    ctx.fill();
     ctx.clip();
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(logoImg, PNG_W / 2 - 42, posterY + 84, 84, 84);
+    const imgRatio = logoImg.width / Math.max(1, logoImg.height);
+    const drawH = badgeH;
+    const drawW = Math.min(badgeW, Math.round(drawH * imgRatio));
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(logoImg, PNG_W / 2 - drawW / 2, badgeY, drawW, drawH);
     ctx.restore();
     ctx.strokeStyle = 'rgba(255, 251, 244, 0.65)';
     ctx.lineWidth = 3;
-    drawRoundedRect(ctx, PNG_W / 2 - 42, posterY + 84, 84, 84, 20);
+    drawRoundedRect(ctx, badgeX, badgeY, badgeW, badgeH, 16);
     ctx.stroke();
   }
 
@@ -641,7 +650,7 @@ export async function generatePostalCard({
       ? '/images/banners/postal-vintage-bg.jpg?v=3'
       : '/images/banners/hoje-road-clean.jpg?v=3';
 
-  const imgUrls = new Set(['/images/voltinha-logo.png?v=2', vehicleSrc, bgSrc]);
+  const imgUrls = new Set(['/images/voltinha-wordmark.png?v=3', vehicleSrc, bgSrc]);
   for (const a of answers) {
     const sprite = a?.matched ? POSTAL_FAUNA_SPRITES[a.animalId] : null;
     if (sprite) imgUrls.add(sprite);

@@ -286,12 +286,12 @@ export function WhatsAppMark({ size = 16, className = '' }) {
 }
 
 /**
- * 6. OFFICIAL VOLTINHA BRAND MARK — Approved Famel XF-17 + cream V on azulejo blue
+ * 6. OFFICIAL VOLTINHA BRAND MARK — Famel XF-17 + sputtering exhaust VOLTINHA on azulejo blue
  */
 export function VoltinhaLogoMark({ size = 36, className = '' }) {
   return (
     <img
-      src="/images/voltinha-logo.png?v=2"
+      src="/images/voltinha-logo.png?v=3"
       alt=""
       width={size}
       height={size}
@@ -305,6 +305,22 @@ export function VoltinhaLogoMark({ size = 36, className = '' }) {
         display: 'block',
         flexShrink: 0,
       }}
+    />
+  );
+}
+
+/**
+ * 7. OFFICIAL VOLTINHA HORIZONTAL WORDMARK — Sputtering-exhaust VOLTINHA + Famel XF-17
+ */
+export function VoltinhaWordmark({ className = '' }) {
+  return (
+    <img
+      src="/images/voltinha-wordmark.png?v=3"
+      alt="Voltinha"
+      width={120}
+      height={44}
+      className={`brand-wordmark-img ${className}`.trim()}
+      decoding="async"
     />
   );
 }

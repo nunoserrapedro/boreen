@@ -6866,6 +6866,34 @@ body.bomb-screen-shake {
   color: #fdba74;
 }
 
+/* Official Voltinha Horizontal Sputtering-Exhaust Wordmark */
+.brand-wordmark-img {
+  height: 38px;
+  width: auto;
+  display: block;
+  border-radius: 10px;
+  object-fit: contain;
+  box-shadow: 0 2px 8px rgba(30, 77, 123, 0.16);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.brand:hover .brand-wordmark-img {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(30, 77, 123, 0.24);
+}
+
+[data-theme='dark'] .brand-wordmark-img {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+@media (min-width: 768px) {
+  .brand-wordmark-img {
+    height: 44px;
+    border-radius: 11px;
+  }
+}
+
 @media (max-width: 640px) {
   .hero-art-tall,
   .pt-scene-hero-tall {
