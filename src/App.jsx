@@ -1517,28 +1517,20 @@ export default function App() {
           className="vlang-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label="Language / Idioma"
+          aria-label="Idioma / Language"
         >
           <div className="vlang-modal">
             <div style={{ display: 'flex', justifyContent: 'center' }}>
-              <VoltinhaLogoMark size={40} />
+              <VoltinhaLogoMark size={38} />
             </div>
             <h2 className="vlang-title">{t('langModal.title')}</h2>
-            <p className="vlang-sub">
-              {t('langModal.sub')}
-              <br />
-              <span style={{ opacity: 0.8 }}>{t('langModal.subEn')}</span>
-            </p>
             <div className="vlang-options">
               <button
                 type="button"
                 className="vlang-btn"
                 onClick={() => handleChangeLang('pt')}
               >
-                <span>
-                  <span className="vlang-btn-title">{t('langModal.pt')}</span>
-                  <span className="vlang-btn-sub">{t('langModal.ptHint')}</span>
-                </span>
+                <span className="vlang-btn-title">{t('langModal.pt')}</span>
                 <span className="vlang-code">PT</span>
               </button>
               <button
@@ -1546,13 +1538,13 @@ export default function App() {
                 className="vlang-btn"
                 onClick={() => handleChangeLang('en')}
               >
-                <span>
-                  <span className="vlang-btn-title">{t('langModal.en')}</span>
-                  <span className="vlang-btn-sub">{t('langModal.enHint')}</span>
-                </span>
+                <span className="vlang-btn-title">{t('langModal.en')}</span>
                 <span className="vlang-code">EN</span>
               </button>
             </div>
+            <p className="vlang-sub" style={{ fontSize: '0.75rem' }}>
+              {t('langModal.note')}
+            </p>
           </div>
         </div>
       )}

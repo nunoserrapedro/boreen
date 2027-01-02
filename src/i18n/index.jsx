@@ -132,13 +132,10 @@ const DICT = {
     'nav.backToToday': 'Voltar à Voltinha de Hoje',
 
     // Language prompt modal
-    'langModal.title': 'Bem-vindo à Voltinha · Welcome!',
-    'langModal.sub': 'Escolhe o idioma do jogo. Podes mudar a qualquer momento no Menu.',
-    'langModal.subEn': 'Choose your language. You can switch anytime in Menu.',
-    'langModal.pt': 'Português (PT)',
-    'langModal.ptHint': 'Experiência original portuguesa',
+    'langModal.title': 'Idioma · Language',
+    'langModal.note': 'Podes mudar no Menu · Change anytime in Menu',
+    'langModal.pt': 'Português',
     'langModal.en': 'English',
-    'langModal.enHint': 'Play Portugal trivia in English',
 
     // PlayView
     'play.loading': 'A preparar a Voltinha de hoje…',
@@ -264,13 +261,10 @@ const DICT = {
     'nav.backToToday': 'Back to Today’s Voltinha',
 
     // Language prompt modal
-    'langModal.title': 'Welcome to Voltinha · Bem-vindo!',
-    'langModal.sub': 'Choose your language. You can switch anytime in Menu.',
-    'langModal.subEn': 'Escolhe o idioma do jogo. Podes mudar quando quiseres no Menu.',
-    'langModal.pt': 'Português (PT)',
-    'langModal.ptHint': 'Original Portuguese experience',
+    'langModal.title': 'Idioma · Language',
+    'langModal.note': 'Podes mudar no Menu · Change anytime in Menu',
+    'langModal.pt': 'Português',
     'langModal.en': 'English',
-    'langModal.enHint': 'Play Portugal trivia in English',
 
     // PlayView
     'play.loading': 'Preparing today’s Voltinha…',
