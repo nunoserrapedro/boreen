@@ -961,8 +961,9 @@ export async function translateJourneyQuestionsToEnglish({ theme = '', questions
         contents: [{ role: 'user', parts: [{ text: JSON.stringify(payload) }] }],
         generationConfig: {
           temperature: 0.15,
-          maxOutputTokens: 1400,
+          maxOutputTokens: 2048,
           responseMimeType: 'application/json',
+          thinkingConfig: { thinkingBudget: 0 },
         },
       }),
     });
