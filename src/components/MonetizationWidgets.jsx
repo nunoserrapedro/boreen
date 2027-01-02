@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Coffee, ExternalLink, Heart, Sparkles } from 'lucide-react';
+import { Check, Coffee, Copy, ExternalLink, Heart, Sparkles } from 'lucide-react';
+import { useI18n } from '../i18n/index.jsx';
+import { trackEvent } from '../utils/analytics.js';
 
 /**
  * Tasteful AdSense / Local Portuguese Sponsor slot.
@@ -110,6 +112,7 @@ function buildSupportHref(baseUrl, amount) {
  * Charming Portuguese "Pagar um café" indie supporter card.
  */
 export function BicaSupportCard({ config = {}, compact = false }) {
+  const { isEn } = useI18n();
   const [selected, setSelected] = useState(COFFEE_TIERS[1]);
   const [copiedMbway, setCopiedMbway] = useState(false);
 
@@ -134,9 +137,15 @@ export function BicaSupportCard({ config = {}, compact = false }) {
               <Coffee size={17} />
             </span>
             <div style={{ minWidth: 0 }}>
-              <strong style={{ fontSize: '0.94rem' }}>Gostaste da viagem de hoje? Paga um café à Voltinha!</strong>
+              <strong style={{ fontSize: '0.94rem' }}>
+                {isEn
+                  ? 'Enjoyed today’s trip? Buy Voltinha a coffee!'
+                  : 'Gostaste da viagem de hoje? Paga um café à Voltinha!'}
+              </strong>
               <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
-                Projeto independente feito em Portugal — gratuito e sem paywalls.
+                {isEn
+                  ? 'Independent project made in Portugal — free and no paywalls.'
+                  : 'Projeto independente feito em Portugal — gratuito e sem paywalls.'}
               </div>
             </div>
           </div>
@@ -160,26 +169,37 @@ export function BicaSupportCard({ config = {}, compact = false }) {
             })}
           </div>
 
-          {resolvedHref ? (
-            <a
-              href={resolvedHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-terracotta btn-sm"
-            >
-              <Coffee size={15} />
-              Pagar um café ({selected.priceLabel})
-            </a>
-          ) : mbwayNote ? (
-            <button type="button" className="btn btn-terracotta btn-sm" onClick={handleCopyMbway}>
-              <Coffee size={15} />
-              {copiedMbway ? 'MB Way copiado!' : `MB Way (${selected.priceLabel}): ${mbwayNote}`}
-            </button>
-          ) : (
-            <span style={{ fontSize: '0.8rem', color: 'var(--ink-soft)', fontWeight: 600 }}>
-              ☕ {selected.label} ({selected.priceLabel}) · MB Way / Revolut em breve
-            </span>
-          )}
+          <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
+            {mbwayNote && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={handleCopyMbway}
+                title={isEn ? 'Copy MB WAY number' : 'Copiar número MB WAY'}
+              >
+                {copiedMbway ? <Check size={14} /> : <Copy size={14} />}
+                {copiedMbway
+                  ? (isEn ? 'MB WAY copied!' : 'MB WAY copiado!')
+                  : `MB WAY: ${mbwayNote}`}
+              </button>
+            )}
+            {resolvedHref && (
+              <a
+                href={resolvedHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-terracotta btn-sm"
+              >
+                <Coffee size={15} />
+                {isEn ? `Buy a coffee (${selected.priceLabel})` : `Pagar um café (${selected.priceLabel})`}
+              </a>
+            )}
+            {!resolvedHref && !mbwayNote && (
+              <span style={{ fontSize: '0.8rem', color: 'var(--ink-soft)', fontWeight: 600 }}>
+                ☕ {selected.label} ({selected.priceLabel}) · MB WAY / Revolut {isEn ? 'soon' : 'em breve'}
+              </span>
+            )}
+          </div>
         </div>
       </div>
     );
@@ -192,9 +212,13 @@ export function BicaSupportCard({ config = {}, compact = false }) {
           <Coffee size={24} />
         </span>
         <div>
-          <h2 style={{ fontSize: '1.3rem' }}>Pagar um café à Voltinha</h2>
+          <h2 style={{ fontSize: '1.3rem' }}>
+            {isEn ? 'Buy Voltinha a coffee' : 'Pagar um café à Voltinha'}
+          </h2>
           <p style={{ fontSize: '0.88rem', color: 'var(--ink-muted)' }}>
-            A Voltinha é 100% gratuita. Se te alegra as manhãs no grupo de WhatsApp, podes ajudar a manter o servidor e as perguntas diárias vivas!
+            {isEn
+              ? 'Voltinha is 100% free. If it brightens your mornings, you can help keep the server and daily questions alive!'
+              : 'A Voltinha é 100% gratuita. Se te alegra as manhãs no grupo de WhatsApp, podes ajudar a manter o servidor e as perguntas diárias vivas!'}
           </p>
         </div>
       </div>
@@ -213,15 +237,18 @@ export function BicaSupportCard({ config = {}, compact = false }) {
         ))}
       </div>
 
-      <div className="row-between">
+      <div className="row-between" style={{ flexWrap: 'wrap', gap: '0.5rem' }}>
         <span style={{ fontSize: '0.84rem', color: 'var(--ink-muted)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
           <Heart size={14} color="var(--terracotta)" />
-          Escolheste: <strong>{selected.label} ({selected.priceLabel})</strong>
+          {isEn ? 'Selected:' : 'Escolheste:'} <strong>{selected.label} ({selected.priceLabel})</strong>
         </span>
-        <div className="row">
+        <div className="row" style={{ flexWrap: 'wrap', gap: '0.45rem' }}>
           {mbwayNote && (
             <button type="button" className="btn btn-secondary btn-sm" onClick={handleCopyMbway}>
-              {copiedMbway ? 'MB Way copiado!' : `MB Way: ${mbwayNote}`}
+              {copiedMbway ? <Check size={14} /> : <Copy size={14} />}
+              {copiedMbway
+                ? (isEn ? 'MB WAY copied!' : 'MB WAY copiado!')
+                : `MB WAY: ${mbwayNote}`}
             </button>
           )}
           {resolvedHref ? (
@@ -232,16 +259,64 @@ export function BicaSupportCard({ config = {}, compact = false }) {
               className="btn btn-terracotta"
             >
               <Coffee size={16} />
-              Pagar {selected.priceLabel}
+              {isEn ? `Pay ${selected.priceLabel}` : `Pagar ${selected.priceLabel}`}
               <ExternalLink size={14} />
             </a>
           ) : (
             <span style={{ fontSize: '0.82rem', color: 'var(--ink-soft)' }}>
-              Configura o teu link Revolut / Buy Me a Coffee ou MB Way em Curadoria.
+              Configura o teu link Revolut / Buy Me a Coffee ou MB WAY em Curadoria.
             </span>
           )}
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Tasteful sister-app cross-promotion card linking Voltinha PT players to Partiu BR (joguepartiu.com.br).
+ */
+export function PartiuBrPromoCard({ compact = false }) {
+  const { isEn } = useI18n();
+  const href = `https://joguepartiu.com.br/?src=voltinha_pt${compact ? '_menu' : '_results'}`;
+
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`partiu-promo-card ${compact ? 'is-compact' : ''}`}
+      onClick={() =>
+        trackEvent('cross_promo_click', {
+          label: 'joguepartiu_br',
+          mode: compact ? 'menu' : 'results',
+        })
+      }
+    >
+      <div className="partiu-promo-left">
+        <img
+          src="/images/partiu-br-wordmark.png"
+          alt="Partiu Brasil"
+          width={138}
+          height={36}
+          className="partiu-promo-img"
+          loading="lazy"
+        />
+        <div className="partiu-promo-text">
+          <span className="partiu-promo-title">
+            {isEn ? 'Brazil Edition · Partiu!' : 'Versão Brasil · Partiu!'}
+          </span>
+          <span className="partiu-promo-sub">
+            {isEn
+              ? 'Play our sister trivia game about Brazil'
+              : 'Testa a tua cultura brasileira em joguepartiu.com.br'}
+          </span>
+        </div>
+      </div>
+      <span className="partiu-promo-cta">
+        {isEn ? 'Play' : 'Jogar'}
+        <ExternalLink size={12} aria-hidden="true" />
+      </span>
+    </a>
   );
 }

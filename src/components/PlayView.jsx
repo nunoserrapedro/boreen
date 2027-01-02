@@ -32,7 +32,7 @@ import RoadTrack from './RoadTrack.jsx';
 import { SheepClassicIcon, SheepJovemIcon } from './ModeIcons.jsx';
 import { PortugueseRoadScene } from './PortugueseScenes.jsx';
 import AzulejoDivider from './AzulejoDivider.jsx';
-import { AdSenseSlot, BicaSupportCard } from './MonetizationWidgets.jsx';
+import { AdSenseSlot, BicaSupportCard, PartiuBrPromoCard } from './MonetizationWidgets.jsx';
 import { PopSurfHeroSvg } from './GameIcons.jsx';
 import { CelebrationBurst, useAnimatedNumber } from './CelebrationBurst.jsx';
 import { triggerNewYearSalute } from './NewYearFireworksSalute.jsx';
@@ -1931,6 +1931,7 @@ export default function PlayView({
       </div>
 
       <BicaSupportCard config={appConfig} compact />
+      <PartiuBrPromoCard />
       <AdSenseSlot config={appConfig} placement="results" />
 
       {lynxModalData && (

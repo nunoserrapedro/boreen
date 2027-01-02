@@ -36,6 +36,7 @@ import BombFabOverlay from './components/BombFabOverlay.jsx';
 import { NewYearFireworksSalute } from './components/NewYearFireworksSalute.jsx';
 import { ANIMALS } from './data/animals.js';
 import { FaunaIcon, GarageVehicleSvg, VoltinhaLogoMark, VoltinhaWordmark } from './components/VoltinhaArt.jsx';
+import { PartiuBrPromoCard } from './components/MonetizationWidgets.jsx';
 import {
   clearCachedUserRuns,
   clearSyncedGuestRuns,
@@ -1435,7 +1436,10 @@ export default function App() {
               </div>
             </div>
 
-            {/* 5. Compact Utility Pills + Subtle Legal Line */}
+            {/* 5. Sister-app Cross-Promotion (Partiu BR) */}
+            <PartiuBrPromoCard compact />
+
+            {/* 6. Compact Utility Pills + Subtle Legal Line */}
             <div className="vmenu-footer">
               <div className="vmenu-help-pills">
                 <button

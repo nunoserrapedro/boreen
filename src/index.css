@@ -6894,6 +6894,100 @@ body.bomb-screen-shake {
   }
 }
 
+/* Sister-app cross-promotion card (Partiu BR · joguepartiu.com.br) */
+.partiu-promo-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.72rem;
+  padding: 0.68rem 0.85rem;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #0f5666 0%, #156e80 100%);
+  border: 1px solid rgba(255, 214, 107, 0.35);
+  color: #fffbf4;
+  text-decoration: none;
+  box-shadow: 0 4px 14px rgba(15, 86, 102, 0.18);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+}
+
+.partiu-promo-card:hover {
+  transform: translateY(-1px);
+  border-color: rgba(255, 214, 107, 0.65);
+  box-shadow: 0 6px 18px rgba(15, 86, 102, 0.28);
+}
+
+.partiu-promo-card.is-compact {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  padding: 0.62rem 0.74rem;
+}
+
+.partiu-promo-left {
+  display: flex;
+  align-items: center;
+  gap: 0.68rem;
+  min-width: 0;
+}
+
+.partiu-promo-img {
+  height: 36px;
+  width: auto;
+  border-radius: 8px;
+  display: block;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.partiu-promo-card.is-compact .partiu-promo-img {
+  height: 32px;
+}
+
+.partiu-promo-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0.08rem;
+}
+
+.partiu-promo-title {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: #fffbf4;
+  line-height: 1.2;
+}
+
+.partiu-promo-sub {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: rgba(255, 251, 244, 0.82);
+  line-height: 1.25;
+}
+
+.partiu-promo-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.28rem;
+  padding: 0.34rem 0.66rem;
+  border-radius: 999px;
+  background: #ffd659;
+  color: #16161d;
+  font-size: 0.76rem;
+  font-weight: 800;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .partiu-promo-card:not(.is-compact) {
+    flex-wrap: wrap;
+  }
+  .partiu-promo-card:not(.is-compact) .partiu-promo-cta {
+    width: 100%;
+  }
+}
+
 @media (max-width: 640px) {
   .hero-art-tall,
   .pt-scene-hero-tall {
